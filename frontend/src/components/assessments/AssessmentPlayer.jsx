@@ -55,6 +55,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
 
   // UI Control Modals
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+  const [showEndTestConfirm, setShowEndTestConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [terminatedModal, setTerminatedModal] = useState(null);
 
@@ -705,7 +706,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
                 <button
                   type="button"
                   className="exam-action-btn"
-                  onClick={onClose}
+                  onClick={() => setShowEndTestConfirm(true)}
                   style={{
                     background: '#ffffff',
                     color: '#334155',
@@ -719,7 +720,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
                     alignItems: 'center',
                     gap: '6px'
                   }}
-                  title="Back to Assessments"
+                  title="End test and go back to Assessments"
                 >
                   <i className="fa-solid fa-arrow-left"></i>
                   <span>Back</span>
@@ -963,6 +964,41 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
             >
               Close & Resume Quiz
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* End Test Confirmation Modal (triggered by the "Back" button) */}
+      {showEndTestConfirm && (
+        <div className="modal-backdrop" style={{ zIndex: 9999 }}>
+          <div className="modal-card" style={{ maxWidth: '440px', textAlign: 'center', borderTop: '4px solid #ef4444' }}>
+            <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: '2.2rem', color: '#ef4444', marginBottom: '10px' }}></i>
+            <h3 className="modal-title" style={{ marginBottom: '12px' }}>End This Test?</h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: '0 0 20px' }}>
+              Are you sure you want to end the test? Your current answers ({answeredCount} of {questions.length} answered) will be submitted and this attempt will be finalized — you won't be able to resume it.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowEndTestConfirm(false)}
+                disabled={submitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  await handleSubmitAssessment();
+                  setShowEndTestConfirm(false);
+                }}
+                disabled={submitting}
+                style={{ background: '#ef4444', borderColor: '#ef4444', color: '#ffffff', fontWeight: '800' }}
+              >
+                {submitting ? 'Ending Test...' : 'End Test'}
+              </button>
+            </div>
           </div>
         </div>
       )}
