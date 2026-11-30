@@ -65,7 +65,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login({ email, password });
-      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {
       setError(resolveAuthErrorMessage(err, 'Login failed. Please verify credentials.'));
@@ -80,7 +80,7 @@ export default function LoginPage() {
     setLogoutNotice('');
     try {
       const user = await loginWithGoogle(googlePayload);
-      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {
       setError(resolveAuthErrorMessage(err, 'Google sign-in failed. Please try again.'));

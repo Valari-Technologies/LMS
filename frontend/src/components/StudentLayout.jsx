@@ -267,7 +267,7 @@ export default function StudentLayout() {
     ? user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
     : 'ST';
   const isStaff = user?.role
-    ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user.role.toLowerCase())
+    ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user.role.toLowerCase())
     : false;
   const isAdmin = isStaff;
   const roleLabel = (user?.role === 'content_creator' || user?.role === 'creator')

@@ -117,7 +117,7 @@ export default function RegisterPage() {
     setError('');
     try {
       const loggedUser = await loginWithGoogle(googlePayload);
-      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator'].includes(loggedUser?.role?.toLowerCase());
+      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(loggedUser?.role?.toLowerCase());
       navigate(isStaff ? '/admin' : '/student');
     } catch (err) {
       setError(err.response?.data?.message || 'Google sign-up failed. Please try again.');

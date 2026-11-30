@@ -150,7 +150,7 @@ export default function Navbar() {
     );
   }
 
-  const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+  const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
   const roleTag = (user?.role === 'content_creator' || user?.role === 'creator')
     ? 'CONTENT CREATOR'
     : (user?.role === 'readonly_admin' || user?.role === 'read_only_admin')

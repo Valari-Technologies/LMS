@@ -62,7 +62,7 @@ export default function LiveClassroomPage({ role = 'student' }) {
   // Dedicated effect to record attendance reliably as soon as user & sessionId are present
   useEffect(() => {
     if (!sessionId) return;
-    const isStaff = user?.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user.role.toLowerCase()) : false;
+    const isStaff = user?.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user.role.toLowerCase()) : false;
     if (role === 'student' && !isStaff) {
       recordStudentAttendance(sessionId, user, {
         courseId: joinInfo?.courseId,

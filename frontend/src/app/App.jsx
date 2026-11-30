@@ -66,7 +66,7 @@ function RootRoute() {
   const { user, loading } = useAuth();
   if (loading) return <div className="page-loading">Loading…</div>;
   if (user) {
-    const isStaff = user.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user.role.toLowerCase()) : false;
+    const isStaff = user.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user.role.toLowerCase()) : false;
     if (isStaff) {
       return <Navigate to="/admin" replace />;
     }

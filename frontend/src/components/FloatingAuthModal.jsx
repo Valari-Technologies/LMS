@@ -151,7 +151,7 @@ export default function FloatingAuthModal() {
     try {
       const user = await login({ email: loginEmail, password: loginPassword });
       closeAuthModal();
-      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       if (authRedirectUrl) {
         navigate(authRedirectUrl);
       } else if (isStaff) {
@@ -170,7 +170,7 @@ export default function FloatingAuthModal() {
     try {
       const user = await loginWithGoogle(googlePayload);
       closeAuthModal();
-      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+      const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       if (authRedirectUrl) {
         navigate(authRedirectUrl);
       } else if (isStaff) {

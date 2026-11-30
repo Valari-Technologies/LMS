@@ -35,7 +35,7 @@ export function AdminRoute() {
 
   if (loading) return <div className="page-loading">Loading…</div>;
   if (!user) return <Navigate to="/" replace />;
-  const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+  const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
   if (!isStaff) return <Navigate to="/student" replace />;
   return <Outlet />;
 }
@@ -44,7 +44,7 @@ export function GuestOnlyRoute() {
   const { user, loading } = useAuth();
   if (loading) return <div className="page-loading">Loading…</div>;
   if (user) {
-    const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin'].includes(user?.role?.toLowerCase());
+    const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
     return <Navigate to={isStaff ? '/admin' : '/student'} replace />;
   }
   return <Outlet />;
