@@ -11685,7 +11685,9 @@ body:has(.ud-header) .ot-course-content-sidebar {
   width: 100%;
 }
 
-/* Full-screen exam portal: no course sidebar/topbar while a quiz is active */
+/* Full-screen exam portal: no course sidebar/topbar while a quiz is active.
+   Centers shorter screens (start/result cards); the active exam grid sets
+   its own width:100%/height:100% so it still fills the whole viewport. */
 .ot-assessment-fullscreen {
   position: fixed;
   inset: 0;
@@ -11696,6 +11698,8 @@ body:has(.ud-header) .ot-course-content-sidebar {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .ot-course-sidebar {

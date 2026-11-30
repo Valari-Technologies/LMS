@@ -1655,7 +1655,7 @@ a:hover {
   background: rgba(0, 0, 0, 0.65) !important;
   backdrop-filter: blur(5px);
   display: flex !important;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   padding: 24px 16px;
   z-index: 3000 !important;

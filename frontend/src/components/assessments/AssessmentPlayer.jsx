@@ -323,7 +323,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
 
   if (loading) {
     return (
-      <div style={{ background: 'var(--bg-card, #f8fafc)', border: '1px solid var(--border-subtle, #e2e8f0)', borderRadius: '16px', padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+      <div style={{ background: 'var(--bg-card, #f8fafc)', border: '1px solid var(--border-subtle, #e2e8f0)', borderRadius: '16px', padding: '48px', textAlign: 'center', color: 'var(--text-muted)', width: '100%', maxWidth: '480px', margin: '0 auto', boxSizing: 'border-box' }}>
         <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#10b981', marginBottom: '16px' }}></i>
         <p style={{ fontWeight: '700', fontSize: '1.1rem', color: 'var(--text-primary)' }}>Loading Assessment Engine...</p>
       </div>
@@ -332,7 +332,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
 
   if (error) {
     return (
-      <div style={{ background: 'var(--bg-card, #f8fafc)', border: '1px solid var(--border-subtle, #e2e8f0)', borderRadius: '16px', padding: '32px', textAlign: 'center' }}>
+      <div style={{ background: 'var(--bg-card, #f8fafc)', border: '1px solid var(--border-subtle, #e2e8f0)', borderRadius: '16px', padding: '32px', textAlign: 'center', width: '100%', maxWidth: '480px', margin: '0 auto', boxSizing: 'border-box' }}>
         <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: '2.5rem', color: '#ef4444', marginBottom: '12px' }}></i>
         <h3 style={{ margin: '0 0 8px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Assessment Error</h3>
         <p style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{error}</p>
@@ -345,7 +345,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
 
   if (!assessmentInfo || !assessmentInfo.enabled) {
     return (
-      <div style={{ background: 'var(--bg-card, #f8fafc)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
+      <div style={{ background: 'var(--bg-card, #f8fafc)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '32px', textAlign: 'center', color: 'var(--text-muted)', width: '100%', maxWidth: '480px', margin: '0 auto', boxSizing: 'border-box' }}>
         <p style={{ margin: 0 }}>No active assessment attached to this lesson.</p>
       </div>
     );
@@ -398,7 +398,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
   // 1. Initial Start / Instructions Screen
   if (!activeAttempt || activeAttempt.status === 'TERMINATED') {
     return (
-      <div style={{ background: 'var(--bg-card, #ffffff)', border: 'none', borderRadius: '16px', padding: '24px 16px', maxWidth: '680px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
+      <div style={{ background: 'var(--bg-card, #ffffff)', border: 'none', borderRadius: '16px', padding: '24px 16px', width: '100%', maxWidth: '680px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
         <div style={{ textAlign: 'center' }}>
           <span style={{ background: 'rgba(90, 112, 211, 0.12)', color: '#4f46e5', border: '1px solid rgba(90, 112, 211, 0.25)', fontSize: '0.76rem', fontWeight: '800', padding: '4px 14px', borderRadius: '20px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <i className="fa-solid fa-graduation-cap"></i>
@@ -458,7 +458,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
   if (activeAttempt.status === 'COMPLETED' || activeAttempt.status === 'FAILED') {
     const passed = activeAttempt.passed;
     return (
-      <div style={{ background: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-subtle, #e2e8f0)', borderRadius: '16px', padding: '32px 20px', maxWidth: '560px', margin: '20px auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
+      <div style={{ background: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-subtle, #e2e8f0)', borderRadius: '16px', padding: '32px 20px', width: '100%', maxWidth: '560px', margin: '20px auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
         <div style={{ width: '76px', height: '76px', borderRadius: '50%', background: passed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', color: passed ? '#10b981' : '#ef4444', border: passed ? '2px solid rgba(16, 185, 129, 0.4)' : '2px solid rgba(239, 68, 68, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.2rem', margin: '0 auto', fontWeight: '900' }}>
           {passed ? '✓' : '✕'}
         </div>
