@@ -226,6 +226,7 @@ export default function LearningPage() {
     return 'overview';
   }); // overview | curriculum | notes | community | resources | announcements
   const [expandedSections, setExpandedSections] = useState({});
+  const [openLessonMenuId, setOpenLessonMenuId] = useState(null);
   const [curriculumExpanded, setCurriculumExpanded] = useState(true);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isVideoBuffering, setIsVideoBuffering] = useState(false);
@@ -644,11 +645,42 @@ export default function LearningPage() {
     }
   };
 
+  useEffect(() => {
+    if (!openLessonMenuId) return;
+    const handleClose = () => setOpenLessonMenuId(null);
+    window.addEventListener('click', handleClose);
+    return () => window.removeEventListener('click', handleClose);
+  }, [openLessonMenuId]);
+
+  const isSectionExpanded = useCallback((secId, sIdx = 0) => {
+    if (expandedSections[secId] !== undefined) {
+      return Boolean(expandedSections[secId]);
+    }
+    const secContents = contentsBySection[secId] || [];
+    return secContents.some(c => c.id === activeContent?.id) || sIdx === 0;
+  }, [expandedSections, contentsBySection, activeContent?.id]);
+
   const toggleSection = (sectionId) => {
-    setExpandedSections(prev => ({
-      ...prev,
-      [sectionId]: prev[sectionId] === false ? true : false
-    }));
+    setExpandedSections(prev => {
+      const currentState = prev[sectionId] !== undefined
+        ? Boolean(prev[sectionId])
+        : isSectionExpanded(sectionId);
+      return {
+        ...prev,
+        [sectionId]: !currentState
+      };
+    });
+  };
+
+  const areAllSectionsExpanded = sections.length > 0 && sections.every((sec, sIdx) => isSectionExpanded(sec.id, sIdx));
+
+  const toggleAllSections = () => {
+    const nextState = !areAllSectionsExpanded;
+    const updated = {};
+    sections.forEach(s => {
+      updated[s.id] = nextState;
+    });
+    setExpandedSections(updated);
   };
 
   const videoRef = useRef(null);
@@ -1205,6 +1237,12 @@ export default function LearningPage() {
         next.set('contentId', content.id);
         return next;
       }, { replace: true });
+
+      // Auto-expand the section containing the selected lecture
+      const parentSec = sections.find(s => (contentsBySection[s.id] || []).some(c => c.id === content.id));
+      if (parentSec) {
+        setExpandedSections(prev => ({ ...prev, [parentSec.id]: true }));
+      }
     }
     loadNotesForContent(content.id);
 
@@ -1235,7 +1273,7 @@ export default function LearningPage() {
     const initialPct = Number(progress?.progressPercent) || 0;
     setLiveVideoPercent(initialPct);
     liveVideoPercentRef.current = initialPct;
-  }, [contentsProgressMap, loadNotesForContent, isLessonUnlocked, triggerToast]);
+  }, [contentsProgressMap, loadNotesForContent, isLessonUnlocked, triggerToast, sections, contentsBySection]);
 
   useEffect(() => {
     async function load() {
@@ -1280,8 +1318,16 @@ export default function LearningPage() {
             initialItem = contentMap[firstWithContent.id][0];
           }
         }
+        let activeSecId = null;
         if (initialItem) {
           selectContent(initialItem, true);
+          activeSecId = (sectionData || []).find(s => (contentMap[s.id] || []).some(c => c.id === initialItem.id))?.id;
+        }
+        if (!activeSecId && sectionData && sectionData.length > 0) {
+          activeSecId = sectionData[0].id;
+        }
+        if (activeSecId) {
+          setExpandedSections({ [activeSecId]: true });
         }
         refreshCourseProgress();
       } catch (err) {
@@ -1529,19 +1575,31 @@ export default function LearningPage() {
     }
   };
 
+  const toggleSpecificContentComplete = useCallback(async (content) => {
+    if (!content?.id) return;
+    try {
+      const updated = await markContentComplete(content.id);
+      setContentsProgressMap(prev => ({ ...prev, [content.id]: updated }));
+      if (activeContent?.id === content.id) {
+        setContentProgress(updated);
+        if (updated?.completed) {
+          setLiveVideoPercent(100);
+          liveVideoPercentRef.current = 100;
+        } else {
+          setLiveVideoPercent(0);
+          liveVideoPercentRef.current = 0;
+        }
+      }
+      refreshCourseProgress();
+      triggerToast(updated?.completed ? "Marked as completed!" : "Marked as incomplete");
+    } catch (err) {
+      console.error('Failed to toggle content completion:', err);
+    }
+  }, [activeContent?.id, refreshCourseProgress, triggerToast]);
+
   const handleToggleComplete = async () => {
     if (!activeContent) return;
-    const updated = await markContentComplete(activeContent.id);
-    setContentProgress(updated);
-    setContentsProgressMap(prev => ({ ...prev, [activeContent.id]: updated }));
-    if (updated.completed) {
-      setLiveVideoPercent(100);
-      liveVideoPercentRef.current = 100;
-    } else {
-      setLiveVideoPercent(0);
-      liveVideoPercentRef.current = 0;
-    }
-    refreshCourseProgress();
+    await toggleSpecificContentComplete(activeContent);
   };
 
   const formatSeconds = (sec) => {
@@ -2776,7 +2834,7 @@ export default function LearningPage() {
                     <div className="ud-videos-sections-list">
                       {sections.map((sec, sIdx) => {
                         const secContents = contentsBySection[sec.id] || [];
-                        const isExpanded = expandedSections[sec.id] !== false;
+                        const isExpanded = isSectionExpanded(sec.id, sIdx);
 
                         return (
                           <div key={sec.id} className="ud-videos-section-card">
@@ -3834,17 +3892,29 @@ export default function LearningPage() {
               ================================================================ */}
           <aside className="ot-course-content-sidebar">
             <div className="ot-sidebar-header">
-              <h3 className="ot-sidebar-title">Course content</h3>
-              <span className="ot-sidebar-meta">
-                {sections.length} sections • {allLectures.length} lectures{totalCourseDurationText ? ` • ${totalCourseDurationText}` : ''}
-              </span>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <h3 className="ot-sidebar-title">Course content</h3>
+                <span className="ot-sidebar-meta">
+                  {sections.length} sections • {allLectures.length} lectures{totalCourseDurationText ? ` • ${totalCourseDurationText}` : ''}
+                </span>
+              </div>
+              {sections.length > 0 && (
+                <button
+                  type="button"
+                  className="ot-sidebar-collapse-all-btn"
+                  onClick={toggleAllSections}
+                  title={areAllSectionsExpanded ? "Collapse all sections" : "Expand all sections"}
+                >
+                  {areAllSectionsExpanded ? 'Collapse All' : 'Expand All'}
+                </button>
+              )}
             </div>
 
             {/* Sections Stack */}
             <div className="ot-sidebar-sections-stack">
               {sections.map((sec, sIdx) => {
                 const secContents = contentsBySection[sec.id] || [];
-                const isExpanded = expandedSections[sec.id] !== false;
+                const isExpanded = isSectionExpanded(sec.id, sIdx);
                 const isCurrentSection = secContents.some(c => c.id === activeContent?.id);
                 const completedInSec = secContents.filter(c => (c.id === activeContent?.id ? contentProgress?.completed : contentsProgressMap[c.id]?.completed)).length;
                 const isSecFullyCompleted = secContents.length > 0 && completedInSec === secContents.length;
@@ -3886,7 +3956,7 @@ export default function LearningPage() {
 
                     {isExpanded && (
                       <div className="ot-sidebar-lectures-list">
-                        {secContents.map((content) => {
+                        {secContents.map((content, lIdx) => {
                           const isActive = activeContent?.id === content.id;
                           const prog = (content.id === activeContent?.id) ? contentProgress : contentsProgressMap[content.id];
                           const isComplete = Boolean(prog?.completed);
@@ -3898,7 +3968,16 @@ export default function LearningPage() {
                               onClick={() => selectContent(content)}
                             >
                               <div className="ot-sidebar-lecture-left">
-                                <div className={`ot-sidebar-check-box ${isComplete ? 'checked' : ''}`}>
+                                <div
+                                  className={`ot-sidebar-check-box ${isComplete ? 'checked' : ''}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleSpecificContentComplete(content);
+                                  }}
+                                  title={isComplete ? "Mark as incomplete" : "Mark as completed"}
+                                  role="checkbox"
+                                  aria-checked={isComplete}
+                                >
                                   {isComplete && <i className="fa-solid fa-check"></i>}
                                 </div>
                                 <div className="ot-sidebar-lecture-info">
@@ -3926,17 +4005,69 @@ export default function LearningPage() {
                                   )}
                                 </div>
                               </div>
-                              <button
-                                type="button"
-                                className="ot-sidebar-more-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  selectContent(content);
-                                }}
-                                title="Lecture options"
-                              >
-                                <i className="fa-solid fa-ellipsis-vertical"></i>
-                              </button>
+                              <div style={{ position: 'relative' }}>
+                                <button
+                                  type="button"
+                                  className="ot-sidebar-more-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenLessonMenuId(prev => prev === content.id ? null : content.id);
+                                  }}
+                                  title="Lecture options"
+                                  aria-expanded={openLessonMenuId === content.id}
+                                >
+                                  <i className="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                {openLessonMenuId === content.id && (
+                                  <div
+                                    className={`ot-sidebar-dropdown-menu ${lIdx >= Math.max(0, secContents.length - 2) ? 'drop-up' : ''}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      type="button"
+                                      className="ot-sidebar-dropdown-item"
+                                      onClick={() => {
+                                        setOpenLessonMenuId(null);
+                                        toggleSpecificContentComplete(content);
+                                      }}
+                                    >
+                                      <i className={isComplete ? "fa-regular fa-circle" : "fa-solid fa-circle-check"}></i>
+                                      <span>{isComplete ? "Mark as incomplete" : "Mark as complete"}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="ot-sidebar-dropdown-item"
+                                      onClick={() => {
+                                        setOpenLessonMenuId(null);
+                                        selectContent(content);
+                                      }}
+                                    >
+                                      <i className="fa-solid fa-play"></i>
+                                      <span>Go to lecture</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="ot-sidebar-dropdown-item"
+                                      onClick={() => {
+                                        setOpenLessonMenuId(null);
+                                        const url = `${window.location.origin}${window.location.pathname}?contentId=${content.id}`;
+                                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                                          navigator.clipboard.writeText(url).then(() => {
+                                            triggerToast("Lecture link copied to clipboard!");
+                                          }).catch(() => {
+                                            triggerToast("Lecture link copied!");
+                                          });
+                                        } else {
+                                          triggerToast("Lecture link copied!");
+                                        }
+                                      }}
+                                    >
+                                      <i className="fa-solid fa-link"></i>
+                                      <span>Copy lecture link</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           );
                         })}

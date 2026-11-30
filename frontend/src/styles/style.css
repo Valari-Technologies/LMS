@@ -9950,6 +9950,7 @@ body:has(.ud-header) .ot-learn-tabs {
   flex-direction: column;
   box-sizing: border-box;
   z-index: 10;
+  overflow: hidden;
 }
 
 body:has(.ud-header) .ot-course-content-sidebar {
@@ -9982,6 +9983,27 @@ body:has(.ud-header) .ot-course-content-sidebar {
   font-size: 0.8rem;
   color: #64748b;
   font-weight: 500;
+  display: block;
+  margin-top: 2px;
+}
+
+.ot-sidebar-collapse-all-btn {
+  background: transparent;
+  border: none;
+  color: #5A70D3;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ot-sidebar-collapse-all-btn:hover {
+  background: rgba(90, 112, 211, 0.08);
+  color: #4355b9;
 }
 
 .ot-sidebar-sections-stack {
@@ -9989,10 +10011,14 @@ body:has(.ud-header) .ot-course-content-sidebar {
   flex-direction: column;
   gap: 10px;
   margin-bottom: 14px;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  max-height: calc(100vh - 330px);
+  overscroll-behavior: contain;
   padding-right: 4px;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
 }
 
 .ot-sidebar-sections-stack::-webkit-scrollbar {
@@ -10016,9 +10042,9 @@ body:has(.ud-header) .ot-course-content-sidebar {
 .ot-sidebar-section-card {
   border: 1px solid #eef2f6;
   border-radius: 14px;
-  overflow: hidden;
   background: #ffffff;
   transition: all 0.2s ease;
+  overflow: visible;
 }
 
 .ot-sidebar-section-card.is-active-section {
@@ -10033,6 +10059,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   justify-content: space-between;
   background: #ffffff;
   border: none;
+  border-radius: 13px;
   cursor: pointer;
   text-align: left;
   font-family: inherit;
@@ -10147,11 +10174,19 @@ body:has(.ud-header) .ot-course-content-sidebar {
   color: #ffffff;
   flex-shrink: 0;
   transition: all 0.15s ease;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.ot-sidebar-check-box:hover {
+  border-color: #5A70D3;
+  background: #f8faff;
 }
 
 .ot-sidebar-check-box.checked {
   background: #5A70D3;
   border-color: #5A70D3;
+  color: #ffffff;
 }
 
 .ot-sidebar-lecture-info {
@@ -10188,13 +10223,86 @@ body:has(.ud-header) .ot-course-content-sidebar {
   cursor: pointer;
   color: #94a3b8;
   font-size: 0.95rem;
-  padding: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.ot-sidebar-more-btn:hover {
+  background: #f1f5f9;
+  color: #0b1f3a;
 }
 
 .ot-sidebar-lecture-item.active .ot-sidebar-more-btn {
+  color: #5A70D3;
+}
+
+.ot-sidebar-dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 50;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  min-width: 175px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: otDropdownFadeIn 0.15s ease;
+}
+
+.ot-sidebar-dropdown-menu.drop-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+@keyframes otDropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ot-sidebar-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ot-sidebar-dropdown-item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.ot-sidebar-dropdown-item i {
+  font-size: 0.85rem;
+  width: 16px;
+  text-align: center;
+  color: #64748b;
+}
+
+.ot-sidebar-dropdown-item:hover i {
   color: #5A70D3;
 }
 
@@ -10206,6 +10314,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: #ffffff;
 }
 
 .ot-sidebar-progress-card {
