@@ -1026,6 +1026,29 @@ export default function StudentCourseDashboardPage() {
   const isSessionLiveNow = liveActiveSessions.length > 0;
 
   // =========================================================================
+  // VIEW MODE 0: DEDICATED FULL-SCREEN ASSESSMENT PORTAL
+  // While a student is taking a quiz, hide the course sidebar/topbar entirely
+  // so the exam-style AssessmentPlayer has the full viewport (no distractions,
+  // no accidental navigation away from a timed test).
+  // =========================================================================
+  if (playingAssessment) {
+    return (
+      <div className="ot-assessment-fullscreen">
+        <AssessmentPlayer
+          contentId={playingAssessment.contentId}
+          onClose={() => {
+            setPlayingAssessment(null);
+            fetchCourseAssessments();
+          }}
+          onLessonUnlocked={() => {
+            fetchCourseAssessments();
+          }}
+        />
+      </div>
+    );
+  }
+
+  // =========================================================================
   // VIEW MODE 1: DEDICATED VIDEO CLASSES STYLE RECORDING PLAYER
   // Matches LearningPage.jsx (.ot-learn-page, .ot-learn-container, .ot-learn-layout,
   // .ot-video-card, .ot-learn-action-bar, .ot-learn-tabs, .ot-course-content-sidebar)

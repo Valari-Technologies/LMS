@@ -11685,6 +11685,19 @@ body:has(.ud-header) .ot-course-content-sidebar {
   width: 100%;
 }
 
+/* Full-screen exam portal: no course sidebar/topbar while a quiz is active */
+.ot-assessment-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  width: 100%;
+  height: 100vh;
+  background: #f1f5f9;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
 .ot-course-sidebar {
   width: 270px;
   min-width: 270px;
