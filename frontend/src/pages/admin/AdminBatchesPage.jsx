@@ -270,7 +270,7 @@ export default function AdminBatchesPage() {
               <tr>
                 <th>Batch</th>
                 <th>Course</th>
-                <th>Trainer</th>
+                <th>Tutor</th>
                 <th>Capacity</th>
                 <th>Seats Available</th>
                 <th>Dates</th>
@@ -541,13 +541,13 @@ export default function AdminBatchesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600 }}>Assign Trainer</label>
+                  <label className="form-label" style={{ fontWeight: 600 }}>Assign Tutor</label>
                   <select
                     className="form-control"
                     value={formTrainerId}
                     onChange={(e) => setFormTrainerId(e.target.value)}
                   >
-                    <option value="">No trainer assigned</option>
+                    <option value="">No tutor assigned</option>
                     {trainers.map(t => (
                       <option key={t.id} value={t.id}>{t.name} ({t.email})</option>
                     ))}
@@ -665,13 +665,13 @@ export default function AdminBatchesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600 }}>Assign Trainer</label>
+                  <label className="form-label" style={{ fontWeight: 600 }}>Assign Tutor</label>
                   <select
                     className="form-control"
                     value={formTrainerId}
                     onChange={(e) => setFormTrainerId(e.target.value)}
                   >
-                    <option value="">No trainer assigned</option>
+                    <option value="">No tutor assigned</option>
                     {trainers.map(t => (
                       <option key={t.id} value={t.id}>{t.name} ({t.email})</option>
                     ))}

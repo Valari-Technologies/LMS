@@ -139,7 +139,7 @@ public class LiveSessionService {
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
 
         if (trainerScopeService.isTrainer(actor) && req.batchId() == null) {
-            throw new BadRequestException("BATCH_REQUIRED", "Trainers must schedule sessions for one of their allocated batches");
+            throw new BadRequestException("BATCH_REQUIRED", "Tutors must schedule sessions for one of their allocated batches");
         }
 
         LiveSession session = new LiveSession();
@@ -223,7 +223,7 @@ public class LiveSessionService {
             session.setBatch(batch);
         } else {
             if (trainerScopeService.isTrainer(actor)) {
-                throw new BadRequestException("BATCH_REQUIRED", "Trainers cannot remove a session's batch assignment");
+                throw new BadRequestException("BATCH_REQUIRED", "Tutors cannot remove a session's batch assignment");
             }
             session.setBatch(null);
         }

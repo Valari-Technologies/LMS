@@ -63,9 +63,9 @@ public class BatchService {
     private User resolveTrainer(Long trainerId) {
         if (trainerId == null) return null;
         User trainer = userRepository.findById(trainerId)
-                .orElseThrow(() -> new NotFoundException("TRAINER_NOT_FOUND", "Trainer not found with ID: " + trainerId));
+                .orElseThrow(() -> new NotFoundException("TRAINER_NOT_FOUND", "Tutor not found with ID: " + trainerId));
         if (trainer.getRole() != UserRole.trainer) {
-            throw new BadRequestException("NOT_A_TRAINER", "Selected user is not a trainer account");
+            throw new BadRequestException("NOT_A_TRAINER", "Selected user is not a tutor account");
         }
         return trainer;
     }

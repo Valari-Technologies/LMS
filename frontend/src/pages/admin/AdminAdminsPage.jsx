@@ -363,7 +363,7 @@ export default function AdminAdminsPage() {
       return <span className="role-tag" style={{ background: 'rgba(14, 165, 233, 0.15)', color: '#0284c7', fontWeight: '700' }}>CONTENT CREATOR</span>;
     }
     if (r === 'TRAINER') {
-      return <span className="role-tag" style={{ background: 'rgba(22, 163, 74, 0.15)', color: '#16a34a', fontWeight: '700' }}>TRAINER</span>;
+      return <span className="role-tag" style={{ background: 'rgba(22, 163, 74, 0.15)', color: '#16a34a', fontWeight: '700' }}>TUTOR</span>;
     }
     return <span className="role-tag" style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#4f46e5', fontWeight: '700' }}>ADMIN</span>;
   };
@@ -524,7 +524,7 @@ export default function AdminAdminsPage() {
               { id: 'ALL', label: 'All Personnel' },
               { id: 'READONLY_ADMIN', label: 'Read-Only Admins' },
               { id: 'CONTENT_CREATOR', label: 'Content Creators' },
-              { id: 'TRAINER', label: 'Trainers' },
+              { id: 'TRAINER', label: 'Tutors' },
               { id: 'ADMIN', label: 'Admins' },
               { id: 'SUPER_ADMIN', label: 'Super Admins' },
             ].map((tab) => (
@@ -704,7 +704,7 @@ export default function AdminAdminsPage() {
                   >
                     <option value="content_creator">Content Creator (Course &amp; Category CRUD, restricted from publish)</option>
                     <option value="readonly_admin">Read-Only Super Admin (View-Only access to Super Admin portal)</option>
-                    <option value="trainer">Trainer (View-only access to their allocated courses, batches &amp; assessments)</option>
+                    <option value="trainer">Tutor (View-only access to their allocated courses, batches &amp; assessments)</option>
                     <option value="super_admin">Super Admin (Full Administrative Privileges)</option>
                     <option value="admin">Administrator</option>
                   </select>
@@ -817,7 +817,7 @@ export default function AdminAdminsPage() {
                   >
                     <option value="content_creator">Content Creator</option>
                     <option value="readonly_admin">Read-Only Super Admin</option>
-                    <option value="trainer">Trainer</option>
+                    <option value="trainer">Tutor</option>
                     <option value="super_admin">Super Admin</option>
                     <option value="admin">Administrator</option>
                   </select>

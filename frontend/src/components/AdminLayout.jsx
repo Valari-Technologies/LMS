@@ -478,7 +478,7 @@ export default function AdminLayout() {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  {isReadOnlyAdmin ? 'READ-ONLY ADMIN' : isContentCreator ? 'CONTENT CREATOR' : isTrainer ? 'TRAINER' : 'ONE TUTOR'}
+                  {isReadOnlyAdmin ? 'READ-ONLY ADMIN' : isContentCreator ? 'CONTENT CREATOR' : isTrainer ? 'TUTOR' : 'ONE TUTOR'}
                 </span>
               </>
             )}
