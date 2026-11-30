@@ -1861,12 +1861,12 @@ export default function LearningPage() {
   const getContentIcon = (type) => {
     switch (type) {
       case 'VIDEO': return <i className="fa-solid fa-play"></i>;
-      case 'NIL': return <i className="fa-solid fa-book-bookmark"></i>;
+      case 'NIL': return <i className="fa-solid fa-circle-dot" style={{ fontSize: '0.72rem' }}></i>;
       case 'PDF': return <i className="fa-solid fa-file-pdf"></i>;
       case 'IMAGE': return <i className="fa-solid fa-image"></i>;
       case 'DOWNLOAD': return <i className="fa-solid fa-download"></i>;
       case 'EXTERNAL_LINK': return <i className="fa-solid fa-arrow-up-right-from-square"></i>;
-      default: return <i className="fa-solid fa-file-lines"></i>;
+      default: return <i className="fa-solid fa-circle-dot" style={{ fontSize: '0.72rem' }}></i>;
     }
   };
 
@@ -2777,7 +2777,7 @@ export default function LearningPage() {
                                             {isComplete && <span className="ud-completed-badge">✓ Done</span>}
                                           </div>
 
-                                          {String(content.contentType).toUpperCase() !== 'NIL' && (
+                                          {String(content.contentType || '').toUpperCase() !== 'NIL' && (content.mediaReference || String(content.contentType || '').toUpperCase() === 'VIDEO') && (
                                             <div className="ud-video-item-sub">
                                               <span className="ud-video-type-info">
                                                 {getContentIcon(content.contentType)}
@@ -3836,7 +3836,7 @@ export default function LearningPage() {
                                 </div>
                                 <div className="ot-sidebar-lecture-info">
                                   <div className="ot-sidebar-lecture-name">{content.title}</div>
-                                  {String(content.contentType).toUpperCase() !== 'NIL' && (
+                                  {String(content.contentType || '').toUpperCase() !== 'NIL' && (content.mediaReference || String(content.contentType || '').toUpperCase() === 'VIDEO') && (
                                     <div className="ot-sidebar-lecture-meta">
                                       <i className="fa-solid fa-play" style={{ fontSize: '9px', color: isActive ? '#5A70D3' : '#94a3b8' }}></i>
                                       <span>{content.contentType || 'VIDEO'}</span>

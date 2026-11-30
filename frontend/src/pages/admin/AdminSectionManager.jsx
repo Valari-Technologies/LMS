@@ -54,7 +54,7 @@ const CONTENT_TYPES = ['VIDEO', 'NIL', 'PDF', 'IMAGE'];
 
 const CONTENT_TYPE_OPTIONS = [
   { value: 'VIDEO', label: 'Video' },
-  { value: 'NIL', label: 'Nil (No Media - Name Only)' },
+  { value: 'NIL', label: 'Name Only (No Media / Live Class Topic)' },
   { value: 'PDF', label: 'PDF Document' },
   { value: 'IMAGE', label: 'Image' },
 ];
@@ -1322,9 +1322,9 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               </span>
                               <span
                                 className="role-tag"
-                                style={c.contentType === 'NIL' ? { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0', fontWeight: 700 } : {}}
+                                style={c.contentType === 'NIL' ? { background: '#f1f5f9', color: '#475569', border: '1px solid #e2e8f0', fontWeight: 700 } : {}}
                               >
-                                {c.contentType === 'NIL' ? 'NIL' : c.contentType}
+                                {c.contentType === 'NIL' ? 'NAME ONLY' : c.contentType}
                               </span>
 
                               {isLessonArchived && (
@@ -2218,7 +2218,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span className="role-tag" style={{ background: '#5A70D3', color: '#ffffff' }}>
-                  {previewLessonModal.contentType || 'VIDEO'}
+                  {previewLessonModal.contentType === 'NIL' ? 'NAME ONLY' : (previewLessonModal.contentType || 'VIDEO')}
                 </span>
                 <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
                   {previewLessonModal.title}

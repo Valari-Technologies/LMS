@@ -771,7 +771,7 @@ export default function AdminCoursePreviewPage() {
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                         <span style={{ color: isNewSec ? '#10b981' : 'var(--accent-primary)', width: '16px', textAlign: 'center' }}>
                                           {lec.contentType === 'NIL' ? (
-                                            <i className="fa-solid fa-book-bookmark" style={{ color: '#64748b' }}></i>
+                                            <i className="fa-solid fa-circle-dot" style={{ color: '#5A70D3', fontSize: '0.72rem' }}></i>
                                           ) : lec.contentType === 'VIDEO' ? (
                                             <i className="fa-solid fa-circle-play"></i>
                                           ) : lec.contentType === 'PDF' ? (
@@ -1166,7 +1166,7 @@ export default function AdminCoursePreviewPage() {
                               >
                                 <span>
                                   {cnt.contentType === 'NIL' ? (
-                                    <i className="fa-solid fa-book-bookmark"></i>
+                                    <i className="fa-solid fa-circle-dot" style={{ fontSize: '0.72rem' }}></i>
                                   ) : cnt.contentType === 'VIDEO' ? (
                                     <i className="fa-solid fa-film"></i>
                                   ) : cnt.contentType === 'PDF' ? (
@@ -1193,7 +1193,7 @@ export default function AdminCoursePreviewPage() {
                 {activeContent ? (
                   <div className="card" style={{ padding: '24px' }}>
                     <div style={{ marginBottom: '18px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '14px' }}>
-                      <span className="role-tag">{activeContent.contentType}</span>
+                      <span className="role-tag">{activeContent.contentType === 'NIL' ? 'NAME ONLY' : activeContent.contentType}</span>
                       <h2 style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--text-primary)', marginTop: '8px' }}>
                         {activeContent.title}
                       </h2>

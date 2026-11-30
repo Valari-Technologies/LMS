@@ -1730,7 +1730,7 @@ export default function AdminLiveSessionsPage() {
                             <optgroup key={secName} label={`Section: ${secName}`}>
                               {list.map(l => (
                                 <option key={l.id} value={l.id}>
-                                  {l.title} ({l.contentType || 'Lesson'})
+                                  {l.title}{l.contentType && l.contentType !== 'NIL' ? ` (${l.contentType})` : ''}
                                 </option>
                               ))}
                             </optgroup>
@@ -1751,7 +1751,7 @@ export default function AdminLiveSessionsPage() {
                   />
                   <datalist id="create-live-lessons-list">
                     {createCourseLessons.map(l => (
-                      <option key={l.id} value={l.title} label={`${l.sectionTitle} (${l.contentType})`} />
+                      <option key={l.id} value={l.title} label={`${l.sectionTitle}${l.contentType && l.contentType !== 'NIL' ? ` (${l.contentType})` : ''}`} />
                     ))}
                   </datalist>
                 </div>
@@ -1934,7 +1934,7 @@ export default function AdminLiveSessionsPage() {
                             <optgroup key={secName} label={`Section: ${secName}`}>
                               {list.map(l => (
                                 <option key={l.id} value={l.id}>
-                                  {l.title} ({l.contentType || 'Lesson'})
+                                  {l.title}{l.contentType && l.contentType !== 'NIL' ? ` (${l.contentType})` : ''}
                                 </option>
                               ))}
                             </optgroup>
@@ -1955,7 +1955,7 @@ export default function AdminLiveSessionsPage() {
                   />
                   <datalist id="edit-live-lessons-list">
                     {editCourseLessons.map(l => (
-                      <option key={l.id} value={l.title} label={`${l.sectionTitle} (${l.contentType})`} />
+                      <option key={l.id} value={l.title} label={`${l.sectionTitle}${l.contentType && l.contentType !== 'NIL' ? ` (${l.contentType})` : ''}`} />
                     ))}
                   </datalist>
                 </div>
