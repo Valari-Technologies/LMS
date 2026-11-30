@@ -723,7 +723,7 @@ export default function AssessmentPlayer({ contentId, onLessonUnlocked, onRetry,
                   title="End test and go back to Assessments"
                 >
                   <i className="fa-solid fa-arrow-left"></i>
-                  <span>Back</span>
+                  <span>End Test</span>
                 </button>
               )}
 
