@@ -12,7 +12,9 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [paymentMethod, setPaymentMethod] = useState('RAZORPAY'); // 'RAZORPAY' | 'CARD' | 'UPI' | 'NET_BANKING' | 'WALLET'
+  // Preselects Razorpay's own UPI screen when a quick-pay app icon is tapped; Razorpay's
+  // widget (not our code) performs the actual installed-UPI-app detection on the device.
+  const [quickPayMethod, setQuickPayMethod] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [processingStep, setProcessingStep] = useState('');
   const [error, setError] = useState('');
@@ -55,23 +57,6 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
     }
     return AVAILABLE_COUPONS.slice(0, 3);
   }, [availableCoupons, course]);
-
-  // Card details
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-  const [cardName, setCardName] = useState('');
-
-  // UPI details
-  const [upiApp, setUpiApp] = useState('gpay');
-  const [upiId, setUpiId] = useState('');
-  const [showQr, setShowQr] = useState(false);
-
-  // Net banking details
-  const [selectedBank, setSelectedBank] = useState('HDFC');
-
-  // Wallet details
-  const [selectedWallet, setSelectedWallet] = useState('paytm');
 
   if (!isOpen || !course) return null;
 
@@ -131,31 +116,46 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
     setCouponError('');
   };
 
-  // Format card number with spaces (16 digits: 4-4-4-4)
-  const handleCardNumberChange = (e) => {
-    const raw = e.target.value.replace(/\D/g, '').slice(0, 16);
-    const formatted = raw.replace(/(\d{4})/g, '$1 ').trim();
-    setCardNumber(formatted);
-  };
-
-  // Format expiry MM/YY
-  const handleExpiryChange = (e) => {
-    let raw = e.target.value.replace(/\D/g, '').slice(0, 4);
-    if (raw.length >= 3) {
-      raw = raw.slice(0, 2) + '/' + raw.slice(2);
-    }
-    setCardExpiry(raw);
-  };
-
-  const handlePay = async (e) => {
-    e.preventDefault();
+  const handlePay = async (e, methodOverride) => {
+    if (e?.preventDefault) e.preventDefault();
     setError('');
+    const quickPay = methodOverride || quickPayMethod;
+
+    // Coupon reduced the price to zero — nothing to charge, so skip the gateway entirely
+    // (this is the only remaining case that bypasses Razorpay, and only because there is
+    // genuinely nothing to collect).
+    if (finalPrice <= 0) {
+      setSubmitting(true);
+      setProcessingStep('Activating your free enrollment…');
+      try {
+        const payload = {
+          courseId: course.id,
+          batchId: batchId ? Number(batchId) : null,
+          amount: 0,
+          currency: course.currency || 'INR',
+          paymentMethod: 'FREE_COUPON',
+          paymentDetails: `Full discount via coupon ${appliedCoupon?.code || ''}`.trim(),
+          couponCode: appliedCoupon?.code || null,
+          couponDiscount: appliedCoupon ? appliedCoupon.discount : 0,
+          planType: activePlan?.id || 'FULL_ACCESS'
+        };
+        const result = await checkoutPayment(payload);
+        saveStudentEnrolledPlan(course.id, user?.id || user?.email, activePlan?.id || 'FULL_ACCESS');
+        setCompletedOrder(result);
+        if (onSuccess) onSuccess(result);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Could not complete your free enrollment. Please try again.');
+      } finally {
+        setSubmitting(false);
+        setProcessingStep('');
+      }
+      return;
+    }
 
     // Razorpay Checkout flow
-    if (paymentMethod === 'RAZORPAY') {
-      setSubmitting(true);
-      setProcessingStep('Preparing Razorpay checkout…');
-      try {
+    setSubmitting(true);
+    setProcessingStep('Preparing Razorpay checkout…');
+    try {
         const scriptLoaded = await loadRazorpayScript();
         if (!scriptLoaded && typeof window.Razorpay === 'undefined') {
           throw new Error('Razorpay payment gateway script could not load. Please verify your connection.');
@@ -244,7 +244,10 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           prefill: {
             name: orderData.studentName || user?.fullName || '',
             email: orderData.studentEmail || user?.email || '',
-            contact: user?.phoneNumber || ''
+            contact: user?.phoneNumber || '',
+            // Jumps straight to Razorpay's own UPI screen when a quick-pay app icon was
+            // tapped; Razorpay then detects/offers installed UPI apps on the device itself.
+            ...(quickPay ? { method: quickPay } : {})
           },
           notes: {
             courseId: String(course.id),
@@ -254,10 +257,26 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           theme: {
             color: '#5A70D3'
           },
+          // Surfaces UPI as the first, most prominent block in Razorpay's own widget —
+          // still Razorpay's native UPI screen underneath, so installed-app detection,
+          // Cards, NetBanking, Wallets and EMI all remain available via the default blocks.
+          config: {
+            display: {
+              blocks: {
+                upi_block: {
+                  name: 'Pay via UPI apps',
+                  instruments: [{ method: 'upi' }]
+                }
+              },
+              sequence: ['block.upi_block', 'block.other'],
+              preferences: { show_default_blocks: true }
+            }
+          },
           modal: {
             ondismiss: function () {
               setSubmitting(false);
               setProcessingStep('');
+              setQuickPayMethod(null);
             }
           }
         };
@@ -269,84 +288,19 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           setProcessingStep('');
         });
         rzp.open();
-      } catch (err) {
-        console.error('Razorpay flow failed:', err);
-        setError(err.response?.data?.message || err.message || 'Razorpay checkout could not be initiated.');
-        setSubmitting(false);
-        setProcessingStep('');
-      }
-      return;
-    }
-
-    // Validation for simulated direct methods
-    if (paymentMethod === 'CARD') {
-      const cleanNum = cardNumber.replace(/\s/g, '');
-      if (cleanNum.length < 15) {
-        setError('Please enter a valid 16-digit card number.');
-        return;
-      }
-      if (!cardExpiry || cardExpiry.length < 5) {
-        setError('Please enter a valid expiration date (MM/YY).');
-        return;
-      }
-      if (!cardCvv || cardCvv.length < 3) {
-        setError('Please enter a valid 3-digit security code (CVV).');
-        return;
-      }
-    } else if (paymentMethod === 'UPI' && !showQr) {
-      if (!upiId || !upiId.includes('@')) {
-        setError('Please enter a valid UPI ID (e.g. mobile@upi, name@okaxis).');
-        return;
-      }
-    }
-
-    setSubmitting(true);
-    setProcessingStep('Connecting to secure payment gateway…');
-
-    try {
-      await new Promise(r => setTimeout(r, 600));
-      setProcessingStep('Authorizing transaction with bank…');
-      await new Promise(r => setTimeout(r, 700));
-      setProcessingStep('Securing enrollment credentials…');
-
-      let paymentDetailsStr = '';
-      if (paymentMethod === 'CARD') {
-        const last4 = cardNumber.replace(/\s/g, '').slice(-4);
-        paymentDetailsStr = `Card ending in ${last4} (${cardName || 'Cardholder'})`;
-      } else if (paymentMethod === 'UPI') {
-        paymentDetailsStr = showQr ? 'UPI QR Code Instant Scan' : `UPI ID: ${upiId}`;
-      } else if (paymentMethod === 'NET_BANKING') {
-        paymentDetailsStr = `Net Banking (${selectedBank} Bank)`;
-      } else {
-        paymentDetailsStr = `Digital Wallet (${selectedWallet.toUpperCase()})`;
-      }
-
-      const couponNote = appliedCoupon ? ` | Coupon ${appliedCoupon.code} applied (-${currencySymbol}${discountAmount})` : '';
-
-      const payload = {
-        courseId: course.id,
-        batchId: batchId ? Number(batchId) : null,
-        amount: finalPrice,
-        currency: course.currency || 'INR',
-        paymentMethod,
-        paymentDetails: paymentDetailsStr + couponNote,
-        couponCode: appliedCoupon?.code || null,
-        couponDiscount: appliedCoupon ? appliedCoupon.discount : 0,
-        planType: activePlan?.id || 'FULL_ACCESS'
-      };
-
-      const result = await checkoutPayment(payload);
-      saveStudentEnrolledPlan(course.id, user?.id || user?.email, activePlan?.id || 'FULL_ACCESS');
-      setCompletedOrder(result);
-      if (onSuccess) onSuccess(result);
     } catch (err) {
-      console.error('Payment checkout failed:', err);
-      const msg = err.response?.data?.message || 'Payment processing could not be completed. Please try again or use another payment method.';
-      setError(msg);
-    } finally {
+      console.error('Razorpay flow failed:', err);
+      setError(err.response?.data?.message || err.message || 'Razorpay checkout could not be initiated.');
       setSubmitting(false);
       setProcessingStep('');
     }
+  };
+
+  // Quick-pay icon tap: pin the method so Razorpay opens directly on its UPI screen, then
+  // submit immediately — same flow as the main button otherwise.
+  const handleQuickPay = (method) => {
+    setQuickPayMethod(method);
+    handlePay(null, method);
   };
 
   return (
@@ -421,24 +375,6 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
         .ot-cpm-payment-col {
           padding: 24px;
         }
-        .ot-cpm-method-tabs {
-          display: grid;
-          grid-template-columns: repeat(5, 1fr);
-          gap: 6px;
-          margin-bottom: 20px;
-        }
-        .ot-cpm-tab-btn {
-          padding: 10px 4px;
-          border-radius: 10px;
-          cursor: pointer;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4px;
-          font-size: 0.72rem;
-          transition: all 0.15s ease;
-          position: relative;
-        }
         .ot-cpm-razorpay-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -484,26 +420,12 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           .ot-cpm-payment-col {
             padding: 14px 14px 22px 14px;
           }
-          .ot-cpm-method-tabs {
-            display: flex;
-            overflow-x: auto;
-            gap: 6px;
-            margin-bottom: 14px;
-            padding-bottom: 6px;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-          }
-          .ot-cpm-method-tabs::-webkit-scrollbar {
-            display: none;
-          }
-          .ot-cpm-tab-btn {
-            min-width: 72px;
-            flex: 1 0 auto;
-            padding: 8px 6px;
-          }
           .ot-cpm-razorpay-grid {
             grid-template-columns: 1fr;
             gap: 6px;
+          }
+          .ot-cpm-quickpay-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
           }
 
           .ot-cpm-desktop-course-card {
@@ -1041,56 +963,10 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                 </div>
               </div>
 
-              {/* RIGHT COLUMN: Payment Method & Payment Form */}
+              {/* RIGHT COLUMN: Payment */}
               <div className="ot-cpm-payment-col">
                 <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', fontWeight: 800, color: 'var(--accent-primary, #5A70D3)', marginBottom: '12px' }}>
-                  Select Payment Method
-                </div>
-
-                {/* Method Tabs */}
-                <div className="ot-cpm-method-tabs">
-                  {[
-                    { id: 'RAZORPAY', label: 'Razorpay', icon: 'fa-bolt', badge: 'Fast' },
-                    { id: 'CARD', label: 'Cards', icon: 'fa-credit-card' },
-                    { id: 'UPI', label: 'UPI / QR', icon: 'fa-qrcode' },
-                    { id: 'NET_BANKING', label: 'NetBanking', icon: 'fa-building-columns' },
-                    { id: 'WALLET', label: 'Wallets', icon: 'fa-wallet' },
-                  ].map(tab => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      className="ot-cpm-tab-btn"
-                      onClick={() => { setPaymentMethod(tab.id); setError(''); }}
-                      style={{
-                        border: paymentMethod === tab.id ? '2px solid var(--accent-primary, #5A70D3)' : '1px solid var(--border-default, #cbd5e1)',
-                        background: paymentMethod === tab.id ? 'var(--accent-subtle, rgba(90, 112, 211, 0.08))' : 'var(--bg-card, #ffffff)',
-                        color: paymentMethod === tab.id ? 'var(--accent-primary, #5A70D3)' : 'var(--text-secondary, #475569)',
-                        fontWeight: paymentMethod === tab.id ? 800 : 600,
-                      }}
-                    >
-                      {tab.badge && (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            top: '-6px',
-                            right: '-2px',
-                            background: '#0284c7',
-                            color: '#ffffff',
-                            fontSize: '0.58rem',
-                            fontWeight: 800,
-                            padding: '1px 5px',
-                            borderRadius: '999px',
-                            letterSpacing: '0.3px',
-                            boxShadow: '0 2px 4px rgba(2, 132, 199, 0.3)'
-                          }}
-                        >
-                          {tab.badge}
-                        </span>
-                      )}
-                      <i className={`fa-solid ${tab.icon}`} style={{ fontSize: '1rem', color: tab.id === 'RAZORPAY' && paymentMethod === tab.id ? '#0284c7' : 'inherit' }}></i>
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{tab.label}</span>
-                    </button>
-                  ))}
+                  Payment
                 </div>
 
                 {error && (
@@ -1101,353 +977,140 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                 )}
 
                 <form onSubmit={handlePay}>
-                  {/* ====== RAZORPAY METHOD ====== */}
-                  {paymentMethod === 'RAZORPAY' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                      <div
-                        style={{
-                          background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.06) 0%, rgba(90, 112, 211, 0.1) 100%)',
-                          border: '1.5px solid rgba(90, 112, 211, 0.3)',
-                          borderRadius: '14px',
-                          padding: '18px 20px',
-                          position: 'relative'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <div
-                              style={{
-                                width: '38px',
-                                height: '38px',
-                                borderRadius: '10px',
-                                background: '#0284c7',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: '#ffffff',
-                                fontWeight: 900,
-                                fontSize: '1.2rem',
-                                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)'
-                              }}
-                            >
-                              <i className="fa-solid fa-bolt"></i>
-                            </div>
-                            <div>
-                              <div style={{ fontWeight: 800, fontSize: '1rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <span>Razorpay Payment Gateway</span>
-                                <i className="fa-solid fa-circle-check" style={{ color: '#0284c7', fontSize: '0.88rem' }}></i>
-                              </div>
-                              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>Fastest, Trusted &amp; RBI Approved Indian Gateway</div>
-                            </div>
-                          </div>
-                          <span
-                            style={{
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
-                              color: '#0284c7',
-                              background: 'rgba(2, 132, 199, 0.12)',
-                              padding: '4px 10px',
-                              borderRadius: '999px',
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.5px'
-                            }}
-                          >
-                            Recommended
-                          </span>
-                        </div>
-
-                        <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5, marginBottom: '14px' }}>
-                          One single checkout window supporting all major Indian payment options:
-                        </div>
-
-                        <div className="ot-cpm-razorpay-grid">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                            <i className="fa-solid fa-mobile-screen-button" style={{ color: '#0284c7', fontSize: '1rem' }}></i>
-                            <span><strong>UPI</strong> (GPay, PhonePe, Paytm, CRED)</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                            <i className="fa-regular fa-credit-card" style={{ color: '#0284c7', fontSize: '1rem' }}></i>
-                            <span><strong>Debit &amp; Credit</strong> (Visa, MC, RuPay)</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                            <i className="fa-solid fa-building-columns" style={{ color: '#0284c7', fontSize: '1rem' }}></i>
-                            <span><strong>NetBanking</strong> (50+ Indian Banks)</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                            <i className="fa-solid fa-wallet" style={{ color: '#0284c7', fontSize: '1rem' }}></i>
-                            <span><strong>Wallets &amp; EMI</strong> (Paytm, Mobikwik)</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '10px 14px',
-                          background: '#f8fafc',
-                          borderRadius: '10px',
-                          border: '1px solid #e2e8f0',
-                          fontSize: '0.78rem',
-                          color: '#64748b'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <i className="fa-solid fa-shield-halved" style={{ color: '#10b981' }}></i>
-                          <span>PCI-DSS Level 1 Certified</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <i className="fa-solid fa-lock" style={{ color: '#0284c7' }}></i>
-                          <span>256-Bit Bank Grade SSL</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ====== CARD METHOD ====== */}
-                  {paymentMethod === 'CARD' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <div className="form-group" style={{ margin: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                          Card Number
-                        </label>
-                        <div style={{ position: 'relative' }}>
-                          <input
-                            type="text"
-                            value={cardNumber}
-                            onChange={handleCardNumberChange}
-                            placeholder="4532 •••• •••• 8920"
-                            className="form-control"
-                            style={{ paddingRight: '48px', fontFamily: 'monospace', letterSpacing: '1px', fontWeight: 700 }}
-                            required
-                          />
-                          <div style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: '4px', opacity: 0.7 }}>
-                            <i className="fa-brands fa-cc-visa" style={{ fontSize: '1.4rem', color: '#1e40af' }}></i>
-                            <i className="fa-brands fa-cc-mastercard" style={{ fontSize: '1.4rem', color: '#ea580c' }}></i>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                        <div className="form-group" style={{ margin: 0 }}>
-                          <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                            Expires (MM/YY)
-                          </label>
-                          <input
-                            type="text"
-                            value={cardExpiry}
-                            onChange={handleExpiryChange}
-                            placeholder="MM/YY"
-                            maxLength={5}
-                            className="form-control"
-                            style={{ textAlign: 'center', fontWeight: 700 }}
-                            required
-                          />
-                        </div>
-
-                        <div className="form-group" style={{ margin: 0 }}>
-                          <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                            CVV / CVC
-                          </label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type="password"
-                              value={cardCvv}
-                              onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                              placeholder="•••"
-                              maxLength={4}
-                              className="form-control"
-                              style={{ textAlign: 'center', fontWeight: 700 }}
-                              required
-                            />
-                            <i className="fa-solid fa-lock" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.75rem' }}></i>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="form-group" style={{ margin: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                          Name on Card
-                        </label>
-                        <input
-                          type="text"
-                          value={cardName}
-                          onChange={(e) => setCardName(e.target.value)}
-                          placeholder="e.g. John Doe"
-                          className="form-control"
-                          required
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ====== UPI METHOD ====== */}
-                  {paymentMethod === 'UPI' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                          type="button"
-                          onClick={() => setShowQr(false)}
-                          style={{
-                            flex: 1,
-                            padding: '8px',
-                            borderRadius: '8px',
-                            border: !showQr ? '2px solid var(--accent-primary, #5A70D3)' : '1px solid #cbd5e1',
-                            background: !showQr ? 'var(--accent-subtle, rgba(90, 112, 211, 0.08))' : 'transparent',
-                            fontWeight: 700,
-                            fontSize: '0.82rem',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <i className="fa-solid fa-mobile-screen-button" style={{ marginRight: '6px' }}></i>
-                          UPI ID / VPA
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowQr(true)}
-                          style={{
-                            flex: 1,
-                            padding: '8px',
-                            borderRadius: '8px',
-                            border: showQr ? '2px solid var(--accent-primary, #5A70D3)' : '1px solid #cbd5e1',
-                            background: showQr ? 'var(--accent-subtle, rgba(90, 112, 211, 0.08))' : 'transparent',
-                            fontWeight: 700,
-                            fontSize: '0.82rem',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <i className="fa-solid fa-qrcode" style={{ marginRight: '6px' }}></i>
-                          Instant QR Code
-                        </button>
-                      </div>
-
-                      {showQr ? (
-                        <div style={{ textAlign: 'center', padding: '16px', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
-                          <div style={{ width: '160px', height: '160px', margin: '0 auto 12px auto', background: '#ffffff', padding: '10px', borderRadius: '10px', boxShadow: '0 4px 12px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <img
-                              src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`upi://pay?pa=onetutor@axis&pn=OneTutor%20Academy&am=${finalPrice}&cu=INR&tn=Course%20${course.id}`)}`}
-                              alt="Scan UPI QR"
-                              style={{ width: '100%', height: '100%' }}
-                            />
-                          </div>
-                          <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>Scan with Any UPI App</div>
-                          <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>Google Pay, PhonePe, Paytm, BHIM, CRED</div>
-                        </div>
-                      ) : (
-                        <div>
-                          <div className="form-group" style={{ marginBottom: '12px' }}>
-                            <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                              Enter your UPI ID / Virtual Payment Address
-                            </label>
-                            <input
-                              type="text"
-                              value={upiId}
-                              onChange={(e) => setUpiId(e.target.value)}
-                              placeholder="e.g. yourname@okhdfcbank or mobile@upi"
-                              className="form-control"
-                              required
-                            />
-                          </div>
-
-                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                            {['@okhdfcbank', '@okaxis', '@ybl', '@paytm', '@ibl'].map(handle => (
-                              <button
-                                key={handle}
-                                type="button"
-                                onClick={() => setUpiId(prev => (prev ? prev.split('@')[0] : 'user') + handle)}
-                                style={{
-                                  padding: '3px 8px',
-                                  borderRadius: '6px',
-                                  border: '1px solid #cbd5e1',
-                                  background: '#ffffff',
-                                  fontSize: '0.74rem',
-                                  color: '#475569',
-                                  cursor: 'pointer',
-                                  fontWeight: 600
-                                }}
-                              >
-                                {handle}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* ====== NET BANKING ====== */}
-                  {paymentMethod === 'NET_BANKING' && (
-                    <div>
-                      <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: '10px' }}>
-                        Popular Banks
-                      </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' }}>
-                        {['HDFC', 'ICICI', 'SBI', 'Axis', 'Kotak', 'PNB'].map(bank => (
-                          <button
-                            key={bank}
-                            type="button"
-                            onClick={() => setSelectedBank(bank)}
-                            style={{
-                              padding: '10px 4px',
-                              borderRadius: '8px',
-                              border: selectedBank === bank ? '2px solid var(--accent-primary, #5A70D3)' : '1px solid #cbd5e1',
-                              background: selectedBank === bank ? 'var(--accent-subtle, rgba(90, 112, 211, 0.08))' : '#ffffff',
-                              color: selectedBank === bank ? 'var(--accent-primary, #5A70D3)' : '#334155',
-                              fontWeight: 700,
-                              fontSize: '0.8rem',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            {bank} Bank
-                          </button>
-                        ))}
-                      </div>
-                      <select className="form-control" value={selectedBank} onChange={(e) => setSelectedBank(e.target.value)}>
-                        <option value="HDFC">HDFC Bank</option>
-                        <option value="ICICI">ICICI Bank</option>
-                        <option value="SBI">State Bank of India</option>
-                        <option value="Axis">Axis Bank</option>
-                        <option value="Kotak">Kotak Mahindra Bank</option>
-                        <option value="PNB">Punjab National Bank</option>
-                        <option value="BOB">Bank of Baroda</option>
-                        <option value="YES">Yes Bank</option>
-                      </select>
-                    </div>
-                  )}
-
-                  {/* ====== WALLETS ====== */}
-                  {paymentMethod === 'WALLET' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {[
-                        { id: 'paytm', name: 'Paytm Wallet & Postpaid', icon: 'fa-wallet' },
-                        { id: 'phonepe', name: 'PhonePe Wallet', icon: 'fa-wallet' },
-                        { id: 'amazon', name: 'Amazon Pay Balance', icon: 'fa-brands fa-amazon' },
-                        { id: 'mobikwik', name: 'MobiKwik Zip', icon: 'fa-wallet' },
-                      ].map(w => (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {/* Razorpay brand panel */}
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '14px',
+                        padding: '18px 20px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <div
-                          key={w.id}
-                          onClick={() => setSelectedWallet(w.id)}
                           style={{
-                            padding: '12px 14px',
+                            width: '38px',
+                            height: '38px',
                             borderRadius: '10px',
-                            border: selectedWallet === w.id ? '2px solid var(--accent-primary, #5A70D3)' : '1px solid #cbd5e1',
-                            background: selectedWallet === w.id ? 'var(--accent-subtle, rgba(90, 112, 211, 0.08))' : '#ffffff',
-                            cursor: 'pointer',
+                            background: '#0284c7',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between'
+                            justifyContent: 'center',
+                            color: '#ffffff',
+                            fontSize: '1.2rem',
+                            flexShrink: 0
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, fontSize: '0.86rem' }}>
-                            <i className={`fa-solid ${w.icon}`} style={{ color: 'var(--accent-primary, #5A70D3)' }}></i>
-                            <span>{w.name}</span>
-                          </div>
-                          <input type="radio" checked={selectedWallet === w.id} onChange={() => setSelectedWallet(w.id)} />
+                          <i className="fa-solid fa-bolt"></i>
                         </div>
-                      ))}
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>
+                            Powered by Razorpay
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: '#64748b' }}>RBI-approved payment gateway</div>
+                        </div>
+                      </div>
                     </div>
-                  )}
+
+                    {/* Quick Pay via UPI apps — a tap here opens Razorpay's own UPI screen,
+                        where Razorpay (not our code) detects which apps are installed. */}
+                    {finalPrice > 0 && (
+                      <div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                          Quick Pay with UPI
+                        </div>
+                        <div className="ot-cpm-quickpay-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                          {[
+                            { name: 'Google Pay', bg: '#ffffff', fg: '#374151', border: '#e2e8f0', icon: 'fa-brands fa-google-pay', iconColor: '#4285F4' },
+                            { name: 'PhonePe', bg: '#5f259f', fg: '#ffffff', border: '#5f259f', icon: 'fa-solid fa-mobile-screen-button', iconColor: '#ffffff' },
+                            { name: 'Paytm', bg: '#002e6e', fg: '#ffffff', border: '#002e6e', icon: 'fa-solid fa-wallet', iconColor: '#00baf2' },
+                            { name: 'BHIM / Other', bg: '#ffffff', fg: '#374151', border: '#e2e8f0', icon: 'fa-solid fa-qrcode', iconColor: '#0284c7' },
+                          ].map((app) => (
+                            <button
+                              key={app.name}
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => handleQuickPay('upi')}
+                              title={`Pay with ${app.name} via Razorpay`}
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '10px 4px',
+                                borderRadius: '10px',
+                                border: `1px solid ${app.border}`,
+                                background: app.bg,
+                                color: app.fg,
+                                cursor: submitting ? 'not-allowed' : 'pointer',
+                                opacity: submitting ? 0.6 : 1,
+                                transition: 'transform 0.15s ease'
+                              }}
+                            >
+                              <i className={app.icon} style={{ fontSize: '1.1rem', color: app.iconColor }}></i>
+                              <span style={{ fontSize: '0.66rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+                                {app.name}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '8px' }}>
+                          Opens Razorpay's secure UPI screen, which automatically shows the apps installed on your device.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Other supported methods — all handled inside the one Razorpay screen */}
+                    <div>
+                      {finalPrice > 0 && (
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                          Also accepts
+                        </div>
+                      )}
+                      <div className="ot-cpm-razorpay-grid">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <i className="fa-regular fa-credit-card" style={{ color: '#64748b', fontSize: '1rem' }}></i>
+                          <span style={{ color: '#475569' }}>Debit &amp; Credit Cards</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <i className="fa-solid fa-building-columns" style={{ color: '#64748b', fontSize: '1rem' }}></i>
+                          <span style={{ color: '#475569' }}>NetBanking (50+ banks)</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <i className="fa-solid fa-wallet" style={{ color: '#64748b', fontSize: '1rem' }}></i>
+                          <span style={{ color: '#475569' }}>Wallets</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <i className="fa-solid fa-calendar-check" style={{ color: '#64748b', fontSize: '1rem' }}></i>
+                          <span style={{ color: '#475569' }}>EMI</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 14px',
+                        background: '#f8fafc',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.78rem',
+                        color: '#64748b'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <i className="fa-solid fa-shield-halved" style={{ color: '#10b981' }}></i>
+                        <span>PCI-DSS Level 1 Certified</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <i className="fa-solid fa-lock" style={{ color: '#0284c7' }}></i>
+                        <span>256-Bit Bank Grade SSL</span>
+                      </div>
+                    </div>
+                  </div>
 
                   {/* Submit Button */}
                   <div style={{ marginTop: '24px' }}>
@@ -1475,17 +1138,17 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                       {submitting ? (
                         <>
                           <i className="fa-solid fa-spinner fa-spin"></i>
-                          <span>{processingStep || 'Processing Payment…'}</span>
+                          <span>{processingStep || 'Processing…'}</span>
                         </>
-                      ) : paymentMethod === 'RAZORPAY' ? (
+                      ) : finalPrice <= 0 ? (
                         <>
-                          <i className="fa-solid fa-bolt"></i>
-                          <span>Proceed with Razorpay ({currencySymbol}{formatPrice(finalPrice)})</span>
+                          <i className="fa-solid fa-gift"></i>
+                          <span>Claim Free Enrollment</span>
                         </>
                       ) : (
                         <>
-                          <i className="fa-solid fa-lock"></i>
-                          <span>Pay {currencySymbol}{formatPrice(finalPrice)} Securely</span>
+                          <i className="fa-solid fa-bolt"></i>
+                          <span>Pay {currencySymbol}{formatPrice(finalPrice)} Securely with Razorpay</span>
                         </>
                       )}
                     </button>
