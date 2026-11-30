@@ -469,6 +469,9 @@ public class CourseService {
         if (req.sellingPlans() != null) {
             course.setSellingPlans(req.sellingPlans());
         }
+        if (req.courseType() != null && !req.courseType().isBlank()) {
+            course.setCourseType(req.courseType().trim().toLowerCase());
+        }
     }
 
     public Course findOrThrow(Long id) {
@@ -481,7 +484,7 @@ public class CourseService {
                 c.getCategory() != null ? c.getCategory().getName() : null,
                 c.getLevel(), c.getDuration(), c.getLanguage(),
                 c.getPricingType(), c.getPriceDouble(), c.getCurrency(), c.getSubscriptionPeriod(),
-                c.getSellingPlans());
+                c.getSellingPlans(), c.getCourseType());
     }
 
     private CourseDetailResponse toDetail(Course c) {
@@ -496,6 +499,6 @@ public class CourseService {
                 c.isPendingApproval(), c.getPendingEdits(),
                 c.getCreatedAt(), c.getUpdatedAt(),
                 c.getPricingType(), c.getPriceDouble(), c.getCurrency(), c.getSubscriptionPeriod(),
-                c.getSellingPlans());
+                c.getSellingPlans(), c.getCourseType());
     }
 }

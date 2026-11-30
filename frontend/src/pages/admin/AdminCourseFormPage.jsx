@@ -18,6 +18,7 @@ import {
 
 const emptyForm = {
   name: '',
+  courseType: 'live', // 'live' | 'video' — drives which student dashboard view opens
   shortDesc: '',
   description: '',
   thumbnail: '',
@@ -134,6 +135,7 @@ export default function AdminCourseFormPage() {
         const data = proposed || c;
         setForm({
           name: data.name || c.name || '',
+          courseType: data.courseType || c.courseType || 'live',
           shortDesc: data.shortDesc || c.shortDesc || '',
           description: data.description || c.description || '',
           thumbnail: data.thumbnail || c.thumbnail || '',
@@ -501,6 +503,74 @@ export default function AdminCourseFormPage() {
                   style={{ fontSize: '1rem', padding: '12px 14px' }}
                 />
                 <span className="form-hint">Make it catchy, clear, and descriptive (max 100 characters).</span>
+              </div>
+
+              <div className="form-group full-width">
+                <label className="form-label" style={{ fontWeight: 700 }}>
+                  Course Type <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  {[
+                    {
+                      value: 'live',
+                      label: 'Live Course',
+                      icon: 'fa-solid fa-tower-broadcast',
+                      color: '#0284c7',
+                      bg: 'rgba(2, 132, 199, 0.08)',
+                      desc: 'Cohort-driven with scheduled live classes. Students land on an attendance & live-session dashboard.'
+                    },
+                    {
+                      value: 'video',
+                      label: 'Video Course',
+                      icon: 'fa-solid fa-circle-play',
+                      color: '#059669',
+                      bg: 'rgba(16, 185, 129, 0.08)',
+                      desc: 'Self-paced recorded lectures. Students land on a progress-tracking dashboard with a "Resume Learning" button.'
+                    },
+                  ].map((opt) => (
+                    <div
+                      key={opt.value}
+                      onClick={() => !isReadOnly && setForm({ ...form, courseType: opt.value })}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '12px',
+                        padding: '14px 16px',
+                        borderRadius: '12px',
+                        cursor: isReadOnly ? 'default' : 'pointer',
+                        border: form.courseType === opt.value ? `2px solid ${opt.color}` : '1px solid var(--border-default, #cbd5e1)',
+                        background: form.courseType === opt.value ? opt.bg : 'var(--bg-card, #ffffff)',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '10px',
+                          background: opt.color,
+                          color: '#ffffff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}
+                      >
+                        <i className={opt.icon}></i>
+                      </span>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span>{opt.label}</span>
+                          {form.courseType === opt.value && <i className="fa-solid fa-circle-check" style={{ color: opt.color, fontSize: '0.84rem' }}></i>}
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.4 }}>
+                          {opt.desc}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <span className="form-hint">Sets the default dashboard experience a student sees after enrolling.</span>
               </div>
 
               <div className="form-group full-width">

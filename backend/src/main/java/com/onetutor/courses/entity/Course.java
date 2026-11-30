@@ -144,6 +144,11 @@ public class Course {
     @Column(name = "selling_plans", columnDefinition = "TEXT")
     private String sellingPlans;
 
+    /** Primary delivery mode set by admin at creation: 'live' (cohort/live-session driven)
+     *  or 'video' (self-paced recorded lectures). Drives which dashboard view a student sees. */
+    @Column(name = "course_type", nullable = false, length = 20)
+    private String courseType = "live";
+
     public User getCreatedBy() { return createdBy; }
     public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }
     public Instant getCreatedAt() { return createdAt; }
@@ -162,4 +167,7 @@ public class Course {
 
     public String getSellingPlans() { return sellingPlans; }
     public void setSellingPlans(String sellingPlans) { this.sellingPlans = sellingPlans; }
+
+    public String getCourseType() { return courseType; }
+    public void setCourseType(String courseType) { this.courseType = courseType; }
 }

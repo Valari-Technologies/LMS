@@ -2895,7 +2895,7 @@ export default function StudentCourseDashboardPage() {
             Course Progress, Attendance Standing, Attendance Breakdown Bar, Curriculum & Attendance Log.
             Scoped strictly to this separate course only!
             =================================================================== */}
-          {activeTab === 'dashboard' && (
+          {activeTab === 'dashboard' && course?.courseType !== 'video' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
 
               {/* Dashboard Sub-Header */}
@@ -3278,6 +3278,169 @@ export default function StudentCourseDashboardPage() {
 
               </div>
 
+            </div>
+          )}
+
+          {/* ===================================================================
+            TAB 1b: DASHBOARD (VIDEO COURSE) — progress tracking + Resume Learning
+            =================================================================== */}
+          {activeTab === 'dashboard' && course?.courseType === 'video' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+
+              <div>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <i className="fa-solid fa-chart-line" style={{ color: '#059669' }}></i>
+                  <span>Your Learning Progress</span>
+                </h2>
+                <div style={{ fontSize: '0.86rem', color: '#64748b' }}>
+                  Self-paced video lectures — pick up right where you left off.
+                </div>
+              </div>
+
+              {/* Resume Learning Hero Card */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+                  borderRadius: '18px',
+                  padding: '28px',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '20px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: '1 1 320px' }}>
+                  {/* Progress ring */}
+                  <div
+                    style={{
+                      width: '84px',
+                      height: '84px',
+                      borderRadius: '50%',
+                      flexShrink: 0,
+                      background: `conic-gradient(#10b981 ${progressPercent * 3.6}deg, rgba(255,255,255,0.12) 0deg)`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '66px',
+                        height: '66px',
+                        borderRadius: '50%',
+                        background: '#0f172a',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexDirection: 'column'
+                      }}
+                    >
+                      <span style={{ fontSize: '1.15rem', fontWeight: 900 }}>{progressPercent}%</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#94a3b8', marginBottom: '4px' }}>
+                      {progressPercent >= 100 ? 'Course completed' : nextSectionTitle ? `Up next · ${nextSectionTitle}` : 'Up next'}
+                    </div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: 800 }}>
+                      {progressPercent >= 100 ? 'You\'ve finished every lesson 🎉' : (nextLesson?.title || 'Start your first lesson')}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '4px' }}>
+                      {completedLessons} of {totalLessons} lessons completed
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleOpenLectureClassroom}
+                  style={{
+                    padding: '14px 26px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #10b981, #059669)',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: '0.96rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    boxShadow: '0 8px 20px rgba(16, 185, 129, 0.35)',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <i className="fa-solid fa-circle-play"></i>
+                  <span>{progressPercent >= 100 ? 'Watch Again' : completedLessons > 0 ? 'Resume Learning' : 'Start Learning'}</span>
+                </button>
+              </div>
+
+              {/* Progress bar */}
+              <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>
+                  <span>Overall course progress</span>
+                  <span>{progressPercent}%</span>
+                </div>
+                <div style={{ height: '10px', width: '100%', background: '#f1f5f9', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${progressPercent}%`, background: 'linear-gradient(90deg, #10b981, #059669)', transition: 'width 0.3s ease' }} />
+                </div>
+              </div>
+
+              {/* Syllabus Checklist */}
+              <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '20px' }}>
+                <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', marginBottom: '14px' }}>
+                  Course Sections
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {(course?.sections || []).map((sec) => {
+                    const secTotal = sec.contents?.length || 0;
+                    const secDone = (sec.contents || []).filter(c => progress?.completedContentIds?.includes(c.id)).length;
+                    const secPct = secTotal > 0 ? Math.round((secDone / secTotal) * 100) : 0;
+                    return (
+                      <div
+                        key={sec.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '12px 14px',
+                          borderRadius: '10px',
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span
+                            style={{
+                              width: '26px',
+                              height: '26px',
+                              borderRadius: '50%',
+                              background: secPct >= 100 ? '#10b981' : '#e2e8f0',
+                              color: secPct >= 100 ? '#ffffff' : '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.74rem',
+                              flexShrink: 0
+                            }}
+                          >
+                            {secPct >= 100 ? <i className="fa-solid fa-check"></i> : `${secPct}%`}
+                          </span>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>{sec.title}</span>
+                        </div>
+                        <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>{secDone}/{secTotal} lessons</span>
+                      </div>
+                    );
+                  })}
+                  {(!course?.sections || course.sections.length === 0) && (
+                    <div style={{ fontSize: '0.84rem', color: '#94a3b8', textAlign: 'center', padding: '12px' }}>
+                      No sections published yet.
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 

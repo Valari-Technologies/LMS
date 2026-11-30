@@ -36,7 +36,8 @@ public record CourseRequest(
         Double price,
         String currency,
         String subscriptionPeriod,
-        String sellingPlans
+        String sellingPlans,
+        String courseType
 ) {
     public CourseRequest(
             String name, String shortDesc, String description, String thumbnail,
@@ -48,6 +49,6 @@ public record CourseRequest(
         this(name, shortDesc, description, thumbnail, categoryId, level, duration, language,
              prerequisites, learningOutcomes, sequentialVideoEnabled, requireVideoCompletion,
              sequentialLessonUnlocking, pauseOnTabInactive, videoCompletionThreshold, progressSaveInterval,
-             "free", 0.0, "INR", "lifetime", null);
+             "free", 0.0, "INR", "lifetime", null, "live");
     }
 }
