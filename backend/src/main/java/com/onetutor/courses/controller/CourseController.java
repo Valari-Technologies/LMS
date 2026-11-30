@@ -25,12 +25,13 @@ public class CourseController {
 
     /** Admin listing — all statuses, for the admin course management screen. */
     @GetMapping("/admin/all")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<PageResponse<CourseDetailResponse>> adminList(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String status) {
-        return ApiResponse.ok(courseService.adminList(status, PageRequest.of(page, size)));
+            @RequestParam(required = false) String status,
+            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(courseService.adminList(status, PageRequest.of(page, size), actor));
     }
 
     /** Public catalog (SRS 23) — published courses only, search + category filter. */
@@ -50,9 +51,9 @@ public class CourseController {
     }
 
     @GetMapping("/{id}/preview")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
-    public ApiResponse<CourseDetailResponse> preview(@PathVariable Long id) {
-        return ApiResponse.ok(courseService.preview(id));
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
+    public ApiResponse<CourseDetailResponse> preview(@PathVariable Long id, @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(courseService.preview(id, actor));
     }
 
     @PostMapping

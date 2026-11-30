@@ -48,6 +48,11 @@ export async function createAdmin(data) {
   return res.data.data;
 }
 
+export async function getTrainersList() {
+  const res = await api.get('/admin/trainers');
+  return res.data.data;
+}
+
 export async function disableUserAccount(id) {
   const res = await api.post(`/admin/users/${id}/disable`);
   return res.data.data;

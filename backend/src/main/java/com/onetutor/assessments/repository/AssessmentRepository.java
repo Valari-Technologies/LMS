@@ -15,4 +15,7 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
 
     @Query("SELECT a FROM Assessment a JOIN a.content c JOIN c.section s WHERE s.course.id = :courseId")
     List<Assessment> findAllByCourseId(@Param("courseId") Long courseId);
+
+    @Query("SELECT a FROM Assessment a JOIN a.content c JOIN c.section s WHERE s.course.id IN :courseIds")
+    List<Assessment> findAllByCourseIdIn(@Param("courseIds") java.util.Collection<Long> courseIds);
 }

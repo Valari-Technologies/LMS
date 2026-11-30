@@ -69,6 +69,12 @@ class BatchServiceTest {
     @Mock
     private LiveMeetingProvider meetingProvider;
 
+    @Mock
+    private com.onetutor.users.repository.UserRepository userRepository;
+
+    @Mock
+    private com.onetutor.batches.service.TrainerScopeService trainerScopeService;
+
     private BatchService batchService;
     private EnrollmentService enrollmentService;
     private LiveSessionService liveSessionService;
@@ -82,7 +88,7 @@ class BatchServiceTest {
 
     @BeforeEach
     void setUp() {
-        batchService = new BatchService(batchRepository, courseRepository, enrollmentRepository, auditService, progressService, notificationService);
+        batchService = new BatchService(batchRepository, courseRepository, enrollmentRepository, userRepository, auditService, progressService, notificationService, trainerScopeService);
         enrollmentService = new EnrollmentService(enrollmentRepository, courseRepository, batchRepository,
                 auditService, notificationService, null);
         liveSessionService = new LiveSessionService(liveSessionRepository, null, courseRepository,
@@ -139,7 +145,7 @@ class BatchServiceTest {
         });
 
         CreateBatchRequest req = new CreateBatchRequest(100L, "Batch A", "JAVA-B1", 30, BatchStatus.active,
-                LocalDate.now(), LocalDate.now().plusMonths(3));
+                LocalDate.now(), LocalDate.now().plusMonths(3), null);
 
         BatchResponse resp = batchService.create(req, admin);
 
@@ -156,7 +162,7 @@ class BatchServiceTest {
         when(courseRepository.findById(100L)).thenReturn(Optional.of(course));
         when(batchRepository.existsByCourseIdAndCode(100L, "JAVA-B1")).thenReturn(true);
 
-        CreateBatchRequest req = new CreateBatchRequest(100L, "Batch A", "JAVA-B1", 30, BatchStatus.active, null, null);
+        CreateBatchRequest req = new CreateBatchRequest(100L, "Batch A", "JAVA-B1", 30, BatchStatus.active, null, null, null);
 
         assertThrows(ConflictException.class, () -> batchService.create(req, admin));
     }
@@ -165,7 +171,7 @@ class BatchServiceTest {
     void createBatch_invalidCapacity_throwsBadRequest() {
         when(courseRepository.findById(100L)).thenReturn(Optional.of(course));
 
-        CreateBatchRequest req = new CreateBatchRequest(100L, "Batch A", "JAVA-B1", 0, BatchStatus.active, null, null);
+        CreateBatchRequest req = new CreateBatchRequest(100L, "Batch A", "JAVA-B1", 0, BatchStatus.active, null, null, null);
 
         assertThrows(BadRequestException.class, () -> batchService.create(req, admin));
     }
@@ -176,7 +182,7 @@ class BatchServiceTest {
         // Current enrolled = 3, admin tries to reduce capacity to 2
         when(enrollmentRepository.countByBatchIdAndStatus(501L, EnrollmentStatus.active)).thenReturn(3L);
 
-        UpdateBatchRequest req = new UpdateBatchRequest("Batch A", "JAVA-B1", 2, BatchStatus.active, null, null);
+        UpdateBatchRequest req = new UpdateBatchRequest("Batch A", "JAVA-B1", 2, BatchStatus.active, null, null, null);
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> batchService.update(501L, req, admin));
         assertTrue(ex.getMessage().contains("Cannot reduce batch capacity"));
@@ -188,7 +194,7 @@ class BatchServiceTest {
         when(enrollmentRepository.countByBatchIdAndStatus(501L, EnrollmentStatus.active)).thenReturn(2L);
         when(batchRepository.save(any(Batch.class))).thenReturn(batchA);
 
-        UpdateBatchRequest req = new UpdateBatchRequest("Batch A", "JAVA-B1", 5, BatchStatus.active, null, null);
+        UpdateBatchRequest req = new UpdateBatchRequest("Batch A", "JAVA-B1", 5, BatchStatus.active, null, null, null);
 
         BatchResponse resp = batchService.update(501L, req, admin);
         assertNotNull(resp);

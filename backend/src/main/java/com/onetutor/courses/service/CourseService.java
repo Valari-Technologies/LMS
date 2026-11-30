@@ -50,6 +50,7 @@ public class CourseService {
     private final com.onetutor.users.repository.UserRepository userRepository;
     private final com.onetutor.notifications.service.NotificationService notificationService;
     private final ObjectMapper objectMapper;
+    private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -62,7 +63,8 @@ public class CourseService {
                           com.onetutor.enrollment.repository.EnrollmentRepository enrollmentRepository,
                           com.onetutor.users.repository.UserRepository userRepository,
                           com.onetutor.notifications.service.NotificationService notificationService,
-                          ObjectMapper objectMapper) {
+                          ObjectMapper objectMapper,
+                          com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
         this.courseRepository = courseRepository;
         this.sectionRepository = sectionRepository;
         this.contentRepository = contentRepository;
@@ -73,6 +75,7 @@ public class CourseService {
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.objectMapper = objectMapper;
+        this.trainerScopeService = trainerScopeService;
     }
 
     /** Public catalog — SRS section 23: published courses only. */
@@ -92,7 +95,17 @@ public class CourseService {
     }
 
     /** Admin listing — all statuses (SRS section 27/31), optionally filtered by status. */
-    public PageResponse<CourseDetailResponse> adminList(String status, Pageable pageable) {
+    public PageResponse<CourseDetailResponse> adminList(String status, Pageable pageable, User actor) {
+        if (trainerScopeService.isTrainer(actor)) {
+            java.util.Set<Long> ownedIds = trainerScopeService.ownedCourseIds(actor.getId());
+            if (ownedIds.isEmpty()) {
+                return PageResponse.from(Page.empty(pageable));
+            }
+            Page<Course> page = (status == null || status.isBlank())
+                    ? courseRepository.findByIdIn(ownedIds, pageable)
+                    : courseRepository.findByIdInAndStatus(ownedIds, CourseStatus.valueOf(status), pageable);
+            return PageResponse.from(page.map(this::toDetail));
+        }
         Page<Course> page = (status == null || status.isBlank())
                 ? courseRepository.findAll(pageable)
                 : courseRepository.findByStatus(CourseStatus.valueOf(status), pageable);
@@ -118,7 +131,8 @@ public class CourseService {
     }
 
     /** Admin preview — SRS section 32: shows the course regardless of status, admin-only. */
-    public CourseDetailResponse preview(Long id) {
+    public CourseDetailResponse preview(Long id, User actor) {
+        trainerScopeService.assertOwnsCourse(actor, id);
         return toDetail(findOrThrow(id));
     }
 

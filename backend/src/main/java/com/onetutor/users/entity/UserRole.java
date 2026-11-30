@@ -5,5 +5,6 @@ public enum UserRole {
     admin,
     super_admin,
     content_creator,
-    readonly_admin
+    readonly_admin,
+    trainer
 }

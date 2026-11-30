@@ -33,4 +33,8 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
                                                   Pageable pageable);
 
     long countByStatus(CourseStatus status);
+
+    Page<Course> findByIdIn(java.util.Collection<Long> ids, Pageable pageable);
+
+    Page<Course> findByIdInAndStatus(java.util.Collection<Long> ids, CourseStatus status, Pageable pageable);
 }

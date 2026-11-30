@@ -51,17 +51,19 @@ public class AssessmentAdminController {
     }
 
     @GetMapping("/admin/assessments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
-    public ApiResponse<List<AssessmentAdminResponse>> getAllAssessments(@RequestParam(required = false) Long courseId) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
+    public ApiResponse<List<AssessmentAdminResponse>> getAllAssessments(@RequestParam(required = false) Long courseId,
+                                                                         @AuthenticationPrincipal User actor) {
         if (courseId != null) {
-            return ApiResponse.ok(assessmentService.getAdminCourseAssessments(courseId));
+            return ApiResponse.ok(assessmentService.getAdminCourseAssessments(courseId, actor));
         }
-        return ApiResponse.ok(assessmentService.getAllAdminAssessments());
+        return ApiResponse.ok(assessmentService.getAllAdminAssessments(actor));
     }
 
     @GetMapping("/contents/{contentId}/assessment/attempts")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
-    public ApiResponse<List<StudentAssessmentAttemptAdminDto>> getAttempts(@PathVariable Long contentId) {
-        return ApiResponse.ok(assessmentAttemptService.getAssessmentAttemptsForAdmin(contentId));
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
+    public ApiResponse<List<StudentAssessmentAttemptAdminDto>> getAttempts(@PathVariable Long contentId,
+                                                                            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(assessmentAttemptService.getAssessmentAttemptsForAdmin(contentId, actor));
     }
 }

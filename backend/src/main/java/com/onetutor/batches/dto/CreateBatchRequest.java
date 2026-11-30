@@ -28,5 +28,7 @@ public record CreateBatchRequest(
 
         LocalDate startDate,
 
-        LocalDate endDate
+        LocalDate endDate,
+
+        Long trainerId
 ) {}

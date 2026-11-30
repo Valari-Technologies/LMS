@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getAdminBatches, createBatch, updateBatch, updateBatchStatus } from '../../api/batches';
 import { listAdminCourses } from '../../api/courses';
+import { getTrainersList } from '../../api/users';
 import { toast, confirmDialog } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
 
@@ -12,6 +13,7 @@ export default function AdminBatchesPage() {
 
   const [batches, setBatches] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [trainers, setTrainers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [totalElements, setTotalElements] = useState(0);
   const [page, setPage] = useState(0);
@@ -33,10 +35,14 @@ export default function AdminBatchesPage() {
   const [formStatus, setFormStatus] = useState('active');
   const [formStartDate, setFormStartDate] = useState('');
   const [formEndDate, setFormEndDate] = useState('');
+  const [formTrainerId, setFormTrainerId] = useState('');
 
   useEffect(() => {
     listAdminCourses({ size: 100 })
       .then(res => setCourses(res?.content || []))
+      .catch(() => {});
+    getTrainersList()
+      .then(res => setTrainers(Array.isArray(res) ? res : []))
       .catch(() => {});
   }, []);
 
@@ -89,6 +95,7 @@ export default function AdminBatchesPage() {
     setFormStatus('active');
     setFormStartDate(new Date().toISOString().split('T')[0]);
     setFormEndDate('');
+    setFormTrainerId('');
     setShowCreateModal(true);
   }
 
@@ -101,6 +108,7 @@ export default function AdminBatchesPage() {
     setFormStatus(b.status || 'active');
     setFormStartDate(b.startDate || '');
     setFormEndDate(b.endDate || '');
+    setFormTrainerId(b.trainerId ? String(b.trainerId) : '');
   }
 
   async function handleCreateSubmit(e) {
@@ -131,6 +139,7 @@ export default function AdminBatchesPage() {
         status: formStatus,
         startDate: formStartDate || null,
         endDate: formEndDate || null,
+        trainerId: formTrainerId ? Number(formTrainerId) : null,
       });
       toast.success('Batch created successfully!');
       setShowCreateModal(false);
@@ -161,6 +170,7 @@ export default function AdminBatchesPage() {
         status: formStatus,
         startDate: formStartDate || null,
         endDate: formEndDate || null,
+        trainerId: formTrainerId ? Number(formTrainerId) : null,
       });
       toast.success('Batch updated successfully!');
       setEditModalBatch(null);
@@ -260,6 +270,7 @@ export default function AdminBatchesPage() {
               <tr>
                 <th>Batch</th>
                 <th>Course</th>
+                <th>Trainer</th>
                 <th>Capacity</th>
                 <th>Seats Available</th>
                 <th>Dates</th>
@@ -270,11 +281,11 @@ export default function AdminBatchesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="table-empty">Loading batches…</td>
+                  <td colSpan="8" className="table-empty">Loading batches…</td>
                 </tr>
               ) : batches.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="table-empty">
+                  <td colSpan="8" className="table-empty">
                     No batches found. Click "Create Batch" to set up your first student batch.
                   </td>
                 </tr>
@@ -299,6 +310,16 @@ export default function AdminBatchesPage() {
                         <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                           {b.courseName}
                         </span>
+                      </td>
+                      <td>
+                        {b.trainerName ? (
+                          <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                            <i className="fa-solid fa-chalkboard-user" style={{ marginRight: '5px', color: '#16a34a' }}></i>
+                            {b.trainerName}
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Unassigned</span>
+                        )}
                       </td>
                       <td>
                         <div style={{ width: '120px' }}>
@@ -518,6 +539,20 @@ export default function AdminBatchesPage() {
                     />
                   </div>
                 </div>
+
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600 }}>Assign Trainer</label>
+                  <select
+                    className="form-control"
+                    value={formTrainerId}
+                    onChange={(e) => setFormTrainerId(e.target.value)}
+                  >
+                    <option value="">No trainer assigned</option>
+                    {trainers.map(t => (
+                      <option key={t.id} value={t.id}>{t.name} ({t.email})</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="modal-footer">
@@ -627,6 +662,20 @@ export default function AdminBatchesPage() {
                       onChange={(e) => setFormEndDate(e.target.value)}
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600 }}>Assign Trainer</label>
+                  <select
+                    className="form-control"
+                    value={formTrainerId}
+                    onChange={(e) => setFormTrainerId(e.target.value)}
+                  >
+                    <option value="">No trainer assigned</option>
+                    {trainers.map(t => (
+                      <option key={t.id} value={t.id}>{t.name} ({t.email})</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

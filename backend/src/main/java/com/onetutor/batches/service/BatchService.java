@@ -18,6 +18,8 @@ import com.onetutor.notifications.entity.NotificationType;
 import com.onetutor.notifications.service.NotificationService;
 import com.onetutor.progress.service.ProgressService;
 import com.onetutor.users.entity.User;
+import com.onetutor.users.entity.UserRole;
+import com.onetutor.users.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -33,22 +35,39 @@ public class BatchService {
     private final BatchRepository batchRepository;
     private final CourseRepository courseRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final UserRepository userRepository;
     private final AuditService auditService;
     private final ProgressService progressService;
     private final NotificationService notificationService;
+    private final TrainerScopeService trainerScopeService;
 
     public BatchService(BatchRepository batchRepository,
                         CourseRepository courseRepository,
                         EnrollmentRepository enrollmentRepository,
+                        UserRepository userRepository,
                         AuditService auditService,
                         ProgressService progressService,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        TrainerScopeService trainerScopeService) {
         this.batchRepository = batchRepository;
         this.courseRepository = courseRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.userRepository = userRepository;
         this.auditService = auditService;
         this.progressService = progressService;
         this.notificationService = notificationService;
+        this.trainerScopeService = trainerScopeService;
+    }
+
+    /** Looks up and validates a trainerId from a create/update batch request; null clears the trainer. */
+    private User resolveTrainer(Long trainerId) {
+        if (trainerId == null) return null;
+        User trainer = userRepository.findById(trainerId)
+                .orElseThrow(() -> new NotFoundException("TRAINER_NOT_FOUND", "Trainer not found with ID: " + trainerId));
+        if (trainer.getRole() != UserRole.trainer) {
+            throw new BadRequestException("NOT_A_TRAINER", "Selected user is not a trainer account");
+        }
+        return trainer;
     }
 
     public BatchResponse create(CreateBatchRequest req, User actor) {
@@ -76,6 +95,7 @@ public class BatchService {
         batch.setStatus(req.status() != null ? req.status() : BatchStatus.upcoming);
         batch.setStartDate(req.startDate());
         batch.setEndDate(req.endDate());
+        batch.setTrainer(resolveTrainer(req.trainerId()));
 
         batchRepository.save(batch);
 
@@ -117,6 +137,7 @@ public class BatchService {
         }
         batch.setStartDate(req.startDate());
         batch.setEndDate(req.endDate());
+        batch.setTrainer(resolveTrainer(req.trainerId()));
 
         batchRepository.save(batch);
 
@@ -142,9 +163,10 @@ public class BatchService {
     }
 
     @Transactional(readOnly = true)
-    public BatchResponse getBatch(Long batchId) {
+    public BatchResponse getBatch(Long batchId, User actor) {
         Batch batch = batchRepository.findById(batchId)
                 .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + batchId));
+        trainerScopeService.assertOwnsBatch(actor, batch);
 
         long currentActiveEnrolled = enrollmentRepository.countByBatchIdAndStatus(batch.getId(), EnrollmentStatus.active);
         return BatchResponse.from(batch, currentActiveEnrolled);
@@ -169,12 +191,12 @@ public class BatchService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<BatchResponse> adminList(Long courseId, BatchStatus status, String search, Pageable pageable) {
+    public PageResponse<BatchResponse> adminList(Long courseId, BatchStatus status, String search, Long trainerId, Pageable pageable) {
         Page<Batch> page;
         if (search != null && !search.trim().isBlank()) {
-            page = batchRepository.searchBatches(courseId, status, search.trim(), pageable);
+            page = batchRepository.searchBatches(courseId, status, trainerId, search.trim(), pageable);
         } else {
-            page = batchRepository.filterBatches(courseId, status, pageable);
+            page = batchRepository.filterBatches(courseId, status, trainerId, pageable);
         }
         return PageResponse.from(page.map(b -> {
             long activeCount = enrollmentRepository.countByBatchIdAndStatus(b.getId(), EnrollmentStatus.active);
@@ -183,9 +205,10 @@ public class BatchService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<BatchStudentResponse> listBatchStudents(Long batchId, Pageable pageable) {
+    public PageResponse<BatchStudentResponse> listBatchStudents(Long batchId, Pageable pageable, User actor) {
         Batch batch = batchRepository.findById(batchId)
                 .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + batchId));
+        trainerScopeService.assertOwnsBatch(actor, batch);
 
         Page<Enrollment> page = enrollmentRepository.findBatchStudentsWithUser(batchId, EnrollmentStatus.active, pageable);
         return PageResponse.from(page.map(e -> {

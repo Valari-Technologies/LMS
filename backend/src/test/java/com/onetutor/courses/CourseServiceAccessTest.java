@@ -44,6 +44,7 @@ class CourseServiceAccessTest {
     @Mock private EnrollmentRepository enrollmentRepository;
     @Mock private UserRepository userRepository;
     @Mock private NotificationService notificationService;
+    @Mock private com.onetutor.batches.service.TrainerScopeService trainerScopeService;
 
     private CourseService courseService;
     private Course draftCourse;
@@ -64,7 +65,8 @@ class CourseServiceAccessTest {
                 enrollmentRepository,
                 userRepository,
                 notificationService,
-                new ObjectMapper()
+                new ObjectMapper(),
+                trainerScopeService
         );
 
         student = new User();

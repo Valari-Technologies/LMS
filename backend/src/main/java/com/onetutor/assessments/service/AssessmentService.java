@@ -27,15 +27,18 @@ public class AssessmentService {
     private final AssessmentQuestionRepository questionRepository;
     private final ContentRepository contentRepository;
     private final AuditService auditService;
+    private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
 
     public AssessmentService(AssessmentRepository assessmentRepository,
                              AssessmentQuestionRepository questionRepository,
                              ContentRepository contentRepository,
-                             AuditService auditService) {
+                             AuditService auditService,
+                             com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
         this.assessmentRepository = assessmentRepository;
         this.questionRepository = questionRepository;
         this.contentRepository = contentRepository;
         this.auditService = auditService;
+        this.trainerScopeService = trainerScopeService;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +48,8 @@ public class AssessmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AssessmentAdminResponse> getAdminCourseAssessments(Long courseId) {
+    public List<AssessmentAdminResponse> getAdminCourseAssessments(Long courseId, User actor) {
+        trainerScopeService.assertOwnsCourse(actor, courseId);
         List<Assessment> assessments = assessmentRepository.findAllByCourseId(courseId);
         return assessments.stream()
                 .map(this::toAdminResponse)
@@ -53,7 +57,14 @@ public class AssessmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AssessmentAdminResponse> getAllAdminAssessments() {
+    public List<AssessmentAdminResponse> getAllAdminAssessments(User actor) {
+        if (trainerScopeService.isTrainer(actor)) {
+            java.util.Set<Long> ownedIds = trainerScopeService.ownedCourseIds(actor.getId());
+            if (ownedIds.isEmpty()) return List.of();
+            return assessmentRepository.findAllByCourseIdIn(ownedIds).stream()
+                    .map(this::toAdminResponse)
+                    .toList();
+        }
         List<Assessment> assessments = assessmentRepository.findAll();
         return assessments.stream()
                 .map(this::toAdminResponse)

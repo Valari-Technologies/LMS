@@ -86,7 +86,7 @@ export default function AdminLayout() {
 
   async function loadUnread() {
     if (!localStorage.getItem('accessToken')) return;
-    if (isContentCreator) return;
+    if (isContentCreator || isTrainer) return;
     try {
       const [notifRes, chatRes, liveCountRes, contactStatsRes, doubtRes] = await Promise.allSettled([
         getUnreadNotificationCount(),
@@ -175,6 +175,7 @@ export default function AdminLayout() {
   const userRole = user?.role?.toLowerCase();
   const isContentCreator = userRole === 'content_creator' || userRole === 'creator';
   const isReadOnlyAdmin = userRole === 'readonly_admin' || userRole === 'read_only_admin';
+  const isTrainer = userRole === 'trainer';
 
   let parsedPermissions = null;
   const hasCustomPermissions = user?.permissions !== null && user?.permissions !== undefined && user?.permissions !== '';
@@ -196,6 +197,13 @@ export default function AdminLayout() {
     '/admin/live-sessions',
     '/admin/assessments',
     '/admin/doubts'
+  ];
+
+  const TRAINER_DEFAULT_PATHS = [
+    '/admin',
+    '/admin/courses',
+    '/admin/batches',
+    '/admin/assessments'
   ];
 
   const allNavGroups = [
@@ -296,12 +304,24 @@ export default function AdminLayout() {
           ]
         }
       ]
+    : isTrainer
+    ? [
+        {
+          title: 'MY TEACHING',
+          items: [
+            { to: '/admin', label: 'Dashboard', icon: <i className="fa-solid fa-chart-line"></i>, end: true },
+            { to: '/admin/courses', label: 'My Courses', icon: <i className="fa-solid fa-book-open"></i> },
+            { to: '/admin/batches', label: 'My Batches', icon: <i className="fa-solid fa-users-rectangle"></i> },
+            { to: '/admin/assessments', label: 'Assessments', icon: <i className="fa-solid fa-list-check"></i> },
+          ]
+        }
+      ]
     : allNavGroups;
 
   const currentPath = location.pathname;
 
   // Determine if the current page should be rendered as read-only based on role OR granular permissions
-  let isCurrentPageReadOnly = isReadOnlyAdmin;
+  let isCurrentPageReadOnly = isReadOnlyAdmin || isTrainer;
   if (!isCurrentPageReadOnly && hasCustomPermissions && parsedPermissions) {
     const keys = Object.keys(parsedPermissions);
     const sortedKeys = keys.sort((a, b) => b.length - a.length);
@@ -318,6 +338,8 @@ export default function AdminLayout() {
       ? Object.keys(parsedPermissions)
       : isContentCreator
       ? CONTENT_CREATOR_DEFAULT_PATHS
+      : isTrainer
+      ? TRAINER_DEFAULT_PATHS
       : null;
 
     if (!allowedPaths) return;
@@ -332,7 +354,7 @@ export default function AdminLayout() {
         navigate('/admin', { replace: true });
       }
     }
-  }, [hasCustomPermissions, currentPath, navGroups, navigate, parsedPermissions, isContentCreator]);
+  }, [hasCustomPermissions, currentPath, navGroups, navigate, parsedPermissions, isContentCreator, isTrainer]);
 
   // Build a multi-step breadcrumb from the current pathname
   function buildBreadcrumbs() {
@@ -437,11 +459,15 @@ export default function AdminLayout() {
                       ? 'rgba(245, 158, 11, 0.12)'
                       : isContentCreator
                       ? 'rgba(2, 132, 199, 0.12)'
+                      : isTrainer
+                      ? 'rgba(22, 163, 74, 0.12)'
                       : 'rgba(90, 112, 211, 0.12)',
                     color: isReadOnlyAdmin
                       ? '#d97706'
                       : isContentCreator
                       ? '#0284c7'
+                      : isTrainer
+                      ? '#16a34a'
                       : '#5A70D3',
                     border: 'none',
                     display: 'inline-flex',
@@ -450,7 +476,7 @@ export default function AdminLayout() {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  {isReadOnlyAdmin ? 'READ-ONLY ADMIN' : isContentCreator ? 'CONTENT CREATOR' : 'ONE TUTOR'}
+                  {isReadOnlyAdmin ? 'READ-ONLY ADMIN' : isContentCreator ? 'CONTENT CREATOR' : isTrainer ? 'TRAINER' : 'ONE TUTOR'}
                 </span>
               </>
             )}
@@ -607,7 +633,7 @@ export default function AdminLayout() {
 
           <div className="admin-topbar-right">
             {/* Student Preview Quick Switch (Hidden for Content Creators) */}
-            {!isContentCreator && !location.pathname.includes('creator') && (
+            {!isContentCreator && !isTrainer && !location.pathname.includes('creator') && (
               <Link
                 to="/student"
                 className="btn btn-secondary btn-sm"
@@ -921,7 +947,7 @@ export default function AdminLayout() {
             <Outlet context={{ isReadOnlyPage: isCurrentPageReadOnly }} />
           )}
         </main>
-        {!isContentCreator && <CommunityToastNotifier role="admin" />}
+        {!isContentCreator && !isTrainer && <CommunityToastNotifier role="admin" />}
       </div>
     </div>
   );

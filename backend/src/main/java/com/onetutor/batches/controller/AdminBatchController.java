@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/admin/batches")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
 public class AdminBatchController {
 
     private final BatchService batchService;
@@ -30,29 +30,33 @@ public class AdminBatchController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal User actor) {
         BatchStatus batchStatus = null;
         if (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) {
             try {
                 batchStatus = BatchStatus.valueOf(status.toLowerCase());
             } catch (IllegalArgumentException ignored) {}
         }
-        return ApiResponse.ok(batchService.adminList(courseId, batchStatus, search,
+        Long trainerScope = "trainer".equals(actor.getRole().name()) ? actor.getId() : null;
+        return ApiResponse.ok(batchService.adminList(courseId, batchStatus, search, trainerScope,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<BatchResponse> create(@Valid @RequestBody CreateBatchRequest req,
                                              @AuthenticationPrincipal User actor) {
         return ApiResponse.ok("Batch created successfully", batchService.create(req, actor));
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<BatchResponse> get(@PathVariable Long id) {
-        return ApiResponse.ok(batchService.getBatch(id));
+    public ApiResponse<BatchResponse> get(@PathVariable Long id, @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(batchService.getBatch(id, actor));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<BatchResponse> update(@PathVariable Long id,
                                              @Valid @RequestBody UpdateBatchRequest req,
                                              @AuthenticationPrincipal User actor) {
@@ -60,6 +64,7 @@ public class AdminBatchController {
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<BatchResponse> updateStatus(@PathVariable Long id,
                                                    @RequestParam String status,
                                                    @AuthenticationPrincipal User actor) {
@@ -76,12 +81,14 @@ public class AdminBatchController {
     public ApiResponse<PageResponse<BatchStudentResponse>> listStudents(
             @PathVariable Long id,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal User actor) {
         return ApiResponse.ok(batchService.listBatchStudents(id,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt"))));
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt")), actor));
     }
 
     @DeleteMapping("/{id}/students/{enrollmentId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<Void> removeStudent(
             @PathVariable Long id,
             @PathVariable Long enrollmentId,
@@ -91,6 +98,7 @@ public class AdminBatchController {
     }
 
     @PutMapping("/{id}/students/{enrollmentId}/change-batch")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<Void> changeStudentBatch(
             @PathVariable Long id,
             @PathVariable Long enrollmentId,

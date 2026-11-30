@@ -367,8 +367,15 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> listAdmins(Pageable pageable) {
-        Page<User> page = userRepository.findByRoleIn(java.util.List.of(UserRole.super_admin, UserRole.admin, UserRole.content_creator, UserRole.readonly_admin), pageable);
+        Page<User> page = userRepository.findByRoleIn(java.util.List.of(UserRole.super_admin, UserRole.admin, UserRole.content_creator, UserRole.readonly_admin, UserRole.trainer), pageable);
         return PageResponse.from(page.map(UserResponse::from));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserResponse> listTrainers() {
+        return userRepository.findByRoleAndStatus(UserRole.trainer, UserStatus.active).stream()
+                .map(UserResponse::from)
+                .toList();
     }
 
     @Transactional

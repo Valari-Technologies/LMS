@@ -1,6 +1,7 @@
 package com.onetutor.batches.entity;
 
 import com.onetutor.courses.entity.Course;
+import com.onetutor.users.entity.User;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -36,6 +37,10 @@ public class Batch {
 
     @Column(name = "end_date")
     private LocalDate endDate;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "trainer_id")
+    private User trainer;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -112,6 +117,14 @@ public class Batch {
 
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+
+    public User getTrainer() {
+        return trainer;
+    }
+
+    public void setTrainer(User trainer) {
+        this.trainer = trainer;
     }
 
     public Instant getCreatedAt() {

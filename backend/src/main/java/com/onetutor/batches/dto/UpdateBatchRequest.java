@@ -25,5 +25,7 @@ public record UpdateBatchRequest(
 
         LocalDate startDate,
 
-        LocalDate endDate
+        LocalDate endDate,
+
+        Long trainerId
 ) {}

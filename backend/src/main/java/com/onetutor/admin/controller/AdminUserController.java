@@ -66,6 +66,11 @@ public class AdminUserController {
         return ApiResponse.ok("Account created successfully", userService.createAdmin(req, actor));
     }
 
+    @GetMapping("/trainers")
+    public ApiResponse<java.util.List<UserResponse>> listTrainers() {
+        return ApiResponse.ok(userService.listTrainers());
+    }
+
     @PostMapping("/users/{id}/disable")
     public ApiResponse<UserResponse> disableUser(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         return ApiResponse.ok("Account disabled successfully", userService.disableUser(id, actor));

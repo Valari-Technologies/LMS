@@ -19,6 +19,8 @@ public record BatchResponse(
         BatchStatus status,
         LocalDate startDate,
         LocalDate endDate,
+        Long trainerId,
+        String trainerName,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -44,6 +46,8 @@ public record BatchResponse(
                 effectiveStatus,
                 batch.getStartDate(),
                 batch.getEndDate(),
+                batch.getTrainer() != null ? batch.getTrainer().getId() : null,
+                batch.getTrainer() != null ? batch.getTrainer().getName() : null,
                 batch.getCreatedAt(),
                 batch.getUpdatedAt()
         );

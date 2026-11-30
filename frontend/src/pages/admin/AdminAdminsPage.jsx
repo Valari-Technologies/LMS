@@ -40,10 +40,18 @@ const CONTENT_CREATOR_DEFAULT_PATHS = new Set([
   '/admin/doubts'
 ]);
 
+const TRAINER_DEFAULT_PATHS = new Set([
+  '/admin',
+  '/admin/courses',
+  '/admin/batches',
+  '/admin/assessments'
+]);
+
 function getDefaultPermissions(role) {
   const map = {};
   const isContent = role === 'content_creator';
   const isReadOnly = role === 'readonly_admin';
+  const isTrainer = role === 'trainer';
 
   ALL_NAVBAR_ITEMS.forEach((item) => {
     if (isContent) {
@@ -51,6 +59,9 @@ function getDefaultPermissions(role) {
       map[item.path] = { enabled, mode: 'EDITABLE' };
     } else if (isReadOnly) {
       map[item.path] = { enabled: true, mode: 'READ_ONLY' };
+    } else if (isTrainer) {
+      const enabled = TRAINER_DEFAULT_PATHS.has(item.path);
+      map[item.path] = { enabled, mode: 'READ_ONLY' };
     } else {
       map[item.path] = { enabled: true, mode: 'EDITABLE' };
     }
@@ -345,6 +356,9 @@ export default function AdminAdminsPage() {
     if (r === 'CONTENT_CREATOR') {
       return <span className="role-tag" style={{ background: 'rgba(14, 165, 233, 0.15)', color: '#0284c7', fontWeight: '700' }}>CONTENT CREATOR</span>;
     }
+    if (r === 'TRAINER') {
+      return <span className="role-tag" style={{ background: 'rgba(22, 163, 74, 0.15)', color: '#16a34a', fontWeight: '700' }}>TRAINER</span>;
+    }
     return <span className="role-tag" style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#4f46e5', fontWeight: '700' }}>ADMIN</span>;
   };
 
@@ -504,6 +518,7 @@ export default function AdminAdminsPage() {
               { id: 'ALL', label: 'All Personnel' },
               { id: 'READONLY_ADMIN', label: 'Read-Only Admins' },
               { id: 'CONTENT_CREATOR', label: 'Content Creators' },
+              { id: 'TRAINER', label: 'Trainers' },
               { id: 'ADMIN', label: 'Admins' },
               { id: 'SUPER_ADMIN', label: 'Super Admins' },
             ].map((tab) => (
@@ -683,6 +698,7 @@ export default function AdminAdminsPage() {
                   >
                     <option value="content_creator">Content Creator (Course &amp; Category CRUD, restricted from publish)</option>
                     <option value="readonly_admin">Read-Only Super Admin (View-Only access to Super Admin portal)</option>
+                    <option value="trainer">Trainer (View-only access to their allocated courses, batches &amp; assessments)</option>
                     <option value="super_admin">Super Admin (Full Administrative Privileges)</option>
                     <option value="admin">Administrator</option>
                   </select>
@@ -795,6 +811,7 @@ export default function AdminAdminsPage() {
                   >
                     <option value="content_creator">Content Creator</option>
                     <option value="readonly_admin">Read-Only Super Admin</option>
+                    <option value="trainer">Trainer</option>
                     <option value="super_admin">Super Admin</option>
                     <option value="admin">Administrator</option>
                   </select>

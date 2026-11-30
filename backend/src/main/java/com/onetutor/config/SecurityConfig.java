@@ -113,7 +113,7 @@ public class SecurityConfig {
                 // Admin-only namespace & administrative mutations
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/publish").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/unpublish").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR", "READONLY_ADMIN")
+                .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR", "READONLY_ADMIN", "TRAINER")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")
                 .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/courses/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/courses/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")

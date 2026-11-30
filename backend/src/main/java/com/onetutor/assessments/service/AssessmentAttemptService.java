@@ -35,6 +35,7 @@ public class AssessmentAttemptService {
     private final ProgressRepository progressRepository;
     private final EnrollmentService enrollmentService;
     private final EnrollmentRepository enrollmentRepository;
+    private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
 
     public AssessmentAttemptService(AssessmentRepository assessmentRepository,
                                     AssessmentQuestionRepository questionRepository,
@@ -44,7 +45,8 @@ public class AssessmentAttemptService {
                                     ContentRepository contentRepository,
                                     ProgressRepository progressRepository,
                                     EnrollmentService enrollmentService,
-                                    EnrollmentRepository enrollmentRepository) {
+                                    EnrollmentRepository enrollmentRepository,
+                                    com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
         this.assessmentRepository = assessmentRepository;
         this.questionRepository = questionRepository;
         this.attemptRepository = attemptRepository;
@@ -54,6 +56,7 @@ public class AssessmentAttemptService {
         this.progressRepository = progressRepository;
         this.enrollmentService = enrollmentService;
         this.enrollmentRepository = enrollmentRepository;
+        this.trainerScopeService = trainerScopeService;
     }
 
     @Transactional(readOnly = true)
@@ -449,7 +452,7 @@ public class AssessmentAttemptService {
     }
 
     @Transactional(readOnly = true)
-    public List<StudentAssessmentAttemptAdminDto> getAssessmentAttemptsForAdmin(Long contentId) {
+    public List<StudentAssessmentAttemptAdminDto> getAssessmentAttemptsForAdmin(Long contentId, User actor) {
         Content content = findContentOrThrow(contentId);
         Assessment assessment = assessmentRepository.findByContentId(contentId)
                 .orElseThrow(() -> new NotFoundException("ASSESSMENT_NOT_FOUND", "Assessment not found for this content"));
@@ -462,6 +465,12 @@ public class AssessmentAttemptService {
         Long courseId = (content.getSection() != null && content.getSection().getCourse() != null)
                 ? content.getSection().getCourse().getId()
                 : null;
+
+        boolean isTrainer = trainerScopeService.isTrainer(actor);
+        if (isTrainer && !trainerScopeService.ownsCourse(actor.getId(), courseId)) {
+            throw new ForbiddenException("NOT_YOUR_COURSE", "You are not allocated to this course");
+        }
+        Set<Long> ownedBatchIds = isTrainer ? trainerScopeService.ownedBatchIds(actor.getId()) : null;
 
         return attempts.stream().map(a -> {
             User s = a.getStudent();
@@ -508,6 +517,8 @@ public class AssessmentAttemptService {
                     passPct,
                     durationSec
             );
-        }).toList();
+        })
+        .filter(dto -> ownedBatchIds == null || (dto.batchId() != null && ownedBatchIds.contains(dto.batchId())))
+        .toList();
     }
 }
