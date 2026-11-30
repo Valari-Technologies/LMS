@@ -7,6 +7,7 @@ import { resolveMediaUrl } from '../utils/mediaUtils';
 import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../utils/couponUtils';
 import { validateCoupon, getAvailableCoupons } from '../api/coupons';
 import { saveStudentEnrolledPlan, PLAN_DEFINITIONS, PLAN_TYPES } from '../utils/courseSellingPlans';
+import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 
 export default function CoursePaymentModal({ course, batchId, isOpen, onClose, onSuccess, initialCoupon = null, selectedPlan = null }) {
   const navigate = useNavigate();
@@ -212,7 +213,9 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           currency: orderData.currency || 'INR',
           name: 'OneTutor Academy',
           description: `Enrollment for ${course.name}`,
-          image: 'https://cdn.razorpay.com/static/assets/logo/rzp.svg',
+          // Razorpay's checkout is a different origin, so a site-relative asset path must be
+          // made absolute here or the logo request resolves against checkout.razorpay.com.
+          image: new URL(oneTutorBrandImg, window.location.href).href,
           order_id: orderData.orderId,
           handler: async function (response) {
             setSubmitting(true);
