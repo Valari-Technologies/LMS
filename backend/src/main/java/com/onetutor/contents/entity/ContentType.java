@@ -10,4 +10,3 @@ public enum ContentType {
     RESOURCE,
     NIL
 }
-

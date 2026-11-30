@@ -2,6 +2,7 @@ package com.onetutor.progress.service;
 
 import com.onetutor.contents.entity.Content;
 import com.onetutor.contents.entity.ContentStatus;
+import com.onetutor.contents.entity.ContentType;
 import com.onetutor.contents.repository.ContentRepository;
 import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.common.exceptions.ForbiddenException;
