@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Deploy-cache recovery: if this cached index.html references a JS/CSS
+         bundle a newer deploy has since removed from the server, the browser
+         logs a 404 and the app never mounts (blank page). Catch that one
+         failure and force a single fresh reload to pick up the new build. -->
+    <script type="text/javascript">
+      (function () {
+        try {
+          if (sessionStorage.getItem('ot_bundle_reload_done') === '1') return;
+          window.addEventListener('error', function (event) {
+            var t = event && event.target;
+            if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK')) return;
+            var url = t.src || t.href;
+            if (url && /\/assets\//.test(url)) {
+              sessionStorage.setItem('ot_bundle_reload_done', '1');
+              var fresh = new URL(window.location.href);
+              fresh.searchParams.set('_r', Date.now().toString());
+              window.location.replace(fresh.toString());
+            }
+          }, true);
+        } catch (e) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
