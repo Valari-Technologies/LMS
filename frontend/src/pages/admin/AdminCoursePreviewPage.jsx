@@ -904,14 +904,16 @@ export default function AdminCoursePreviewPage() {
 
                     {/* Action buttons staying inside Admin */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
-                      <Link
-                        to={`/admin/courses/${course.id}/edit`}
-                        className="btn btn-primary"
-                        style={{ width: '100%', justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-                      >
-                        <i className="fa-solid fa-pen-to-square"></i>
-                        <span>Edit Course Content</span>
-                      </Link>
+                      {!isReadOnly && (
+                        <Link
+                          to={`/admin/courses/${course.id}/edit`}
+                          className="btn btn-primary"
+                          style={{ width: '100%', justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                        >
+                          <i className="fa-solid fa-pen-to-square"></i>
+                          <span>Edit Course Content</span>
+                        </Link>
+                      )}
 
                       <button
                         onClick={() => setActiveTab('player')}
