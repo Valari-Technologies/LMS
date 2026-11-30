@@ -298,6 +298,7 @@ public class ProgressService {
 
         List<Content> allContents = contentRepository.findAllByCourseIdOrdered(courseId).stream()
                 .filter(c -> c.getStatus() == ContentStatus.active && activeSectionIds.contains(c.getSection().getId()))
+                .filter(c -> c.getContentType() != ContentType.NIL)
                 .toList();
 
         Map<Long, List<Content>> bySection = allContents.stream()
@@ -492,10 +493,13 @@ public class ProgressService {
         // Inspect all preceding active lessons in the course
         for (int i = 0; i < currentIndex; i++) {
             Content prev = allCourseContents.get(i);
+            var assessmentOpt = assessmentRepository.findByContentId(prev.getId());
+            if (prev.getContentType() == ContentType.NIL && !assessmentOpt.isPresent()) {
+                continue; // Media-free curriculum topics without assessment do not block subsequent lessons
+            }
+
             Progress prevProgress = progressRepository.findByStudentIdAndContentId(student.getId(), prev.getId()).orElse(null);
             boolean isDone = prevProgress != null && prevProgress.isCompleted();
-
-            var assessmentOpt = assessmentRepository.findByContentId(prev.getId());
             if (assessmentOpt.isPresent() && assessmentOpt.get().isEnabled() && assessmentOpt.get().isRequired()) {
                 var assessment = assessmentOpt.get();
                 var passedAttempts = attemptRepository.findPassedAttempts(student.getId(), prev.getId());

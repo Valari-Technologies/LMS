@@ -943,7 +943,7 @@ export default function AdminCoursesPage() {
                                     );
                                     return (
                                       <div key={lec.id || lIdx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', color: isNewLec ? '#16a34a' : '#5F5868', fontWeight: isNewLec ? 700 : 600 }}>
-                                        <i className={lec.contentType === 'VIDEO' ? 'fa-solid fa-circle-play' : lec.contentType === 'PDF' ? 'fa-solid fa-file-pdf' : 'fa-solid fa-paperclip'} style={{ color: isNewLec ? '#16a34a' : '#8E8797', fontSize: '0.82rem' }}></i>
+                                        <i className={lec.contentType === 'NIL' ? 'fa-solid fa-book-bookmark' : lec.contentType === 'VIDEO' ? 'fa-solid fa-circle-play' : lec.contentType === 'PDF' ? 'fa-solid fa-file-pdf' : 'fa-solid fa-paperclip'} style={{ color: isNewLec ? '#16a34a' : '#8E8797', fontSize: '0.82rem' }}></i>
                                         <span>Lesson {lIdx + 1}: {lec.title}</span>
                                         {isNewLec && !isNewSec && (
                                           <span style={{ fontSize: '0.65rem', background: '#dcfce7', color: '#15803d', padding: '1px 5px', borderRadius: '3px', fontWeight: 700 }}>NEW</span>

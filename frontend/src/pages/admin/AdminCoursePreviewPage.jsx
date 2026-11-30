@@ -770,7 +770,9 @@ export default function AdminCoursePreviewPage() {
                                     >
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                         <span style={{ color: isNewSec ? '#10b981' : 'var(--accent-primary)', width: '16px', textAlign: 'center' }}>
-                                          {lec.contentType === 'VIDEO' ? (
+                                          {lec.contentType === 'NIL' ? (
+                                            <i className="fa-solid fa-book-bookmark" style={{ color: '#64748b' }}></i>
+                                          ) : lec.contentType === 'VIDEO' ? (
                                             <i className="fa-solid fa-circle-play"></i>
                                           ) : lec.contentType === 'PDF' ? (
                                             <i className="fa-solid fa-file-pdf" style={{ color: isNewSec ? '#10b981' : '#ef4444' }}></i>
@@ -1163,7 +1165,9 @@ export default function AdminCoursePreviewPage() {
                                 }}
                               >
                                 <span>
-                                  {cnt.contentType === 'VIDEO' ? (
+                                  {cnt.contentType === 'NIL' ? (
+                                    <i className="fa-solid fa-book-bookmark"></i>
+                                  ) : cnt.contentType === 'VIDEO' ? (
                                     <i className="fa-solid fa-film"></i>
                                   ) : cnt.contentType === 'PDF' ? (
                                     <i className="fa-solid fa-file-pdf"></i>
@@ -1211,7 +1215,13 @@ export default function AdminCoursePreviewPage() {
                         justifyContent: 'center'
                       }}
                     >
-                      {activeContent.contentType === 'VIDEO' ||
+                      {activeContent.contentType === 'NIL' ? (
+                        <div style={{ color: '#ffffff', padding: '40px', textAlign: 'center' }}>
+                          <i className="fa-solid fa-chalkboard-user" style={{ fontSize: '2.5rem', color: '#5A70D3', marginBottom: '16px' }}></i>
+                          <h3 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>{activeContent.title}</h3>
+                          <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Live Class / Curriculum Topic (Name Only)</p>
+                        </div>
+                      ) : activeContent.contentType === 'VIDEO' ||
                       /\.(mp4|webm|mov|mkv|m4v)(\?.*)?$/i.test(activeContent.mediaReference || '') ||
                       (activeContent.mediaReference && (activeContent.mediaReference.includes('youtube.com') || activeContent.mediaReference.includes('youtu.be') || activeContent.mediaReference.includes('/video/upload') || activeContent.mediaReference.includes('/media/files/'))) ? (
                         activeContent.mediaReference ? (

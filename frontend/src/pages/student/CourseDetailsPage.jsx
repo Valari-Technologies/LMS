@@ -1941,25 +1941,32 @@ export default function CourseDetailsPage() {
                               Section overview & lesson contents coming soon.
                             </div>
                           ) : (
-                            lectures.map((lec) => (
-                              <div key={lec.id} className="ot-cd-lecture-row">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                  <span style={{ width: '28px', height: '28px', borderRadius: '6px', background: '#f1f5f9', color: '#5A70D3', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
-                                    {lec.contentType === 'VIDEO' ? (
-                                      <i className="fa-solid fa-play"></i>
-                                    ) : lec.contentType === 'PDF' ? (
-                                      <i className="fa-solid fa-file-pdf" style={{ color: '#ef4444' }}></i>
-                                    ) : (
-                                      <i className="fa-solid fa-file-lines"></i>
-                                    )}
-                                  </span>
-                                  <span style={{ fontWeight: 600 }}>{lec.title}</span>
+                            lectures.map((lec) => {
+                              const isNil = String(lec.contentType).toUpperCase() === 'NIL';
+                              return (
+                                <div key={lec.id} className="ot-cd-lecture-row">
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <span style={{ width: '28px', height: '28px', borderRadius: '6px', background: isNil ? '#f8fafc' : '#f1f5f9', color: isNil ? '#64748b' : '#5A70D3', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
+                                      {isNil ? (
+                                        <i className="fa-solid fa-book-bookmark" style={{ color: '#64748b', fontSize: '0.8rem' }}></i>
+                                      ) : lec.contentType === 'VIDEO' ? (
+                                        <i className="fa-solid fa-play"></i>
+                                      ) : lec.contentType === 'PDF' ? (
+                                        <i className="fa-solid fa-file-pdf" style={{ color: '#ef4444' }}></i>
+                                      ) : (
+                                        <i className="fa-solid fa-file-lines"></i>
+                                      )}
+                                    </span>
+                                    <span style={{ fontWeight: 600 }}>{lec.title}</span>
+                                  </div>
+                                  {!isNil && (
+                                    <span style={{ fontSize: '0.78rem', background: '#f1f5f9', color: '#475569', padding: '3px 8px', borderRadius: '6px', fontWeight: 700 }}>
+                                      {lec.contentType || 'VIDEO'}
+                                    </span>
+                                  )}
                                 </div>
-                                <span style={{ fontSize: '0.78rem', background: '#f1f5f9', color: '#475569', padding: '3px 8px', borderRadius: '6px', fontWeight: 700 }}>
-                                  {lec.contentType || 'VIDEO'}
-                                </span>
-                              </div>
-                            ))
+                              );
+                            })
                           )}
                         </div>
                       )}

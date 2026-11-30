@@ -309,7 +309,7 @@ export default function LearningPage() {
   // Poll subtitle status if subtitle generation is actively in progress
   useEffect(() => {
     if (!activeContent) return;
-    const isVideo = String(activeContent.contentType).toUpperCase() === 'VIDEO' || isDirectVideoUrl(activeContent.mediaReference);
+    const isVideo = String(activeContent.contentType).toUpperCase() !== 'NIL' && (String(activeContent.contentType).toUpperCase() === 'VIDEO' || isDirectVideoUrl(activeContent.mediaReference));
     if (!isVideo) return;
 
     if (activeContent.subtitleStatus === 'PROCESSING') {
@@ -735,7 +735,7 @@ export default function LearningPage() {
     if (!allLectures.length) return;
 
     allLectures.forEach(lecture => {
-      const isVideo = String(lecture.contentType).toUpperCase() === 'VIDEO' || isDirectVideoUrl(lecture.mediaReference);
+      const isVideo = String(lecture.contentType).toUpperCase() !== 'NIL' && (String(lecture.contentType).toUpperCase() === 'VIDEO' || isDirectVideoUrl(lecture.mediaReference));
       if (!isVideo || !lecture.mediaReference) return;
       if (lectureDurations[lecture.id]) return;
 
@@ -1861,6 +1861,7 @@ export default function LearningPage() {
   const getContentIcon = (type) => {
     switch (type) {
       case 'VIDEO': return <i className="fa-solid fa-play"></i>;
+      case 'NIL': return <i className="fa-solid fa-book-bookmark"></i>;
       case 'PDF': return <i className="fa-solid fa-file-pdf"></i>;
       case 'IMAGE': return <i className="fa-solid fa-image"></i>;
       case 'DOWNLOAD': return <i className="fa-solid fa-download"></i>;
@@ -2434,6 +2435,35 @@ export default function LearningPage() {
                       </a>
                     </div>
                   )}
+
+                  {String(activeContent.contentType).toUpperCase() === 'NIL' && (
+                    <div style={{ padding: '60px 24px', textAlign: 'center', color: '#ffffff', maxWidth: '640px', margin: 'auto' }}>
+                      <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(90, 112, 211, 0.15)', color: '#5A70D3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', margin: '0 auto 18px auto' }}>
+                        <i className="fa-solid fa-chalkboard-user"></i>
+                      </div>
+                      <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#ffffff', marginBottom: '10px' }}>
+                        {activeContent.title}
+                      </h2>
+                      {activeContent.description ? (
+                        <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '24px', whiteSpace: 'pre-line' }}>
+                          {activeContent.description}
+                        </p>
+                      ) : (
+                        <p style={{ color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '24px' }}>
+                          Live Interactive Curriculum Lesson
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleToggleComplete}
+                        className={`ot-completed-btn ${isComplete ? 'completed' : ''}`}
+                        style={{ margin: '0 auto' }}
+                      >
+                        <i className="fa-solid fa-circle-check"></i>
+                        <span>{isComplete ? 'Lesson Completed' : 'Mark as Completed'}</span>
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -2747,28 +2777,30 @@ export default function LearningPage() {
                                             {isComplete && <span className="ud-completed-badge">✓ Done</span>}
                                           </div>
 
-                                          <div className="ud-video-item-sub">
-                                            <span className="ud-video-type-info">
-                                              {getContentIcon(content.contentType)}
-                                              <span>{content.contentType || 'VIDEO'}</span>
-                                            </span>
-                                            {(() => {
-                                              const durSec = (isActive && videoDuration > 0)
-                                                ? Math.round(videoDuration)
-                                                : (lectureDurations[content.id] || 0);
-                                              const durText = durSec > 0 ? formatTime(durSec) : null;
-                                              if (!durText) return null;
-                                              return (
-                                                <>
-                                                  <span className="ud-video-meta-dot">•</span>
-                                                  <span className="ud-video-duration-info">
-                                                    <i className="fa-regular fa-clock" style={{ fontSize: '10px' }}></i>
-                                                    <span>{durText}</span>
-                                                  </span>
-                                                </>
-                                              );
-                                            })()}
-                                          </div>
+                                          {String(content.contentType).toUpperCase() !== 'NIL' && (
+                                            <div className="ud-video-item-sub">
+                                              <span className="ud-video-type-info">
+                                                {getContentIcon(content.contentType)}
+                                                <span>{content.contentType || 'VIDEO'}</span>
+                                              </span>
+                                              {(() => {
+                                                const durSec = (isActive && videoDuration > 0)
+                                                  ? Math.round(videoDuration)
+                                                  : (lectureDurations[content.id] || 0);
+                                                const durText = durSec > 0 ? formatTime(durSec) : null;
+                                                if (!durText) return null;
+                                                return (
+                                                  <>
+                                                    <span className="ud-video-meta-dot">•</span>
+                                                    <span className="ud-video-duration-info">
+                                                      <i className="fa-regular fa-clock" style={{ fontSize: '10px' }}></i>
+                                                      <span>{durText}</span>
+                                                    </span>
+                                                  </>
+                                                );
+                                              })()}
+                                            </div>
+                                          )}
                                         </div>
                                       </div>
 
@@ -3804,25 +3836,27 @@ export default function LearningPage() {
                                 </div>
                                 <div className="ot-sidebar-lecture-info">
                                   <div className="ot-sidebar-lecture-name">{content.title}</div>
-                                  <div className="ot-sidebar-lecture-meta">
-                                    <i className="fa-solid fa-play" style={{ fontSize: '9px', color: isActive ? '#5A70D3' : '#94a3b8' }}></i>
-                                    <span>{content.contentType || 'VIDEO'}</span>
-                                    {(() => {
-                                      const durSec = (isActive && videoDuration > 0)
-                                        ? Math.round(videoDuration)
-                                        : (lectureDurations[content.id] || 0);
-                                      const durText = durSec > 0 ? formatTime(durSec) : null;
-                                      if (!durText) return null;
-                                      return (
-                                        <>
-                                          <span style={{ margin: '0 4px', color: '#cbd5e1' }}>•</span>
-                                          <span className="ot-sidebar-lecture-duration">
-                                            {durText}
-                                          </span>
-                                        </>
-                                      );
-                                    })()}
-                                  </div>
+                                  {String(content.contentType).toUpperCase() !== 'NIL' && (
+                                    <div className="ot-sidebar-lecture-meta">
+                                      <i className="fa-solid fa-play" style={{ fontSize: '9px', color: isActive ? '#5A70D3' : '#94a3b8' }}></i>
+                                      <span>{content.contentType || 'VIDEO'}</span>
+                                      {(() => {
+                                        const durSec = (isActive && videoDuration > 0)
+                                          ? Math.round(videoDuration)
+                                          : (lectureDurations[content.id] || 0);
+                                        const durText = durSec > 0 ? formatTime(durSec) : null;
+                                        if (!durText) return null;
+                                        return (
+                                          <>
+                                            <span style={{ margin: '0 4px', color: '#cbd5e1' }}>•</span>
+                                            <span className="ot-sidebar-lecture-duration">
+                                              {durText}
+                                            </span>
+                                          </>
+                                        );
+                                      })()}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                               <button

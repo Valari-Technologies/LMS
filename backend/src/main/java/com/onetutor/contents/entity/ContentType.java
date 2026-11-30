@@ -7,6 +7,7 @@ public enum ContentType {
     DOWNLOAD,
     EXTERNAL_LINK,
     LINK,
-    RESOURCE
+    RESOURCE,
+    NIL
 }
 

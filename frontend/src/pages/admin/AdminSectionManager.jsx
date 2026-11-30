@@ -50,10 +50,11 @@ const getDirectMediaUrl = (asset) => {
   return asset.url || asset.fileUrl || asset.filePath || '';
 };
 
-const CONTENT_TYPES = ['VIDEO', 'PDF', 'IMAGE'];
+const CONTENT_TYPES = ['VIDEO', 'NIL', 'PDF', 'IMAGE'];
 
 const CONTENT_TYPE_OPTIONS = [
   { value: 'VIDEO', label: 'Video' },
+  { value: 'NIL', label: 'Nil (No Media - Name Only)' },
   { value: 'PDF', label: 'PDF Document' },
   { value: 'IMAGE', label: 'Image' },
 ];
@@ -317,16 +318,17 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
     setActionError(null);
     try {
       let typeToSave = form.contentType || 'VIDEO';
-      const mediaRef = (form.mediaReference || '').trim();
-      // Auto-detect YouTube or external video links so they are saved as VIDEO and play smoothly
-      if (getYouTubeEmbedUrl(mediaRef) || mediaRef.includes('youtube.com') || mediaRef.includes('youtu.be')) {
+      let mediaRef = (form.mediaReference || '').trim();
+      if (typeToSave === 'NIL') {
+        mediaRef = '';
+      } else if (getYouTubeEmbedUrl(mediaRef) || mediaRef.includes('youtube.com') || mediaRef.includes('youtu.be')) {
         typeToSave = 'VIDEO';
       }
 
       await createContent(sectionId, {
         title: form.title.trim(),
         contentType: typeToSave,
-        mediaReference: mediaRef,
+        mediaReference: mediaRef || null,
         description: (form.description || '').trim() || null,
       });
 
@@ -388,8 +390,10 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
     setContentSaving(true);
     try {
       let typeToSave = editingContentType || 'VIDEO';
-      const mediaRef = (editingContentMedia || '').trim();
-      if (getYouTubeEmbedUrl(mediaRef) || mediaRef.includes('youtube.com') || mediaRef.includes('youtu.be')) {
+      let mediaRef = (editingContentMedia || '').trim();
+      if (typeToSave === 'NIL') {
+        mediaRef = '';
+      } else if (getYouTubeEmbedUrl(mediaRef) || mediaRef.includes('youtube.com') || mediaRef.includes('youtu.be')) {
         typeToSave = 'VIDEO';
       }
       await updateContent(contentId, {
@@ -1204,47 +1208,56 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                   ))}
                                 </select>
-                                <input
-                                  className="form-control"
-                                  placeholder="Media URL or reference path"
-                                  value={editingContentMedia}
-                                  onChange={(e) => setEditingContentMedia(e.target.value)}
-                                  style={{ flex: '2 1 240px' }}
-                                />
-                                <input
-                                  type="file"
-                                  ref={editFileInputRef}
-                                  style={{ display: 'none' }}
-                                  accept="video/*,application/pdf,image/*"
-                                  onChange={(e) => handleDirectUploadContent(s.id, e, true)}
-                                />
-                                <button
-                                  type="button"
-                                  className="btn btn-primary btn-sm"
-                                  onClick={() => editFileInputRef.current?.click()}
-                                  disabled={directUploadSectionId === s.id && directUploadForEdit}
-                                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                                >
-                                  <i className={`fa-solid ${directUploadSectionId === s.id && directUploadForEdit ? 'fa-spinner fa-spin' : 'fa-upload'}`} />
-                                  {directUploadSectionId === s.id && directUploadForEdit ? `Uploading (${directUploadProgress}%)...` : 'Upload Video'}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary btn-sm"
-                                  onClick={() => openMediaPicker(s.id, true)}
-                                >
-                                  <i className="fa-solid fa-folder-open" style={{ marginRight: '4px' }}></i> Library
-                                </button>
-                                {editingContentMedia && (
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary btn-sm"
-                                    onClick={() => setPreviewLessonModal({ title: editingContentTitle || 'Preview', contentType: editingContentType, mediaReference: editingContentMedia })}
-                                    title="Test play this video URL"
-                                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#10b981' }}
-                                  >
-                                    <i className="fa-solid fa-play" /> Test Play
-                                  </button>
+                                {editingContentType === 'NIL' ? (
+                                  <div style={{ flex: '2 1 240px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: '#64748b', background: 'var(--bg-subtle, #f8fafc)', padding: '8px 12px', borderRadius: '6px', border: '1px dashed var(--border-default, #cbd5e1)' }}>
+                                    <i className="fa-solid fa-circle-info" style={{ color: '#5A70D3' }}></i>
+                                    <span>Lesson name only (no media attached) — for live class syllabus topic</span>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <input
+                                      className="form-control"
+                                      placeholder="Media URL or reference path"
+                                      value={editingContentMedia}
+                                      onChange={(e) => setEditingContentMedia(e.target.value)}
+                                      style={{ flex: '2 1 240px' }}
+                                    />
+                                    <input
+                                      type="file"
+                                      ref={editFileInputRef}
+                                      style={{ display: 'none' }}
+                                      accept="video/*,application/pdf,image/*"
+                                      onChange={(e) => handleDirectUploadContent(s.id, e, true)}
+                                    />
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary btn-sm"
+                                      onClick={() => editFileInputRef.current?.click()}
+                                      disabled={directUploadSectionId === s.id && directUploadForEdit}
+                                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                                    >
+                                      <i className={`fa-solid ${directUploadSectionId === s.id && directUploadForEdit ? 'fa-spinner fa-spin' : 'fa-upload'}`} />
+                                      {directUploadSectionId === s.id && directUploadForEdit ? `Uploading (${directUploadProgress}%)...` : 'Upload Video'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary btn-sm"
+                                      onClick={() => openMediaPicker(s.id, true)}
+                                    >
+                                      <i className="fa-solid fa-folder-open" style={{ marginRight: '4px' }}></i> Library
+                                    </button>
+                                    {editingContentMedia && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-secondary btn-sm"
+                                        onClick={() => setPreviewLessonModal({ title: editingContentTitle || 'Preview', contentType: editingContentType, mediaReference: editingContentMedia })}
+                                        title="Test play this video URL"
+                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#10b981' }}
+                                      >
+                                        <i className="fa-solid fa-play" /> Test Play
+                                      </button>
+                                    )}
+                                  </>
                                 )}
                               </div>
                               {directUploadSectionId === s.id && directUploadForEdit && (
@@ -1307,7 +1320,12 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               <span style={{ fontWeight: '700', fontSize: '0.92rem', color: 'var(--text-primary)' }}>
                                 {c.title}
                               </span>
-                              <span className="role-tag">{c.contentType}</span>
+                              <span
+                                className="role-tag"
+                                style={c.contentType === 'NIL' ? { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0', fontWeight: 700 } : {}}
+                              >
+                                {c.contentType === 'NIL' ? 'NIL' : c.contentType}
+                              </span>
 
                               {isLessonArchived && (
                                 <span style={{
@@ -1478,7 +1496,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               )}
 
                               {/* Generate Subtitles Button (only active video lessons) */}
-                              {!isLessonArchived && (c.contentType === 'VIDEO' || c.mediaReference?.includes('/media/files/')) && (
+                              {!isLessonArchived && c.contentType !== 'NIL' && (c.contentType === 'VIDEO' || c.mediaReference?.includes('/media/files/')) && (
                                 <button
                                   type="button"
                                   className="btn btn-secondary btn-sm"
@@ -1566,51 +1584,60 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                       ))}
                     </select>
 
-                    <input
-                      placeholder="Media URL or reference path"
-                      className="form-control"
-                      value={contentForm(s.id).mediaReference}
-                      onChange={(e) => updateContentForm(s.id, 'mediaReference', e.target.value)}
-                      style={{ flex: '2 1 240px' }}
-                    />
+                    {contentForm(s.id).contentType === 'NIL' ? (
+                      <div style={{ flex: '2 1 240px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: '#64748b', background: 'var(--bg-subtle, #f8fafc)', padding: '8px 12px', borderRadius: '6px', border: '1px dashed var(--border-default, #cbd5e1)' }}>
+                        <i className="fa-solid fa-circle-info" style={{ color: '#5A70D3' }}></i>
+                        <span>Lesson name only (no media needed) — perfect for live class syllabus</span>
+                      </div>
+                    ) : (
+                      <>
+                        <input
+                          placeholder="Media URL or reference path"
+                          className="form-control"
+                          value={contentForm(s.id).mediaReference}
+                          onChange={(e) => updateContentForm(s.id, 'mediaReference', e.target.value)}
+                          style={{ flex: '2 1 240px' }}
+                        />
 
-                    <input
-                      type="file"
-                      ref={(el) => (inlineFileInputRefs.current[s.id] = el)}
-                      style={{ display: 'none' }}
-                      accept="video/*,application/pdf,image/*"
-                      onChange={(e) => handleDirectUploadContent(s.id, e, false)}
-                    />
+                        <input
+                          type="file"
+                          ref={(el) => (inlineFileInputRefs.current[s.id] = el)}
+                          style={{ display: 'none' }}
+                          accept="video/*,application/pdf,image/*"
+                          onChange={(e) => handleDirectUploadContent(s.id, e, false)}
+                        />
 
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => inlineFileInputRefs.current[s.id]?.click()}
-                      disabled={directUploadSectionId === s.id && !directUploadForEdit}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                    >
-                      <i className={`fa-solid ${directUploadSectionId === s.id && !directUploadForEdit ? 'fa-spinner fa-spin' : 'fa-upload'}`} />
-                      {directUploadSectionId === s.id && !directUploadForEdit ? `Uploading (${directUploadProgress}%)...` : 'Upload Video'}
-                    </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => inlineFileInputRefs.current[s.id]?.click()}
+                          disabled={directUploadSectionId === s.id && !directUploadForEdit}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                        >
+                          <i className={`fa-solid ${directUploadSectionId === s.id && !directUploadForEdit ? 'fa-spinner fa-spin' : 'fa-upload'}`} />
+                          {directUploadSectionId === s.id && !directUploadForEdit ? `Uploading (${directUploadProgress}%)...` : 'Upload Video'}
+                        </button>
 
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => openMediaPicker(s.id, false)}
-                    >
-                      <i className="fa-solid fa-folder-open" style={{ marginRight: '4px' }}></i> Library
-                    </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => openMediaPicker(s.id, false)}
+                        >
+                          <i className="fa-solid fa-folder-open" style={{ marginRight: '4px' }}></i> Library
+                        </button>
 
-                    {contentForm(s.id).mediaReference && (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setPreviewLessonModal({ title: contentForm(s.id).title || 'Preview', contentType: contentForm(s.id).contentType, mediaReference: contentForm(s.id).mediaReference })}
-                        title="Test play this video before saving"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#10b981' }}
-                      >
-                        <i className="fa-solid fa-play" /> Test Play
-                      </button>
+                        {contentForm(s.id).mediaReference && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setPreviewLessonModal({ title: contentForm(s.id).title || 'Preview', contentType: contentForm(s.id).contentType, mediaReference: contentForm(s.id).mediaReference })}
+                            title="Test play this video before saving"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#10b981' }}
+                          >
+                            <i className="fa-solid fa-play" /> Test Play
+                          </button>
+                        )}
+                      </>
                     )}
 
                     {directUploadSectionId === s.id && !directUploadForEdit && (
@@ -1626,7 +1653,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                     )}
 
                     <textarea
-                      placeholder="Video Overview / Description (optional)"
+                      placeholder={contentForm(s.id).contentType === 'NIL' ? "Lesson / Topic Overview (optional)" : "Video Overview / Description (optional)"}
                       className="form-control"
                       value={contentForm(s.id).description}
                       onChange={(e) => updateContentForm(s.id, 'description', e.target.value)}

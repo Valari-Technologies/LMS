@@ -349,12 +349,12 @@ public class ContentService {
             type = ContentType.valueOf(req.contentType().trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("INVALID_CONTENT_TYPE",
-                    "contentType must be one of VIDEO, PDF, IMAGE, DOWNLOAD, EXTERNAL_LINK, LINK, RESOURCE");
+                    "contentType must be one of VIDEO, PDF, IMAGE, DOWNLOAD, EXTERNAL_LINK, LINK, RESOURCE, NIL");
         }
         content.setTitle(req.title());
         content.setDescription(req.description());
         content.setContentType(type);
-        content.setMediaReference(resolveCloudinaryUrl(req.mediaReference()));
+        content.setMediaReference(type == ContentType.NIL ? null : resolveCloudinaryUrl(req.mediaReference()));
         content.setCompletionRule(req.completionRule() != null ? req.completionRule() : "DEFAULT");
     }
 
