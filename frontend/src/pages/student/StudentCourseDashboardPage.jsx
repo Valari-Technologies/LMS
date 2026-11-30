@@ -147,6 +147,28 @@ export default function StudentCourseDashboardPage() {
 
   // Video playback state for recordings (full video classes style matching LearningPage)
   const [selectedRecording, setSelectedRecording] = useState(null);
+  const lastPlayedRecordingRef = useRef(null);
+
+  useEffect(() => {
+    if (selectedRecording) {
+      lastPlayedRecordingRef.current = selectedRecording;
+    }
+  }, [selectedRecording]);
+
+  useEffect(() => {
+    const handlePipLeave = (e) => {
+      const rec = e.detail?.recordingData || lastPlayedRecordingRef.current;
+      if (rec) {
+        console.log('[StudentCourseDashboardPage] Restoring recording player from PiP:', rec);
+        setSelectedRecording(rec);
+        setActiveTab('recordings');
+        setPlayingAssessment(null);
+      }
+    };
+    window.addEventListener('onetutor:pip:leave', handlePipLeave);
+    return () => window.removeEventListener('onetutor:pip:leave', handlePipLeave);
+  }, []);
+
   const [videoPlayerTab, setVideoPlayerTab] = useState('overview'); // 'overview' | 'curriculum' | 'notes' | 'community' | 'resources'
   const [expandedSections, setExpandedSections] = useState({});
 
@@ -586,6 +608,27 @@ export default function StudentCourseDashboardPage() {
     });
   }, [allRecordings.length]);
 
+  // Auto-open recording if ?play=ID is in URL or restored from PiP
+  useEffect(() => {
+    const playId = searchParams.get('play');
+    if (playId && !selectedRecording && allRecordings.length > 0) {
+      const match = allRecordings.find(r => String(r.id) === String(playId) || String(r.sessionId) === String(playId));
+      if (match) {
+        setSelectedRecording({
+          ...match,
+          sessionId: match.sessionId,
+          url: match.url || match.recordingUrl,
+          sessionTitle: match.sessionTitle,
+          courseName: course?.name || course?.title,
+          description: match.sessionDescription,
+          subtitleUrl: match.subtitleUrl || null
+        });
+        setActiveTab('recordings');
+        setPlayingAssessment(null);
+      }
+    }
+  }, [searchParams, allRecordings, selectedRecording, course]);
+
   const getAccurateDuration = (rec) => {
     if (!rec) return null;
     const fromState = videoDurations[rec.id] || videoDurations[rec.url];
@@ -605,6 +648,14 @@ export default function StudentCourseDashboardPage() {
   const playPrevRecording = () => {
     if (hasPrevRecording) {
       const prev = allRecordings[currentRecordingIndex - 1];
+      if (prev.id) {
+        setSearchParams(p => {
+          const next = new URLSearchParams(p);
+          next.set('tab', 'recordings');
+          next.set('play', prev.id);
+          return next;
+        }, { replace: true });
+      }
       setSelectedRecording({
         ...prev,
         sessionId: prev.sessionId,
@@ -620,6 +671,14 @@ export default function StudentCourseDashboardPage() {
   const playNextRecording = () => {
     if (hasNextRecording) {
       const next = allRecordings[currentRecordingIndex + 1];
+      if (next.id) {
+        setSearchParams(p => {
+          const next = new URLSearchParams(p);
+          next.set('tab', 'recordings');
+          next.set('play', next.id);
+          return next;
+        }, { replace: true });
+      }
       setSelectedRecording({
         ...next,
         sessionId: next.sessionId,
@@ -1111,6 +1170,14 @@ export default function StudentCourseDashboardPage() {
                 courseName={course?.name || course?.title}
                 subtitleUrl={selectedRecording.subtitleUrl}
                 autoPlay={true}
+                courseId={courseId}
+                recordingData={selectedRecording}
+                originUrl={`/student/courses/${courseId}/dashboard?tab=recordings&play=${selectedRecording.id || ''}`}
+                onRestore={() => {
+                  setSelectedRecording(selectedRecording);
+                  setActiveTab('recordings');
+                  setPlayingAssessment(null);
+                }}
                 onClose={handleClosePlayer}
                 onPrev={hasPrevRecording ? playPrevRecording : undefined}
                 onNext={hasNextRecording ? playNextRecording : undefined}
@@ -1939,6 +2006,14 @@ export default function StudentCourseDashboardPage() {
                                 key={rec.id || rIdx}
                                 className={`ot-sidebar-lecture-item ${isCurrent ? 'active' : ''}`}
                                 onClick={() => {
+                                  if (rec.id) {
+                                    setSearchParams(p => {
+                                      const next = new URLSearchParams(p);
+                                      next.set('tab', 'recordings');
+                                      next.set('play', rec.id);
+                                      return next;
+                                    }, { replace: true });
+                                  }
                                   setSelectedRecording({
                                     ...rec,
                                     sessionId: session.id,
@@ -3167,6 +3242,14 @@ export default function StudentCourseDashboardPage() {
                                         url: s.meetingUrl || '',
                                         subtitleUrl: null
                                       };
+                                      if (matchingRec.id) {
+                                        setSearchParams(p => {
+                                          const next = new URLSearchParams(p);
+                                          next.set('tab', 'recordings');
+                                          next.set('play', matchingRec.id);
+                                          return next;
+                                        }, { replace: true });
+                                      }
                                       setSelectedRecording(matchingRec);
                                     }}
                                     style={{ background: 'none', border: 'none', fontSize: '0.78rem', color: '#5A70D3', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', padding: '2px 0' }}
@@ -3375,6 +3458,14 @@ export default function StudentCourseDashboardPage() {
                                         url: s.meetingUrl || '',
                                         subtitleUrl: null
                                       };
+                                      if (matchingRec.id) {
+                                        setSearchParams(p => {
+                                          const next = new URLSearchParams(p);
+                                          next.set('tab', 'recordings');
+                                          next.set('play', matchingRec.id);
+                                          return next;
+                                        }, { replace: true });
+                                      }
                                       setSelectedRecording(matchingRec);
                                     }}
                                     style={{ background: 'none', border: 'none', color: '#5A70D3', fontWeight: 700, cursor: 'pointer' }}
@@ -3787,18 +3878,28 @@ export default function StudentCourseDashboardPage() {
                     const userRating = primaryRec.userRating;
                     const dur = getAccurateDuration(primaryRec) || primaryRec.duration;
 
-                    const openPlayer = () => setSelectedRecording({
-                      ...primaryRec,
-                      id: primaryRec.id,
-                      sessionId: s.id,
-                      url: primaryRec.url || primaryRec.recordingUrl,
-                      sessionTitle: s.title,
-                      courseName: course?.name || course?.title,
-                      description: s.description,
-                      subtitleUrl: primaryRec.subtitleUrl || null,
-                      scheduledAt: s.scheduledAt,
-                      batchName: s.batchName
-                    });
+                    const openPlayer = () => {
+                      if (primaryRec.id) {
+                        setSearchParams(p => {
+                          const next = new URLSearchParams(p);
+                          next.set('tab', 'recordings');
+                          next.set('play', primaryRec.id);
+                          return next;
+                        }, { replace: true });
+                      }
+                      setSelectedRecording({
+                        ...primaryRec,
+                        id: primaryRec.id,
+                        sessionId: s.id,
+                        url: primaryRec.url || primaryRec.recordingUrl,
+                        sessionTitle: s.title,
+                        courseName: course?.name || course?.title,
+                        description: s.description,
+                        subtitleUrl: primaryRec.subtitleUrl || null,
+                        scheduledAt: s.scheduledAt,
+                        batchName: s.batchName
+                      });
+                    };
 
                     return (
                       <div
@@ -3882,6 +3983,14 @@ export default function StudentCourseDashboardPage() {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    if (r.id) {
+                                      setSearchParams(p => {
+                                        const next = new URLSearchParams(p);
+                                        next.set('tab', 'recordings');
+                                        next.set('play', r.id);
+                                        return next;
+                                      }, { replace: true });
+                                    }
                                     setSelectedRecording({
                                       ...r,
                                       id: r.id,

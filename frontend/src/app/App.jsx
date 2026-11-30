@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { NotificationProvider } from '../context/NotificationContext';
@@ -86,11 +86,30 @@ function AuthRedirectRoute({ tab = 'login' }) {
   return <Navigate to={redirect || '/'} replace />;
 }
 
+function NavigationBridge() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    window.__onetutor_navigate = navigate;
+    const handleRestore = (e) => {
+      if (e.detail?.originUrl) {
+        navigate(e.detail.originUrl);
+      }
+    };
+    window.addEventListener('onetutor:pip:restore', handleRestore);
+    return () => {
+      window.removeEventListener('onetutor:pip:restore', handleRestore);
+      window.__onetutor_navigate = null;
+    };
+  }, [navigate]);
+  return null;
+}
+
 export default function App() {
   const routerBasename = import.meta.env.BASE_URL || '/';
 
   return (
     <BrowserRouter basename={routerBasename}>
+      <NavigationBridge />
       <ThemeProvider>
         <AuthProvider>
           <NotificationProvider>

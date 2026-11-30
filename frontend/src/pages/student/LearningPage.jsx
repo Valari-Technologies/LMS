@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { registerPiPElement } from '../../utils/pipManager';
 import { getCourse } from '../../api/courses';
 import { listSections } from '../../api/sections';
 import { listContents, listResources } from '../../api/contents';
@@ -200,6 +201,7 @@ function extractContentResources(content, apiResources = []) {
 export default function LearningPage() {
   const { courseId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const [course, setCourse] = useState(null);
   const [sections, setSections] = useState([]);
@@ -849,6 +851,40 @@ export default function LearningPage() {
     }
   };
 
+  // Picture-in-Picture event tracking & "Back to tab" page restoration
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    const unregister = registerPiPElement(videoEl, {
+      originUrl: `/student/learn/${courseId}${activeContent?.id ? `?contentId=${activeContent.id}` : ''}`,
+      courseId,
+      contentId: activeContent?.id,
+      title: activeContent?.title,
+      onRestore: () => {
+        if (videoRef.current) {
+          try {
+            videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } catch (e) {}
+        }
+      }
+    });
+
+    return unregister;
+  }, [courseId, activeContent?.id, activeContent?.title]);
+
+  useEffect(() => {
+    const handlePipLeave = () => {
+      if (videoRef.current) {
+        try {
+          videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+      }
+    };
+    window.addEventListener('onetutor:pip:leave', handlePipLeave);
+    return () => window.removeEventListener('onetutor:pip:leave', handlePipLeave);
+  }, []);
+
   const handleMuteToggle = () => {
     if (!videoRef.current) return;
     const next = !videoRef.current.muted;
@@ -1149,6 +1185,13 @@ export default function LearningPage() {
     hasRestoredRef.current = false;
     lastSavedAtRef.current = Date.now();
     setActiveContent(content);
+    if (content?.id) {
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.set('contentId', content.id);
+        return next;
+      }, { replace: true });
+    }
     loadNotesForContent(content.id);
 
     let progress = contentsProgressMap[content.id];
@@ -1211,10 +1254,19 @@ export default function LearningPage() {
           setContentsProgressMap(pMap);
         }
 
-        const firstWithContent = (sectionData || []).find((s) => contentMap[s.id]?.length);
-        if (firstWithContent && contentMap[firstWithContent.id]?.length > 0) {
-          const firstItem = contentMap[firstWithContent.id][0];
-          selectContent(firstItem, true);
+        const targetContentId = searchParams.get('contentId');
+        let initialItem = null;
+        if (targetContentId && allItems.length > 0) {
+          initialItem = allItems.find(it => String(it.id) === String(targetContentId));
+        }
+        if (!initialItem) {
+          const firstWithContent = (sectionData || []).find((s) => contentMap[s.id]?.length);
+          if (firstWithContent && contentMap[firstWithContent.id]?.length > 0) {
+            initialItem = contentMap[firstWithContent.id][0];
+          }
+        }
+        if (initialItem) {
+          selectContent(initialItem, true);
         }
         refreshCourseProgress();
       } catch (err) {

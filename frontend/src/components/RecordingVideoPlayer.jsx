@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { resolveMediaUrl, VIDEO_QUALITY_OPTIONS, getQualityVideoUrl } from '../utils/mediaUtils';
+import { registerPiPElement } from '../utils/pipManager';
 
 function getYouTubeEmbedUrl(url) {
   if (!url) return null;
@@ -93,6 +94,10 @@ export default function RecordingVideoPlayer({
   onPrev,
   onNext,
   onDurationDetected,
+  originUrl,
+  onRestore,
+  recordingData,
+  courseId,
   className = '',
   style = {}
 }) {
@@ -176,6 +181,31 @@ export default function RecordingVideoPlayer({
     }
     return () => clearTimeout(controlsHideTimer.current);
   }, [isVideoPlaying]);
+
+  // Picture-in-Picture event tracking & "Back to tab" page restoration
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    const unregister = registerPiPElement(videoEl, {
+      originUrl: originUrl || (window.location.pathname + window.location.search),
+      title: title || '',
+      courseId,
+      recordingData,
+      onRestore: () => {
+        if (videoRef.current) {
+          try {
+            videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } catch (e) {}
+        }
+        if (typeof onRestore === 'function') {
+          onRestore();
+        }
+      }
+    });
+
+    return unregister;
+  }, [originUrl, title, courseId, recordingData, onRestore]);
 
   // Load and parse VTT subtitles if available
   useEffect(() => {
