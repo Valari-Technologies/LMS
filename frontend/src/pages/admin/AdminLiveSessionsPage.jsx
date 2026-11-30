@@ -132,6 +132,7 @@ export default function AdminLiveSessionsPage() {
   const { toast, confirm } = useNotification();
   const { user } = useAuth();
   const isContentCreator = (user?.role || '').toLowerCase() === 'content_creator';
+  const isTrainer = (user?.role || '').toLowerCase() === 'trainer';
   const isAdminOrSuperAdmin = (user?.role || '').toLowerCase() === 'admin' || (user?.role || '').toLowerCase() === 'super_admin';
   const [searchParams] = useSearchParams();
   const [sessions, setSessions] = useState([]);
@@ -2988,7 +2989,7 @@ export default function AdminLiveSessionsPage() {
 
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                         {/* Verify & Publish / Reject Actions for Admins */}
-                        {r.status === 'PENDING_APPROVAL' && !isContentCreator && !isReadOnly && (
+                        {r.status === 'PENDING_APPROVAL' && !isContentCreator && !isTrainer && !isReadOnly && (
                           <>
                             <button
                               type="button"

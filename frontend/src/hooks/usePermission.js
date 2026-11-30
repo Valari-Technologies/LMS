@@ -6,7 +6,7 @@ export function usePermission() {
   const location = useLocation();
   const outletContext = useOutletContext() || {};
 
-  const isReadOnlyRole = user?.role === 'readonly_admin' || user?.role === 'read_only_admin' || user?.role === 'trainer';
+  const isReadOnlyRole = user?.role === 'readonly_admin' || user?.role === 'read_only_admin';
   
   let isReadOnly = isReadOnlyRole || Boolean(outletContext.isReadOnlyPage);
 

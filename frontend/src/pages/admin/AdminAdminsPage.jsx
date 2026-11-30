@@ -44,8 +44,13 @@ const TRAINER_DEFAULT_PATHS = new Set([
   '/admin',
   '/admin/courses',
   '/admin/batches',
+  '/admin/live-sessions',
   '/admin/assessments'
 ]);
+
+// Trainers may schedule/manage their own batch's live classes, but everything
+// else they can see (courses, batches, assessments) is monitoring-only.
+const TRAINER_EDITABLE_PATHS = new Set(['/admin/live-sessions']);
 
 function getDefaultPermissions(role) {
   const map = {};
@@ -61,7 +66,8 @@ function getDefaultPermissions(role) {
       map[item.path] = { enabled: true, mode: 'READ_ONLY' };
     } else if (isTrainer) {
       const enabled = TRAINER_DEFAULT_PATHS.has(item.path);
-      map[item.path] = { enabled, mode: 'READ_ONLY' };
+      const mode = TRAINER_EDITABLE_PATHS.has(item.path) ? 'EDITABLE' : 'READ_ONLY';
+      map[item.path] = { enabled, mode };
     } else {
       map[item.path] = { enabled: true, mode: 'EDITABLE' };
     }

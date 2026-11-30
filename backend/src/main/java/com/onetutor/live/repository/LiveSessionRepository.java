@@ -57,6 +57,14 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, Long> 
                                      @Param("status") LiveSessionStatus status,
                                      Pageable pageable);
 
+    @Query("SELECT s FROM LiveSession s WHERE (:courseId IS NULL OR s.course.id = :courseId) " +
+           "AND s.batch.id IN :batchIds " +
+           "AND (:status IS NULL OR s.status = :status) ORDER BY s.scheduledAt DESC")
+    Page<LiveSession> filterSessionsByBatchIds(@Param("courseId") Long courseId,
+                                               @Param("batchIds") java.util.Collection<Long> batchIds,
+                                               @Param("status") LiveSessionStatus status,
+                                               Pageable pageable);
+
     @Query("SELECT s FROM LiveSession s WHERE s.course.id IN :courseIds " +
            "AND s.status IN (com.onetutor.live.entity.LiveSessionStatus.upcoming, com.onetutor.live.entity.LiveSessionStatus.live) " +
            "ORDER BY s.scheduledAt ASC")

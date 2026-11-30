@@ -203,6 +203,7 @@ export default function AdminLayout() {
     '/admin',
     '/admin/courses',
     '/admin/batches',
+    '/admin/live-sessions',
     '/admin/assessments'
   ];
 
@@ -312,6 +313,7 @@ export default function AdminLayout() {
             { to: '/admin', label: 'Dashboard', icon: <i className="fa-solid fa-chart-line"></i>, end: true },
             { to: '/admin/courses', label: 'My Courses', icon: <i className="fa-solid fa-book-open"></i> },
             { to: '/admin/batches', label: 'My Batches', icon: <i className="fa-solid fa-users-rectangle"></i> },
+            { to: '/admin/live-sessions', label: 'Live Sessions', icon: <i className="fa-solid fa-video"></i> },
             { to: '/admin/assessments', label: 'Assessments', icon: <i className="fa-solid fa-list-check"></i> },
           ]
         }
@@ -321,7 +323,7 @@ export default function AdminLayout() {
   const currentPath = location.pathname;
 
   // Determine if the current page should be rendered as read-only based on role OR granular permissions
-  let isCurrentPageReadOnly = isReadOnlyAdmin || isTrainer;
+  let isCurrentPageReadOnly = isReadOnlyAdmin;
   if (!isCurrentPageReadOnly && hasCustomPermissions && parsedPermissions) {
     const keys = Object.keys(parsedPermissions);
     const sortedKeys = keys.sort((a, b) => b.length - a.length);

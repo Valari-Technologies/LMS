@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/admin/live-sessions")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
 public class AdminLiveSessionController {
 
     private final LiveSessionService liveSessionService;
@@ -28,8 +28,9 @@ public class AdminLiveSessionController {
             @RequestParam(required = false) Long batchId,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(liveSessionService.adminList(courseId, batchId, status, PageRequest.of(page, size)));
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(liveSessionService.adminList(courseId, batchId, status, PageRequest.of(page, size), actor));
     }
 
     @GetMapping("/upcoming-count")
@@ -114,6 +115,7 @@ public class AdminLiveSessionController {
     }
 
     @PatchMapping("/recordings/ratings/{id}/publish")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<SessionRecordingRatingResponse> togglePublishRating(
             @PathVariable Long id,
             @RequestParam(defaultValue = "true") boolean publish,
@@ -123,6 +125,7 @@ public class AdminLiveSessionController {
     }
 
     @DeleteMapping("/recordings/ratings/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<Void> deleteRating(
             @PathVariable Long id,
             @AuthenticationPrincipal User actor) {
@@ -138,8 +141,9 @@ public class AdminLiveSessionController {
     }
 
     @GetMapping("/{id}/attendance")
-    public ApiResponse<SessionAttendanceSheetResponse> getSessionAttendance(@PathVariable Long id) {
-        return ApiResponse.ok(liveSessionService.getSessionAttendanceSheet(id));
+    public ApiResponse<SessionAttendanceSheetResponse> getSessionAttendance(@PathVariable Long id,
+                                                                            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(liveSessionService.getSessionAttendanceSheet(id, actor));
     }
 
     @PostMapping("/{id}/attendance/mark")
