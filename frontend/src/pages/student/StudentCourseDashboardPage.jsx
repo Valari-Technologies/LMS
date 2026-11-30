@@ -2579,17 +2579,6 @@ export default function StudentCourseDashboardPage() {
                 <span className="ot-course-badge" style={{ background: '#ede9fe', color: '#6d28d9', fontWeight: 800 }}>1-on-1</span>
               )}
             </button>
-
-            {/* Full Video Learning Classroom */}
-            <button
-              type="button"
-              className="ot-course-nav-link"
-              onClick={handleOpenLectureClassroom}
-              title="Course Video Lectures Classroom"
-            >
-              <span className="ot-course-nav-icon"><i className="fa-solid fa-play"></i></span>
-              <span className="ot-course-nav-text">Lecture Classroom</span>
-            </button>
           </div>
 
         </div>
