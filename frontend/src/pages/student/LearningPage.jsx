@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { registerPiPElement } from '../../utils/pipManager';
+import { registerPiPElement, seekAndContinuePlayback, getPipRestoreData, clearPipRestoreData } from '../../utils/pipManager';
 import { getCourse } from '../../api/courses';
 import { listSections } from '../../api/sections';
 import { listContents, listResources } from '../../api/contents';
@@ -856,16 +856,27 @@ export default function LearningPage() {
     const videoEl = videoRef.current;
     if (!videoEl) return;
 
+    // Check for pending restore when player mounts/changes
+    const pipRestore = getPipRestoreData();
+    if (pipRestore && pipRestore.currentTime > 0) {
+      console.log('[LearningPage] Restoring playback from PiP at second:', pipRestore.currentTime);
+      seekAndContinuePlayback(videoEl, pipRestore.currentTime);
+      clearPipRestoreData();
+    }
+
     const unregister = registerPiPElement(videoEl, {
       originUrl: `/student/learn/${courseId}${activeContent?.id ? `?contentId=${activeContent.id}` : ''}`,
       courseId,
       contentId: activeContent?.id,
       title: activeContent?.title,
-      onRestore: () => {
+      onRestore: (payload) => {
         if (videoRef.current) {
           try {
             videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
           } catch (e) {}
+          if (payload?.currentTime) {
+            seekAndContinuePlayback(videoRef.current, payload.currentTime);
+          }
         }
       }
     });
@@ -874,11 +885,14 @@ export default function LearningPage() {
   }, [courseId, activeContent?.id, activeContent?.title]);
 
   useEffect(() => {
-    const handlePipLeave = () => {
+    const handlePipLeave = (e) => {
       if (videoRef.current) {
         try {
           videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (e) {}
+        if (e.detail?.currentTime) {
+          seekAndContinuePlayback(videoRef.current, e.detail.currentTime);
+        }
       }
     };
     window.addEventListener('onetutor:pip:leave', handlePipLeave);
@@ -1254,7 +1268,8 @@ export default function LearningPage() {
           setContentsProgressMap(pMap);
         }
 
-        const targetContentId = searchParams.get('contentId');
+        const pipRestore = getPipRestoreData();
+        const targetContentId = searchParams.get('contentId') || pipRestore?.contentId;
         let initialItem = null;
         if (targetContentId && allItems.length > 0) {
           initialItem = allItems.find(it => String(it.id) === String(targetContentId));

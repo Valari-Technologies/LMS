@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { resolveMediaUrl, VIDEO_QUALITY_OPTIONS, getQualityVideoUrl } from '../utils/mediaUtils';
-import { registerPiPElement } from '../utils/pipManager';
+import { registerPiPElement, seekAndContinuePlayback, getPipRestoreData, clearPipRestoreData } from '../utils/pipManager';
 
 function getYouTubeEmbedUrl(url) {
   if (!url) return null;
@@ -187,19 +187,30 @@ export default function RecordingVideoPlayer({
     const videoEl = videoRef.current;
     if (!videoEl) return;
 
+    // Check for pending restore when player mounts/changes
+    const pipRestore = getPipRestoreData();
+    if (pipRestore && pipRestore.currentTime > 0) {
+      console.log('[RecordingVideoPlayer] Restoring playback from PiP at second:', pipRestore.currentTime);
+      seekAndContinuePlayback(videoEl, pipRestore.currentTime);
+      clearPipRestoreData();
+    }
+
     const unregister = registerPiPElement(videoEl, {
       originUrl: originUrl || (window.location.pathname + window.location.search),
       title: title || '',
       courseId,
       recordingData,
-      onRestore: () => {
+      onRestore: (payload) => {
         if (videoRef.current) {
           try {
             videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
           } catch (e) {}
+          if (payload?.currentTime) {
+            seekAndContinuePlayback(videoRef.current, payload.currentTime);
+          }
         }
         if (typeof onRestore === 'function') {
-          onRestore();
+          onRestore(payload);
         }
       }
     });

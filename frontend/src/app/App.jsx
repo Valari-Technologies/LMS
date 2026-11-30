@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { toRouterPath } from '../utils/pipManager';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { NotificationProvider } from '../context/NotificationContext';
@@ -89,10 +90,13 @@ function AuthRedirectRoute({ tab = 'login' }) {
 function NavigationBridge() {
   const navigate = useNavigate();
   useEffect(() => {
-    window.__onetutor_navigate = navigate;
+    window.__onetutor_navigate = (targetPath) => {
+      navigate(toRouterPath(targetPath));
+    };
     const handleRestore = (e) => {
-      if (e.detail?.originUrl) {
-        navigate(e.detail.originUrl);
+      const target = e.detail?.routerPath || e.detail?.originUrl;
+      if (target) {
+        navigate(toRouterPath(target));
       }
     };
     window.addEventListener('onetutor:pip:restore', handleRestore);

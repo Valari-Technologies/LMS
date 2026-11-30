@@ -25,6 +25,7 @@ import { toast } from '../../context/NotificationContext';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { useAuth } from '../../auth/AuthContext';
 import { recordStudentAttendance } from '../../utils/attendanceStorage';
+import { getPipRestoreData, toRouterPath } from '../../utils/pipManager';
 import RecordingVideoPlayer from '../../components/RecordingVideoPlayer';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 import CourseCommunityWhatsAppView from '../../components/CourseCommunityWhatsAppView';
@@ -610,7 +611,8 @@ export default function StudentCourseDashboardPage() {
 
   // Auto-open recording if ?play=ID is in URL or restored from PiP
   useEffect(() => {
-    const playId = searchParams.get('play');
+    const pipRestore = getPipRestoreData();
+    const playId = searchParams.get('play') || (pipRestore?.recordingData?.id ? String(pipRestore.recordingData.id) : null);
     if (playId && !selectedRecording && allRecordings.length > 0) {
       const match = allRecordings.find(r => String(r.id) === String(playId) || String(r.sessionId) === String(playId));
       if (match) {
