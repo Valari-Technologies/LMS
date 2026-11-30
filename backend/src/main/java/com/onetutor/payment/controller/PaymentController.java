@@ -31,6 +31,20 @@ public class PaymentController {
         return ApiResponse.ok(razorpayService.getConfig());
     }
 
+    /**
+     * Razorpay calls this directly (no user session), so it is permitted publicly in
+     * SecurityConfig and authenticated instead via the X-Razorpay-Signature HMAC check.
+     * The raw request body is needed byte-for-byte for signature verification, so it is
+     * read as a plain String rather than deserialized into a DTO.
+     */
+    @PostMapping("/razorpay/webhook")
+    public ApiResponse<Void> razorpayWebhook(
+            @RequestBody String rawBody,
+            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature) {
+        razorpayService.handleWebhook(rawBody, signature);
+        return ApiResponse.ok("Webhook processed", null);
+    }
+
     @PostMapping("/checkout")
     @PreAuthorize("hasAnyRole('STUDENT', 'ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     public ApiResponse<PaymentResponse> checkout(

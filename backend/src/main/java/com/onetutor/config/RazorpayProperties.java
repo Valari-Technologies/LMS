@@ -9,6 +9,7 @@ public class RazorpayProperties {
 
     private String keyId = "rzp_test_placeholder";
     private String keySecret = "placeholder_secret";
+    private String webhookSecret = "";
     private String currency = "INR";
     private boolean enabled = true;
 
@@ -26,6 +27,18 @@ public class RazorpayProperties {
 
     public void setKeySecret(String keySecret) {
         this.keySecret = keySecret;
+    }
+
+    public String getWebhookSecret() {
+        return webhookSecret;
+    }
+
+    public void setWebhookSecret(String webhookSecret) {
+        this.webhookSecret = webhookSecret;
+    }
+
+    public boolean isWebhookConfigured() {
+        return webhookSecret != null && !webhookSecret.isBlank();
     }
 
     public String getCurrency() {

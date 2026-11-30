@@ -80,6 +80,7 @@ app:
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:rzp_test_placeholder_key}
     key-secret: ${RAZORPAY_KEY_SECRET:rzp_test_placeholder_secret}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
     currency: ${RAZORPAY_CURRENCY:INR}
     enabled: ${RAZORPAY_ENABLED:true}
   seed:

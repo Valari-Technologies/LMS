@@ -270,6 +270,141 @@ public class RazorpayService {
         return PaymentResponse.from(payment);
     }
 
+    /**
+     * Safety net for the checkout flow: if a student's browser closes right after Razorpay
+     * captures the payment but before the client calls /razorpay/verify, this webhook still
+     * lands the enrollment. Idempotent against the client-side verify path via transactionId.
+     */
+    @Transactional
+    public void handleWebhook(String rawBody, String signatureHeader) {
+        if (!razorpayProperties.isWebhookConfigured()) {
+            throw new BadRequestException("WEBHOOK_NOT_CONFIGURED", "Razorpay webhook secret is not configured on the server");
+        }
+        if (signatureHeader == null || signatureHeader.isBlank()) {
+            throw new BadRequestException("SIGNATURE_REQUIRED", "X-Razorpay-Signature header is required");
+        }
+        if (!verifySignatureRaw(rawBody, signatureHeader, razorpayProperties.getWebhookSecret())) {
+            log.warn("Razorpay webhook signature verification failed");
+            throw new BadRequestException("INVALID_SIGNATURE", "Razorpay webhook signature verification failed");
+        }
+
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(rawBody);
+        } catch (Exception e) {
+            throw new BadRequestException("INVALID_PAYLOAD", "Could not parse Razorpay webhook payload");
+        }
+
+        String event = root.path("event").asText("");
+        if (!"payment.captured".equals(event)) {
+            log.info("Razorpay webhook received event '{}' — no action taken", event);
+            return;
+        }
+
+        JsonNode paymentEntity = root.path("payload").path("payment").path("entity");
+        String razorpayPaymentId = paymentEntity.path("id").asText(null);
+        String razorpayOrderId = paymentEntity.path("order_id").asText(null);
+        if (razorpayPaymentId == null) {
+            log.warn("Razorpay webhook payment.captured event missing payment id; ignoring");
+            return;
+        }
+
+        // Idempotency: the client-side /razorpay/verify call (or a prior webhook delivery/retry)
+        // may already have recorded this exact payment.
+        if (paymentRepository.findByTransactionId(razorpayPaymentId).isPresent()) {
+            log.info("Razorpay webhook: payment {} already recorded, skipping", razorpayPaymentId);
+            return;
+        }
+
+        JsonNode notes = paymentEntity.path("notes");
+        Long courseId = notes.path("courseId").isMissingNode() ? null : parseLongSafe(notes.path("courseId").asText(null));
+        Long studentId = notes.path("studentId").isMissingNode() ? null : parseLongSafe(notes.path("studentId").asText(null));
+        if (courseId == null || studentId == null) {
+            log.warn("Razorpay webhook: payment {} has no courseId/studentId notes; cannot reconcile automatically", razorpayPaymentId);
+            return;
+        }
+
+        Course course = courseRepository.findById(courseId).orElse(null);
+        User student = userRepository.findById(studentId).orElse(null);
+        if (course == null || student == null) {
+            log.warn("Razorpay webhook: course {} or student {} not found for payment {}", courseId, studentId, razorpayPaymentId);
+            return;
+        }
+
+        if (enrollmentRepository.findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active).isPresent()) {
+            log.info("Razorpay webhook: student {} already enrolled in course {}, skipping", studentId, courseId);
+            return;
+        }
+
+        long amountInPaise = paymentEntity.path("amount").asLong(0);
+        double amount = amountInPaise / 100.0;
+        String currency = paymentEntity.path("currency").asText("INR");
+        String pricingType = course.getPricingType() != null ? course.getPricingType() : "subscription";
+
+        Payment payment = new Payment();
+        payment.setStudent(student);
+        payment.setCourse(course);
+        payment.setAmount(amount);
+        payment.setCurrency(currency);
+        payment.setPaymentMethod("RAZORPAY");
+        payment.setTransactionId(razorpayPaymentId);
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setPricingType(pricingType);
+        payment.setSubscriptionPeriod(course.getSubscriptionPeriod() != null ? course.getSubscriptionPeriod() : "lifetime");
+        payment.setPlanType("FULL_ACCESS");
+        payment.setPaymentDetails("Reconciled via Razorpay webhook | Order: " + razorpayOrderId + " | Payment ID: " + razorpayPaymentId);
+        payment.setCreatedAt(Instant.now());
+        payment = paymentRepository.save(payment);
+
+        EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
+                course.getId(), null, student, payment.getId(), pricingType, amount);
+
+        Enrollment enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
+        if (enrollment != null) {
+            payment.setEnrollment(enrollment);
+            paymentRepository.save(payment);
+        }
+
+        auditService.log(student, "PAYMENT_COMPLETED", "payment", payment.getId(),
+                "Reconciled via Razorpay webhook: " + student.getName() + " enrolled in '" + course.getName() +
+                        "' for " + currency + " " + amount + " (Razorpay Txn: " + razorpayPaymentId + ")");
+
+        try {
+            List<User> admins = userRepository.findByRole(UserRole.super_admin);
+            if (admins != null && !admins.isEmpty()) {
+                notificationService.notifyUsers(admins,
+                        "New Course Purchase via Razorpay: " + course.getName(),
+                        student.getName() + " (" + student.getEmail() + ") purchased '" + course.getName() + "' for " + currency + " " + amount + " (Razorpay ID: " + razorpayPaymentId + ", reconciled via webhook).",
+                        com.onetutor.notifications.entity.NotificationType.ENROLLMENT,
+                        course.getThumbnail(), "/admin/enrollments");
+            }
+        } catch (Exception e) {
+            log.warn("Failed to notify admins of webhook-reconciled Razorpay payment: {}", e.getMessage());
+        }
+    }
+
+    private Long parseLongSafe(String s) {
+        try {
+            return s == null ? null : Long.valueOf(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private boolean verifySignatureRaw(String rawBody, String signature, String secret) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            SecretKeySpec secretKeySpec = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+            mac.init(secretKeySpec);
+            byte[] hash = mac.doFinal(rawBody.getBytes(StandardCharsets.UTF_8));
+            String expected = HexFormat.of().formatHex(hash);
+            return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), signature.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            log.error("Webhook signature verification error: {}", e.getMessage());
+            return false;
+        }
+    }
+
     private String callRazorpayApiCreateOrder(long amountInPaise, String currency, Long courseId, Long studentId) throws Exception {
         String url = "https://api.razorpay.com/v1/orders";
         String authStr = razorpayProperties.getKeyId() + ":" + razorpayProperties.getKeySecret();
@@ -277,11 +412,18 @@ public class RazorpayService {
 
         String receipt = ("rcpt_" + courseId + "_" + studentId + "_" + System.currentTimeMillis()).substring(0, Math.min(40, ("rcpt_" + courseId + "_" + studentId + "_" + System.currentTimeMillis()).length()));
 
+        // Notes travel with the order/payment to Razorpay and come back unchanged on the
+        // webhook payload — used to reconcile a payment to its course/student without
+        // depending on the truncated receipt string.
         Map<String, Object> bodyMap = Map.of(
                 "amount", amountInPaise,
                 "currency", currency,
                 "receipt", receipt,
-                "payment_capture", 1
+                "payment_capture", 1,
+                "notes", Map.of(
+                        "courseId", String.valueOf(courseId),
+                        "studentId", String.valueOf(studentId)
+                )
         );
 
         String jsonBody = objectMapper.writeValueAsString(bodyMap);
