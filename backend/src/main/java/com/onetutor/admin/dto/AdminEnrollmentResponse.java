@@ -16,9 +16,30 @@ public record AdminEnrollmentResponse(
         String status,
         Instant enrolledAt,
         String pricingType,
-        Double amountPaid
+        Double amountPaid,
+        String courseType
 ) {
+    public AdminEnrollmentResponse(
+            Long id,
+            Long studentId,
+            String studentName,
+            String studentEmail,
+            Long courseId,
+            String courseName,
+            Long batchId,
+            String batchName,
+            String status,
+            Instant enrolledAt,
+            String pricingType,
+            Double amountPaid
+    ) {
+        this(id, studentId, studentName, studentEmail, courseId, courseName, batchId, batchName, status, enrolledAt, pricingType, amountPaid, "live");
+    }
+
     public static AdminEnrollmentResponse from(Enrollment e) {
+        String courseType = (e.getCourse() != null && e.getCourse().getCourseType() != null)
+                ? e.getCourse().getCourseType()
+                : "live";
         return new AdminEnrollmentResponse(
                 e.getId(),
                 e.getStudent() != null ? e.getStudent().getId() : null,
@@ -31,7 +52,8 @@ public record AdminEnrollmentResponse(
                 e.getStatus() != null ? e.getStatus().name() : "active",
                 e.getEnrolledAt(),
                 e.getPricingType() != null ? e.getPricingType() : "free",
-                e.getAmountPaidDouble()
+                e.getAmountPaidDouble(),
+                courseType
         );
     }
 }

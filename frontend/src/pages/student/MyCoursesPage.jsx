@@ -5,7 +5,7 @@ import { getCourse } from '../../api/courses';
 import { getCourseProgress } from '../../api/progress';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { getCourseAccessTimestamp, recordCourseAccess } from '../../utils/courseHistory';
-import { getCourseLaunchPath } from '../../utils/courseNavigation';
+import { getCourseLaunchPath, isVideoCourse } from '../../utils/courseNavigation';
 
 export default function MyCoursesPage() {
   const [courses, setCourses] = useState([]);
@@ -543,8 +543,10 @@ export default function MyCoursesPage() {
                 ? (c.totalContents ?? c.totalLessons) > 0
                 : (pct > 0 || c.lastAccessedContentId != null);
 
-              // Batch label fallback matching the UI
-              const batchLabel = c.batchName || c.batchCode || (c.enrollmentId ? `Batch ${String.fromCharCode(65 + ((c.courseId || 1) % 2))}` : 'Batch A');
+              // Batch label only applies to Live Courses; Video Courses do not allocate batches
+              const batchLabel = !isVideoCourse(c)
+                ? (c.batchName || c.batchCode || (c.enrollmentId ? `Batch ${String.fromCharCode(65 + ((c.courseId || 1) % 2))}` : 'Batch A'))
+                : null;
 
               return (
                 <div
@@ -634,55 +636,59 @@ export default function MyCoursesPage() {
                           <i className="fa-solid fa-check"></i>
                           <span>Completed</span>
                         </div>
-                        {/* Top-Right: Batch */}
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: '12px',
-                            right: '12px',
-                            zIndex: 2,
-                            background: 'rgba(11, 31, 58, 0.68)',
-                            backdropFilter: 'blur(8px)',
-                            color: '#ffffff',
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            borderRadius: '9999px',
-                            padding: '4px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                          }}
-                        >
-                          <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
-                          <span>{batchLabel}</span>
-                        </div>
+                        {/* Top-Right: Batch (Live Courses only) */}
+                        {batchLabel && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '12px',
+                              right: '12px',
+                              zIndex: 2,
+                              background: 'rgba(11, 31, 58, 0.68)',
+                              backdropFilter: 'blur(8px)',
+                              color: '#ffffff',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              borderRadius: '9999px',
+                              padding: '4px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
+                            <span>{batchLabel}</span>
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {isNotStarted && (
                       <div className="ot-badge-desktop">
-                        {/* Top-Left: Batch */}
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: '12px',
-                            left: '12px',
-                            zIndex: 2,
-                            background: 'rgba(11, 31, 58, 0.68)',
-                            backdropFilter: 'blur(8px)',
-                            color: '#ffffff',
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            borderRadius: '9999px',
-                            padding: '4px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                          }}
-                        >
-                          <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
-                          <span>{batchLabel}</span>
-                        </div>
+                        {/* Top-Left: Batch (Live Courses only) */}
+                        {batchLabel && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '12px',
+                              left: '12px',
+                              zIndex: 2,
+                              background: 'rgba(11, 31, 58, 0.68)',
+                              backdropFilter: 'blur(8px)',
+                              color: '#ffffff',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              borderRadius: '9999px',
+                              padding: '4px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
+                            <span>{batchLabel}</span>
+                          </div>
+                        )}
                         {/* Top-Right: Start Now */}
                         <div
                           style={{
@@ -708,7 +714,7 @@ export default function MyCoursesPage() {
                       </div>
                     )}
 
-                    {isInProgress && (
+                    {isInProgress && batchLabel && (
                       <div className="ot-badge-desktop">
                         <div
                           style={{
@@ -761,32 +767,34 @@ export default function MyCoursesPage() {
                           <i className="fa-solid fa-check" style={{ fontSize: '0.6rem' }}></i>
                           <span>Completed</span>
                         </div>
-                        {/* Bottom-Left: Batch A */}
-                        <div
-                          style={{
-                            position: 'absolute',
-                            bottom: '6px',
-                            left: '6px',
-                            zIndex: 2,
-                            background: 'rgba(11, 31, 58, 0.72)',
-                            backdropFilter: 'blur(4px)',
-                            color: '#ffffff',
-                            fontSize: '0.65rem',
-                            fontWeight: 700,
-                            borderRadius: '9999px',
-                            padding: '2px 7px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                          }}
-                        >
-                          <i className="fa-solid fa-users" style={{ fontSize: '0.6rem' }}></i>
-                          <span>{batchLabel}</span>
-                        </div>
+                        {/* Bottom-Left: Batch (Live Courses only) */}
+                        {batchLabel && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              bottom: '6px',
+                              left: '6px',
+                              zIndex: 2,
+                              background: 'rgba(11, 31, 58, 0.72)',
+                              backdropFilter: 'blur(4px)',
+                              color: '#ffffff',
+                              fontSize: '0.65rem',
+                              fontWeight: 700,
+                              borderRadius: '9999px',
+                              padding: '2px 7px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                          >
+                            <i className="fa-solid fa-users" style={{ fontSize: '0.6rem' }}></i>
+                            <span>{batchLabel}</span>
+                          </div>
+                        )}
                       </div>
-                    ) : (
+                    ) : batchLabel ? (
                       <div className="ot-badge-mobile">
-                        {/* Top-Left: Batch Badge */}
+                        {/* Top-Left: Batch Badge (Live Courses only) */}
                         <div
                           style={{
                             position: 'absolute',
@@ -809,7 +817,7 @@ export default function MyCoursesPage() {
                           <span>{batchLabel}</span>
                         </div>
                       </div>
-                    )}
+                    ) : null}
                   </div>
 
                   {/* Card Body / Details Container */}

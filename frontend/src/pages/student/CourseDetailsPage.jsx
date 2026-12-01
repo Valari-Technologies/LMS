@@ -20,7 +20,7 @@ import {
   deleteMyCourseReview
 } from '../../api/reviews';
 import { getCourseDefaultRating } from '../../utils/courseRatingUtils';
-import { getCourseLaunchPath } from '../../utils/courseNavigation';
+import { getCourseLaunchPath, isVideoCourse } from '../../utils/courseNavigation';
 import { toast, confirmDialog } from '../../context/NotificationContext';
 
 export default function CourseDetailsPage() {
@@ -432,8 +432,9 @@ export default function CourseDetailsPage() {
     return true;
   };
 
-  const hasBatches = batches.length > 0;
-  // Course is only considered full if batches are used and all of them are full/closed
+  const videoCourse = isVideoCourse(course);
+  const hasBatches = !videoCourse && batches.length > 0;
+  // Course is only considered full if batches are used (Live Courses) and all of them are full/closed
   const isBatchFull = hasBatches ? !batches.some(b => isBatchEnrollable(b)) : false;
   const isPublished = !course?.status || course.status.toLowerCase() === 'published';
   const isPaidCourse = (course?.pricingType === 'subscription' || course?.pricingType === 'paid') && Number(course?.price) > 0;
@@ -455,9 +456,9 @@ export default function CourseDetailsPage() {
       return;
     }
 
-    // Automatically select the first enrollable batch if the course has batches
+    // Automatically select the first enrollable batch only for Live Courses (Video Courses have no batches)
     let batchIdToUse = null;
-    if (batches.length > 0) {
+    if (!videoCourse && batches.length > 0) {
       const openBatch = batches.find(b => isBatchEnrollable(b)) || batches[0];
       batchIdToUse = openBatch?.id;
     }
@@ -2806,8 +2807,8 @@ export default function CourseDetailsPage() {
                   </div>
                 )}
 
-                {/* Enrolled Batch Info - ONLY shown after student is enrolled */}
-                {isEnrolled && (enrolledBatch || batches[0]) && (
+                {/* Enrolled Batch Info - ONLY shown for Live Courses after student is enrolled */}
+                {isEnrolled && !videoCourse && (enrolledBatch || batches[0]) && (
                   <div className="ot-cd-enrolled-batch-card">
                     <div className="ot-cd-enrolled-batch-header">
                       <i className="fa-solid fa-user-group"></i>
@@ -3074,7 +3075,7 @@ export default function CourseDetailsPage() {
       {/* Payment & Checkout Modal */}
       <CoursePaymentModal
         course={course}
-        batchId={selectedBatchId}
+        batchId={videoCourse ? null : selectedBatchId}
         isOpen={showPaymentModal}
         initialCoupon={appliedCoupon}
         selectedPlan={selectedPlan}

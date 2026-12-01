@@ -124,48 +124,50 @@ public class EnrollmentService {
                     throw new ConflictException("ALREADY_ENROLLED", "You are already enrolled in this course");
                 });
 
-        // 2. Determine batch association
-        List<Batch> existingBatches = batchRepository.findByCourseId(courseId);
+        // 2. Determine batch association (Live Courses only; Video Courses never allocate batches)
         Batch batch = null;
+        if (!"video".equalsIgnoreCase(course.getCourseType())) {
+            List<Batch> existingBatches = batchRepository.findByCourseId(courseId);
 
-        if (!existingBatches.isEmpty()) {
-            Long resolvedBatchId = batchId;
-            if (resolvedBatchId == null) {
-                // Auto-assign the first open batch with available seats
-                for (Batch candidate : existingBatches) {
-                    if (candidate.getStatus() != BatchStatus.cancelled && candidate.getStatus() != BatchStatus.completed) {
-                        long enrolledCount = enrollmentRepository.countByBatchIdAndStatus(candidate.getId(), EnrollmentStatus.active);
-                        if (enrolledCount < candidate.getCapacity()) {
-                            resolvedBatchId = candidate.getId();
-                            break;
+            if (!existingBatches.isEmpty()) {
+                Long resolvedBatchId = batchId;
+                if (resolvedBatchId == null) {
+                    // Auto-assign the first open batch with available seats
+                    for (Batch candidate : existingBatches) {
+                        if (candidate.getStatus() != BatchStatus.cancelled && candidate.getStatus() != BatchStatus.completed) {
+                            long enrolledCount = enrollmentRepository.countByBatchIdAndStatus(candidate.getId(), EnrollmentStatus.active);
+                            if (enrolledCount < candidate.getCapacity()) {
+                                resolvedBatchId = candidate.getId();
+                                break;
+                            }
                         }
                     }
+                    if (resolvedBatchId == null) {
+                        resolvedBatchId = existingBatches.get(0).getId();
+                    }
                 }
-                if (resolvedBatchId == null) {
-                    resolvedBatchId = existingBatches.get(0).getId();
+
+                final Long finalBatchId = resolvedBatchId;
+                // Pessimistic write lock: SELECT ... FOR UPDATE blocks concurrent transactions for this batch row
+                batch = batchRepository.findByIdForUpdate(finalBatchId)
+                        .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + finalBatchId));
+
+                if (!batch.getCourse().getId().equals(courseId)) {
+                    throw new BadRequestException("INVALID_BATCH_COURSE", "The selected batch does not belong to this course.");
                 }
-            }
 
-            final Long finalBatchId = resolvedBatchId;
-            // Pessimistic write lock: SELECT ... FOR UPDATE blocks concurrent transactions for this batch row
-            batch = batchRepository.findByIdForUpdate(finalBatchId)
-                    .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + finalBatchId));
+                if (batch.getStatus() == BatchStatus.cancelled || batch.getStatus() == BatchStatus.completed) {
+                    throw new BadRequestException("BATCH_UNAVAILABLE", "The selected batch is no longer accepting enrollments (" + batch.getStatus() + ").");
+                }
 
-            if (!batch.getCourse().getId().equals(courseId)) {
-                throw new BadRequestException("INVALID_BATCH_COURSE", "The selected batch does not belong to this course.");
+                long currentEnrolledInBatch = enrollmentRepository.countByBatchIdAndStatus(batch.getId(), EnrollmentStatus.active);
+                if (currentEnrolledInBatch >= batch.getCapacity()) {
+                    throw new ConflictException("BATCH_FULL", "Batch '" + batch.getName() + "' is full (" + batch.getCapacity() + "/" + batch.getCapacity() + " seats filled).");
+                }
+            } else if (batchId != null) {
+                batch = batchRepository.findByIdForUpdate(batchId)
+                        .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + batchId));
             }
-
-            if (batch.getStatus() == BatchStatus.cancelled || batch.getStatus() == BatchStatus.completed) {
-                throw new BadRequestException("BATCH_UNAVAILABLE", "The selected batch is no longer accepting enrollments (" + batch.getStatus() + ").");
-            }
-
-            long currentEnrolledInBatch = enrollmentRepository.countByBatchIdAndStatus(batch.getId(), EnrollmentStatus.active);
-            if (currentEnrolledInBatch >= batch.getCapacity()) {
-                throw new ConflictException("BATCH_FULL", "Batch '" + batch.getName() + "' is full (" + batch.getCapacity() + "/" + batch.getCapacity() + " seats filled).");
-            }
-        } else if (batchId != null) {
-            batch = batchRepository.findByIdForUpdate(batchId)
-                    .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + batchId));
         }
 
         Enrollment enrollment = new Enrollment();

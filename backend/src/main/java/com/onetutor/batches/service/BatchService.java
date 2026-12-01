@@ -74,6 +74,10 @@ public class BatchService {
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found with ID: " + req.courseId()));
 
+        if ("video".equalsIgnoreCase(course.getCourseType())) {
+            throw new BadRequestException("VIDEO_COURSE_NO_BATCHES", "Batches can only be created for Live Courses, not Video Courses.");
+        }
+
         if (req.capacity() == null || req.capacity() <= 0) {
             throw new BadRequestException("INVALID_CAPACITY", "Batch capacity must be greater than 0");
         }

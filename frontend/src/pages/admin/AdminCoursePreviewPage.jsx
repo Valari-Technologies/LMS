@@ -33,11 +33,14 @@ export default function AdminCoursePreviewPage() {
   async function handleApprovePublish() {
     if (isReadOnly) return;
     try {
-      const batches = await getCourseBatches(id);
-      const hasBatches = Array.isArray(batches) && batches.length > 0;
-      if (!hasBatches) {
-        setShowBatchModal(true);
-        return;
+      const isVideo = String(course?.courseType || rawCourse?.courseType || '').toLowerCase() === 'video';
+      if (!isVideo) {
+        const batches = await getCourseBatches(id);
+        const hasBatches = Array.isArray(batches) && batches.length > 0;
+        if (!hasBatches) {
+          setShowBatchModal(true);
+          return;
+        }
       }
       await approveCourseEdits(id);
       toast.success('Course edits approved and published live to student pages!');

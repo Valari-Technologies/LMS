@@ -373,7 +373,23 @@ export default function AdminEnrollmentsPage() {
                             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Course ID: #{e.courseId}</div>
                           </td>
                           <td>
-                            {batchDisplayName ? (
+                            {String(e.courseType || '').toLowerCase() === 'video' ? (
+                              <span style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                fontSize: '0.78rem',
+                                fontWeight: 600,
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                background: '#f8fafc',
+                                color: '#64748b',
+                                border: '1px solid #e2e8f0'
+                              }}>
+                                <i className="fa-solid fa-circle-play" style={{ fontSize: '0.75rem', color: '#94a3b8' }}></i>
+                                Video Course (No Batch)
+                              </span>
+                            ) : batchDisplayName ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{
                                   display: 'inline-flex',

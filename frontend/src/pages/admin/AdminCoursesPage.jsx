@@ -133,19 +133,22 @@ export default function AdminCoursesPage() {
     setActionLoading(courseItem.id);
     setAlert('');
     try {
-      const batches = await getCourseBatches(courseItem.id);
-      const hasBatches = Array.isArray(batches) && batches.length > 0;
-      if (!hasBatches) {
-        // Course has no batches -> open No-Batch Notice Modal
-        setPublishBatchModal({
-          course: courseItem,
-          publishFn,
-          actionName: publishFn === approveCourseEdits ? 'approved & published live' : 'published'
-        });
-        return;
+      const isVideo = String(courseItem?.courseType || '').toLowerCase() === 'video';
+      if (!isVideo) {
+        const batches = await getCourseBatches(courseItem.id);
+        const hasBatches = Array.isArray(batches) && batches.length > 0;
+        if (!hasBatches) {
+          // Live Course has no batches -> open No-Batch Notice Modal
+          setPublishBatchModal({
+            course: courseItem,
+            publishFn,
+            actionName: publishFn === approveCourseEdits ? 'approved & published live' : 'published'
+          });
+          return;
+        }
       }
 
-      // Course already has at least one batch -> publish directly
+      // Video Course or Live Course with an existing batch -> publish directly
       await handleAction(publishFn, courseItem.id, publishFn === approveCourseEdits ? 'approved & published live' : 'published');
       if (reviewCourse) setReviewCourse(null);
     } catch (err) {
@@ -578,7 +581,7 @@ export default function AdminCoursesPage() {
                             >
                               <i className="fa-solid fa-star"></i>
                             </Link>
-                            {!(user?.role === 'content_creator' || user?.role === 'creator') && (
+                            {!(user?.role === 'content_creator' || user?.role === 'creator') && String(c.courseType || '').toLowerCase() !== 'video' && (
                               <Link
                                 to={`/admin/batches?courseId=${c.id}`}
                                 className="btn btn-secondary btn-sm"

@@ -87,9 +87,12 @@ export default function AdminBatchesPage() {
     }
   }
 
+  const liveCourses = courses.filter(c => String(c.courseType || '').toLowerCase() !== 'video');
+
   function openCreateModal() {
     setFormError('');
-    setFormCourseId(selectedCourseId || (courses[0]?.id ? String(courses[0].id) : ''));
+    const selectedIsLive = selectedCourseId && liveCourses.some(c => String(c.id) === String(selectedCourseId));
+    setFormCourseId(selectedIsLive ? String(selectedCourseId) : (liveCourses[0]?.id ? String(liveCourses[0].id) : ''));
     setFormName('');
     setFormCode('BATCH-' + Math.floor(100 + Math.random() * 900));
     setFormCapacity('30');
@@ -116,7 +119,12 @@ export default function AdminBatchesPage() {
     e.preventDefault();
     if (isReadOnly) return;
     if (!formCourseId) {
-      setFormError('Please select a course');
+      setFormError('Please select a Live Course');
+      return;
+    }
+    const targetCourse = courses.find(c => String(c.id) === String(formCourseId));
+    if (targetCourse && String(targetCourse.courseType || '').toLowerCase() === 'video') {
+      setFormError('Batches can only be created for Live Courses, not Video Courses.');
       return;
     }
     if (!formName.trim()) {
@@ -474,18 +482,27 @@ export default function AdminBatchesPage() {
                 )}
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600 }}>Course *</label>
+                  <label className="form-label" style={{ fontWeight: 600 }}>Live Course *</label>
                   <select
                     className="form-control"
                     value={formCourseId}
                     onChange={(e) => setFormCourseId(e.target.value)}
                     required
                   >
-                    <option value="">Select Course</option>
-                    {courses.map(c => (
+                    <option value="">Select Live Course</option>
+                    {liveCourses.map(c => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </select>
+                  {liveCourses.length === 0 ? (
+                    <div style={{ fontSize: '0.76rem', color: '#dc2626', marginTop: '4px' }}>
+                      No Live Courses available. Batches are only supported for Live Courses.
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.76rem', color: '#6b7280', marginTop: '4px' }}>
+                      Batch allocation is restricted to Live Courses only.
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>

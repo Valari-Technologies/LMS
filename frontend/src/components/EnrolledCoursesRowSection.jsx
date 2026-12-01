@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { getCourse } from '../api/courses';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import { getCourseAccessTimestamp, recordCourseAccess } from '../utils/courseHistory';
-import { getCourseLaunchPath } from '../utils/courseNavigation';
+import { getCourseLaunchPath, isVideoCourse } from '../utils/courseNavigation';
 
 // Curated default courses matching OneTutor reference if no courses are enrolled yet
 const DEFAULT_TECH_COURSES = [
@@ -96,7 +96,7 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
       courseThumbnail: c.courseThumbnail || c.thumbnailUrl || c.thumbnail || c.imageUrl,
       instructorName: c.instructorName || 'OneTutor Academy',
       progressPercent: Math.min(100, Math.max(0, Math.round(Number(c.progressPercent ?? c.progress ?? 0)))),
-      batchName: c.batchName || (i % 2 === 0 ? 'A' : 'B'),
+      batchName: isVideoCourse(c) ? null : (c.batchName || (i % 2 === 0 ? 'A' : 'B')),
     }));
   } else {
     // Hide section if student has no enrolled courses
@@ -487,7 +487,8 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
               const hasVideos = (course.totalContents ?? course.totalLessons ?? null) !== null
                 ? (course.totalContents ?? course.totalLessons) > 0
                 : (pct > 0);
-              const batchText = formatBatchText(course.batchName || (idx % 2 === 0 ? 'A' : 'B'));
+              const isVideo = isVideoCourse(course);
+              const batchText = !isVideo ? formatBatchText(course.batchName || (idx % 2 === 0 ? 'A' : 'B')) : null;
               const thumbUrl = resolveMediaUrl(course.courseThumbnail || course.thumbnailUrl || course.imageUrl);
 
               return (
@@ -662,27 +663,29 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                       )}
                     </div>
 
-                    {/* TOP RIGHT BADGE: Clean Batch Tag */}
-                    <div style={{ position: 'absolute', top: '12px', right: '12px', zIndex: 2 }}>
-                      <span
-                        style={{
-                          background: 'rgba(15, 23, 42, 0.78)',
-                          backdropFilter: 'blur(6px)',
-                          color: '#ffffff',
-                          borderRadius: '9999px',
-                          padding: '4px 12px',
-                          fontSize: '0.74rem',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                        }}
-                      >
-                        <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
-                        <span>{batchText}</span>
-                      </span>
-                    </div>
+                    {/* TOP RIGHT BADGE: Clean Batch Tag (Live Courses only) */}
+                    {batchText && (
+                      <div style={{ position: 'absolute', top: '12px', right: '12px', zIndex: 2 }}>
+                        <span
+                          style={{
+                            background: 'rgba(15, 23, 42, 0.78)',
+                            backdropFilter: 'blur(6px)',
+                            color: '#ffffff',
+                            borderRadius: '9999px',
+                            padding: '4px 12px',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            border: '1px solid rgba(255, 255, 255, 0.15)',
+                          }}
+                        >
+                          <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
+                          <span>{batchText}</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* CARD BODY CONTENT */}

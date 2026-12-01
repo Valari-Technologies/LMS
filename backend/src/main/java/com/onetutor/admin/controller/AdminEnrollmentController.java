@@ -103,6 +103,9 @@ public class AdminEnrollmentController {
 
         com.onetutor.batches.entity.Batch batch = null;
         if (batchId != null) {
+            if (enrollment.getCourse() != null && "video".equalsIgnoreCase(enrollment.getCourse().getCourseType())) {
+                throw new BadRequestException("VIDEO_COURSE_NO_BATCHES", "Batch allocation is only available for Live Courses, not Video Courses.");
+            }
             batch = batchRepository.findById(batchId)
                     .orElseThrow(() -> new NotFoundException("BATCH_NOT_FOUND", "Batch not found with ID: " + batchId));
             if (!batch.getCourse().getId().equals(enrollment.getCourse().getId())) {
