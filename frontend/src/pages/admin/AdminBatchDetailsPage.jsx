@@ -190,12 +190,9 @@ export default function AdminBatchDetailsPage() {
       let crmHealth = 'ON_TRACK';
       if (isTopPerformer) {
         crmHealth = 'TOP';
-      } else if (isCompleted) {
-        crmHealth = 'COMPLETED';
       } else if (
         (heldCount > 0 && planType !== PLAN_TYPES.RECORDED_ONLY && attPct < 50) ||
-        (assessmentsAttempted > 0 && assessmentScorePct < 40) ||
-        ((s.totalContents || 0) > 0 && progPct === 0)
+        (assessmentsAttempted > 0 && assessmentScorePct < 40)
       ) {
         crmHealth = 'AT_RISK';
       }
@@ -251,28 +248,27 @@ export default function AdminBatchDetailsPage() {
     const paidCount = list.filter(s => !s.isFree).length;
     const freeCount = list.length - paidCount;
 
-    const studentsWithVideos = list.filter(s => (s.totalContents || 0) > 0);
-    const avgProgressPct = studentsWithVideos.length > 0
-      ? Math.round(studentsWithVideos.reduce((sum, s) => sum + s.progPct, 0) / studentsWithVideos.length)
+    const assessedStudents = list.filter(s => s.assessmentsAttempted > 0);
+    const avgAssessmentPct = assessedStudents.length > 0
+      ? Math.round(assessedStudents.reduce((sum, s) => sum + s.assessmentScorePct, 0) / assessedStudents.length)
       : 0;
 
-    const completedCount = list.filter(s => s.isCompleted).length;
+    const onTrackCount = list.filter(s => s.crmHealth === 'ON_TRACK').length;
     const topPerformers = list
       .filter(s => s.isTopPerformer)
       .sort((a, b) => (
         (b.liveAttPct - a.liveAttPct) ||
         (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
-        (b.assessmentScorePct - a.assessmentScorePct) ||
-        (b.progPct - a.progPct)
+        (b.assessmentScorePct - a.assessmentScorePct)
       ));
     const atRiskStudents = list.filter(s => s.crmHealth === 'AT_RISK');
 
-    // Progress Distribution Tiers
-    const progressTiers = [
-      { label: 'Completed (100%)', value: list.filter(s => (s.totalContents || 0) > 0 && s.progPct >= 100).length, color: '#10b981', filterKey: 'COMPLETED' },
-      { label: 'On Track (50-99%)', value: list.filter(s => (s.totalContents || 0) > 0 && s.progPct >= 50 && s.progPct < 100).length, color: '#5A70D3', filterKey: 'TOP' },
-      { label: 'Started (1-49%)', value: list.filter(s => (s.totalContents || 0) > 0 && s.progPct > 0 && s.progPct < 50).length, color: '#0284c7', filterKey: 'ALL' },
-      { label: 'Not Started (0%)', value: list.filter(s => (s.totalContents || 0) === 0 || s.progPct === 0).length, color: '#f59e0b', filterKey: 'AT_RISK' }
+    // Assessment Score Distribution Tiers (Batches belong to Live Courses)
+    const assessmentTiers = [
+      { label: 'High Score (80%+)', value: assessedStudents.filter(s => s.assessmentScorePct >= 80).length, color: '#10b981', filterKey: 'TOP' },
+      { label: 'Pass / Good (60-79%)', value: assessedStudents.filter(s => s.assessmentScorePct >= 60 && s.assessmentScorePct < 80).length, color: '#5A70D3', filterKey: 'TOP' },
+      { label: 'Needs Improvement (<60%)', value: assessedStudents.filter(s => s.assessmentScorePct < 60).length, color: '#ef4444', filterKey: 'AT_RISK' },
+      { label: 'Not Attempted', value: list.filter(s => s.assessmentsAttempted === 0).length, color: '#94a3b8', filterKey: 'ALL' }
     ];
 
     // Attendance Distribution Tiers
@@ -326,11 +322,12 @@ export default function AdminBatchDetailsPage() {
       totalRevenue,
       paidCount,
       freeCount,
-      avgProgressPct,
-      completedCount,
+      avgAssessmentPct,
+      assessedCount: assessedStudents.length,
+      onTrackCount,
       topPerformers,
       atRiskStudents,
-      progressTiers,
+      assessmentTiers,
       attendanceTiers,
       liveEligibleCount: liveEligible.length,
       enrollmentTrend,
@@ -352,7 +349,7 @@ export default function AdminBatchDetailsPage() {
       if (filterHealth !== 'ALL') {
         if (filterHealth === 'AT_RISK' && s.crmHealth !== 'AT_RISK') return false;
         if (filterHealth === 'TOP' && !s.isTopPerformer) return false;
-        if (filterHealth === 'COMPLETED' && !s.isCompleted) return false;
+        if (filterHealth === 'ON_TRACK' && s.crmHealth !== 'ON_TRACK') return false;
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -367,8 +364,7 @@ export default function AdminBatchDetailsPage() {
       return [...filtered].sort((a, b) => (
         (b.liveAttPct - a.liveAttPct) ||
         (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
-        (b.assessmentScorePct - a.assessmentScorePct) ||
-        (b.progPct - a.progPct)
+        (b.assessmentScorePct - a.assessmentScorePct)
       ));
     }
     return filtered;
@@ -632,7 +628,7 @@ export default function AdminBatchDetailsPage() {
   // Export filtered students CSV
   const handleExportStudentsCsv = () => {
     const rows = [
-      ['Name', 'Email', 'Enrolled Date', 'Plan', 'Amount Paid', 'Attendance %', 'Course Progress %', 'Health Status']
+      ['Name', 'Email', 'Enrolled Date', 'Plan', 'Amount Paid', 'Attendance %', 'Assessment Marks', 'Assessment Score %', 'Health Status']
     ];
     filteredStudents.forEach(s => {
       rows.push([
@@ -642,7 +638,8 @@ export default function AdminBatchDetailsPage() {
         `"${s.resolvedPlan?.shortName || s.resolvedPlan?.name || 'Full Access'}"`,
         s.isFree ? 'Free' : String(s.amountPaid || 0),
         `${s.attPct}%`,
-        `${s.progPct}%`,
+        s.assessmentsAttempted > 0 ? `${s.assessmentObtainedMarks}/${s.assessmentTotalMarks}` : '0/0',
+        `${s.assessmentScorePct}%`,
         s.crmHealth
       ]);
     });
@@ -878,15 +875,15 @@ export default function AdminBatchDetailsPage() {
 
         <div className="crm-kpi-card" style={{ animationDelay: '120ms' }}>
           <div className="crm-kpi-icon" style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#6366f1' }}>
-            <i className="fa-solid fa-chart-line"></i>
+            <i className="fa-solid fa-award"></i>
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Avg Progress</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Avg Assessment</div>
             <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#6366f1', lineHeight: 1.15, marginTop: '2px' }}>
-              <AnimatedNumber value={crmAnalytics.avgProgressPct} suffix="%" />
+              <AnimatedNumber value={crmAnalytics.avgAssessmentPct} suffix="%" />
             </div>
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: '3px' }}>
-              {crmAnalytics.completedCount} completed 100%
+              {crmAnalytics.assessedCount} assessed • {batchAssessments.length} quizzes
             </div>
           </div>
         </div>
@@ -954,10 +951,10 @@ export default function AdminBatchDetailsPage() {
               </button>
               <button
                 type="button"
-                className={`crm-chart-tab ${distributionTab === 'progress' ? 'active' : ''}`}
-                onClick={() => setDistributionTab('progress')}
+                className={`crm-chart-tab ${distributionTab === 'assessments' ? 'active' : ''}`}
+                onClick={() => setDistributionTab('assessments')}
               >
-                Progress
+                Assessments
               </button>
               <button
                 type="button"
@@ -984,13 +981,13 @@ export default function AdminBatchDetailsPage() {
             />
           )}
 
-          {distributionTab === 'progress' && (
+          {distributionTab === 'assessments' && (
             <AnimatedDonutChart
               total={studentsWithPlan.length}
-              centerValue={`${crmAnalytics.avgProgressPct}%`}
-              centerLabel="Avg Progress"
+              centerValue={`${crmAnalytics.avgAssessmentPct}%`}
+              centerLabel="Avg Score"
               onSliceClick={(key) => { if (key) setFilterHealth(key); }}
-              data={crmAnalytics.progressTiers}
+              data={crmAnalytics.assessmentTiers}
             />
           )}
 
@@ -1120,7 +1117,7 @@ export default function AdminBatchDetailsPage() {
                       >
                         <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{st.studentName}</span>
                         <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#ef4444', flexShrink: 0 }}>
-                          {st.att.totalHeld > 0 ? `${st.attPct}% att` : `${st.progPct}%`}
+                          {st.att.totalHeld > 0 ? `${st.attPct}% att` : (st.assessmentsAttempted > 0 ? `${st.assessmentScorePct}% quiz` : 'At Risk')}
                         </span>
                       </button>
                     ))}
@@ -1451,7 +1448,7 @@ export default function AdminBatchDetailsPage() {
           {[
             { key: 'ALL', label: 'All Students', count: studentsWithPlan.length, color: '#475569' },
             { key: 'TOP', label: 'Top Performers', count: crmAnalytics.topPerformers.length, color: '#5A70D3' },
-            { key: 'COMPLETED', label: 'Completed 100%', count: crmAnalytics.completedCount, color: '#10b981' },
+            { key: 'ON_TRACK', label: 'On Track', count: crmAnalytics.onTrackCount, color: '#0284c7' },
             { key: 'AT_RISK', label: 'Needs Attention', count: crmAnalytics.atRiskStudents.length, color: '#ef4444' }
           ].map(item => {
             const active = filterHealth === item.key;
@@ -1507,14 +1504,13 @@ export default function AdminBatchDetailsPage() {
                 <th style={{ minWidth: '130px' }}>CRM Health</th>
                 <th style={{ minWidth: '180px' }}>Attendance</th>
                 <th style={{ minWidth: '150px' }}>Assessment Marks</th>
-                <th style={{ minWidth: '160px' }}>Course Progress</th>
                 <th style={{ textAlign: 'right', minWidth: '170px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan="10" className="table-empty" style={{ padding: '36px 16px', textAlign: 'center' }}>
+                  <td colSpan="9" className="table-empty" style={{ padding: '36px 16px', textAlign: 'center' }}>
                     <div style={{ color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                       <i className="fa-solid fa-filter-circle-xmark" style={{ fontSize: '2rem', color: '#cbd5e1' }}></i>
                       <span>
@@ -1781,52 +1777,6 @@ export default function AdminBatchDetailsPage() {
                         >
                           <i className="fa-regular fa-file-lines"></i> No attempts
                         </span>
-                      )}
-                    </td>
-                    <td>
-                      {(s.totalContents || 0) === 0 ? (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              background: 'var(--bg-surface, #f1f5f9)',
-                              border: '1px solid var(--border-default, #cbd5e1)',
-                              fontSize: '0.78rem',
-                              fontWeight: 600,
-                              color: 'var(--text-muted, #64748b)',
-                            }}
-                            title="This class has no video lessons (recordings only)"
-                          >
-                            <i className="fa-solid fa-video-slash" style={{ fontSize: '0.72rem', color: '#94a3b8' }}></i>
-                            <span>No videos</span>
-                          </span>
-                        </div>
-                      ) : (
-                        <div style={{ minWidth: '160px', maxWidth: '220px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: (s.progressPercent || 0) >= 100 ? '#10b981' : 'var(--text-primary)' }}>
-                              {Math.round(s.progressPercent || 0)}%
-                            </span>
-                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                              {s.completedContents || 0} / {s.totalContents || 0} lessons
-                            </span>
-                          </div>
-                          <div style={{ height: '6px', width: '100%', background: 'var(--border-default)', borderRadius: '3px', overflow: 'hidden' }}>
-                            <div
-                              style={{
-                                height: '100%',
-                                width: `${Math.min(100, Math.round(s.progressPercent || 0))}%`,
-                                background: (s.progressPercent || 0) >= 100 ? '#10b981' : (s.progressPercent || 0) > 40 ? '#6366f1' : '#3b82f6',
-                                borderRadius: '3px',
-                                transition: 'width 0.3s ease',
-                              }}
-                            />
-                          </div>
-                        </div>
                       )}
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
@@ -2237,34 +2187,6 @@ export default function AdminBatchDetailsPage() {
                     gap: '12px'
                   }}
                 >
-                  {/* Video Progress */}
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '12px',
-                      background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, rgba(79, 70, 229, 0.02) 100%)',
-                      border: '1px solid rgba(99, 102, 241, 0.18)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Video Progress</span>
-                      <span style={{ width: '26px', height: '26px', borderRadius: '6px', background: 'rgba(99, 102, 241, 0.12)', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>
-                        <i className="fa-solid fa-play"></i>
-                      </span>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '1.3rem', fontWeight: 800, color: overallVideoPct >= 100 ? '#10b981' : '#6366f1' }}>
-                        {overallVideoPct}%
-                      </div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                        {completedLessonsCount} / {totalLessonsCount} Lessons Done
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Live Attendance */}
                   <div
                     style={{
@@ -2364,9 +2286,9 @@ export default function AdminBatchDetailsPage() {
                     { id: 'overview', label: 'Overview', icon: 'fa-chart-pie' },
                     {
                       id: 'curriculum',
-                      label: 'Curriculum & Video Progress',
+                      label: 'Course Syllabus',
                       icon: 'fa-book-open',
-                      count: `${completedLessonsCount}/${totalLessonsCount}`
+                      count: displaySections.length || null
                     },
                     {
                       id: 'attendance',
@@ -2564,42 +2486,13 @@ export default function AdminBatchDetailsPage() {
                       </div>
                     )}
 
-                    {/* TAB 2: CURRICULUM & VIDEO PROGRESS */}
+                    {/* TAB 2: COURSE SYLLABUS */}
                     {studentModalTab === 'curriculum' && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        {/* Overall Progress Bar Card */}
-                        <div style={{ padding: '18px', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: '12px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                            <div style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                              Overall Course Progress
-                            </div>
-                            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: overallVideoPct >= 100 ? '#10b981' : '#6366f1' }}>
-                              {overallVideoPct}% Completed
-                            </span>
-                          </div>
-                          <div style={{ height: '10px', width: '100%', background: 'var(--border-default)', borderRadius: '5px', overflow: 'hidden', marginBottom: '8px' }}>
-                            <div
-                              style={{
-                                height: '100%',
-                                width: `${Math.min(100, overallVideoPct)}%`,
-                                background: overallVideoPct >= 100 ? '#10b981' : '#6366f1',
-                                borderRadius: '5px',
-                                transition: 'width 0.4s ease'
-                              }}
-                            />
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                            <span>Completed: <strong>{completedLessonsCount}</strong> of <strong>{totalLessonsCount}</strong> lessons</span>
-                            {courseSummary?.lastAccessedAt && (
-                              <span>Last lesson access: <strong>{new Date(courseSummary.lastAccessedAt).toLocaleDateString()}</strong></span>
-                            )}
-                          </div>
-                        </div>
-
                         {/* Curriculum Modules & Sections */}
                         <div>
                           <div style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '10px' }}>
-                            Curriculum Sections & Video Breakdown ({displaySections.length})
+                            Course Sections &amp; Materials ({displaySections.length})
                           </div>
 
                           {displaySections.length === 0 ? (
@@ -2614,15 +2507,15 @@ export default function AdminBatchDetailsPage() {
                               }}
                             >
                               <i className="fa-solid fa-video-slash" style={{ fontSize: '1.8rem', marginBottom: '8px', color: '#94a3b8' }}></i>
-                              <div style={{ fontWeight: 700 }}>No Video Lessons Configured</div>
+                              <div style={{ fontWeight: 700 }}>No Syllabus Sections Configured</div>
                               <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
-                                This course is delivered exclusively via interactive live sessions.
+                                This course is delivered via interactive live sessions.
                               </div>
                             </div>
                           ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                               {displaySections.map((sec, sIdx) => {
-                                const secPct = Math.round(sec.progressPercent || 0);
+                                const itemsCount = sec.contents?.length || sec.totalContents || 0;
                                 return (
                                   <div
                                     key={sec.sectionId || sIdx}
@@ -2634,37 +2527,13 @@ export default function AdminBatchDetailsPage() {
                                       boxShadow: 'var(--shadow-sm)'
                                     }}
                                   >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                                       <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
                                         {sec.sectionTitle || `Section ${sIdx + 1}`}
                                       </div>
-                                      <span
-                                        style={{
-                                          fontSize: '0.78rem',
-                                          fontWeight: 800,
-                                          color: secPct >= 100 ? '#10b981' : '#6366f1'
-                                        }}
-                                      >
-                                        {secPct}%
+                                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                                        {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
                                       </span>
-                                    </div>
-                                    <div style={{ height: '6px', width: '100%', background: 'var(--border-default)', borderRadius: '3px', overflow: 'hidden', marginBottom: '6px' }}>
-                                      <div
-                                        style={{
-                                          height: '100%',
-                                          width: `${Math.min(100, secPct)}%`,
-                                          background: secPct >= 100 ? '#10b981' : '#6366f1',
-                                          borderRadius: '3px'
-                                        }}
-                                      />
-                                    </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                                      <span>{sec.completedContents || 0} / {sec.totalContents || 0} lessons completed</span>
-                                      {secPct >= 100 && (
-                                        <span style={{ color: '#10b981', fontWeight: 700 }}>
-                                          <i className="fa-solid fa-circle-check" style={{ marginRight: '4px' }}></i> Completed
-                                        </span>
-                                      )}
                                     </div>
 
                                     {/* Sub-lessons list if available */}

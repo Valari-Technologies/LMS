@@ -503,7 +503,9 @@ export default function StudentDashboard() {
                 </Link>
 
                 <div className="ot-continue-details">
-                  <span className="ot-badge-in-progress">In Progress</span>
+                  <span className="ot-badge-in-progress">
+                    {activeContinueIsVideo ? 'In Progress' : 'Live Course'}
+                  </span>
                   <h4 className="ot-continue-course-title">
                     <Link
                       to={getCourseLaunchPath(activeContinueCourse)}
@@ -519,17 +521,19 @@ export default function StudentDashboard() {
                     <span className="ot-continue-lesson-name">Lesson: <strong>{continueLearning?.lessonTitle || activeContinueCourse?.lessonTitle || 'Current Lesson'}</strong></span>
                   </div>
 
-                  <div className="ot-continue-progress-wrap">
-                    <div className="ot-continue-progress-track">
-                      <div
-                        className="ot-continue-progress-fill"
-                        style={{ width: `${continueLearning?.courseProgressPercent ?? (activeContinueCourse?.progressPercent ?? 0)}%` }}
-                      ></div>
+                  {activeContinueIsVideo && (
+                    <div className="ot-continue-progress-wrap">
+                      <div className="ot-continue-progress-track">
+                        <div
+                          className="ot-continue-progress-fill"
+                          style={{ width: `${continueLearning?.courseProgressPercent ?? (activeContinueCourse?.progressPercent ?? 0)}%` }}
+                        ></div>
+                      </div>
+                      <span className="ot-continue-progress-percent">
+                        {continueLearning?.courseProgressPercent ?? (activeContinueCourse?.progressPercent ?? 0)}% complete
+                      </span>
                     </div>
-                    <span className="ot-continue-progress-percent">
-                      {continueLearning?.courseProgressPercent ?? (activeContinueCourse?.progressPercent ?? 0)}% complete
-                    </span>
-                  </div>
+                  )}
                 </div>
               </div>
 

@@ -482,12 +482,12 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
           {/* Horizontally Scrolling Moving Card Track */}
           <div ref={scrollTrackRef} className="ot-moving-courses-track">
             {rawList.map((course, idx) => {
-              const pct = Math.round(course.progressPercent ?? 0);
-              const isDone = pct >= 100;
-              const hasVideos = (course.totalContents ?? course.totalLessons ?? null) !== null
-                ? (course.totalContents ?? course.totalLessons) > 0
-                : (pct > 0);
               const isVideo = isVideoCourse(course);
+              const pct = isVideo ? Math.round(course.progressPercent ?? 0) : 0;
+              const isDone = isVideo && pct >= 100;
+              const hasVideos = isVideo && ((course.totalContents ?? course.totalLessons ?? null) !== null
+                ? (course.totalContents ?? course.totalLessons) > 0
+                : (pct > 0));
               const batchText = !isVideo ? formatBatchText(course.batchName || (idx % 2 === 0 ? 'A' : 'B')) : null;
               const thumbUrl = resolveMediaUrl(course.courseThumbnail || course.thumbnailUrl || course.imageUrl);
 
@@ -608,7 +608,25 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
 
                     {/* TOP LEFT BADGE */}
                     <div style={{ position: 'absolute', top: '12px', left: '12px', zIndex: 2 }}>
-                      {isDone ? (
+                      {!isVideo ? (
+                        <span
+                          style={{
+                            background: '#5A70D3',
+                            color: '#FFFFFF',
+                            borderRadius: '9999px',
+                            padding: '4px 12px',
+                            fontSize: '0.74rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+                          }}
+                        >
+                          <i className="fa-solid fa-tower-broadcast" style={{ fontSize: '0.68rem' }}></i>
+                          <span>Live Course</span>
+                        </span>
+                      ) : isDone ? (
                         <span
                           style={{
                             background: '#059669',
@@ -854,8 +872,8 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                             transition: 'all 0.15s ease',
                           }}
                         >
-                          <i className="fa-solid fa-play" style={{ fontSize: '0.78rem' }}></i>
-                          <span>{pct > 0 ? 'Resume Learning' : 'Start Learning'}</span>
+                          <i className={!isVideo ? 'fa-solid fa-chalkboard-user' : 'fa-solid fa-play'} style={{ fontSize: '0.78rem' }}></i>
+                          <span>{!isVideo ? 'Open Dashboard' : (pct > 0 ? 'Resume Learning' : 'Start Learning')}</span>
                         </button>
                       )}
 

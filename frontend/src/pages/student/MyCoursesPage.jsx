@@ -106,17 +106,18 @@ export default function MyCoursesPage() {
     return (b.progressPercent || 0) - (a.progressPercent || 0);
   });
 
-  const inProgressList = sortedCourses.filter(c => (c.progressPercent || 0) > 0 && (c.progressPercent || 0) < 100);
-  const completedList = sortedCourses.filter(c => (c.progressPercent || 0) >= 100);
+  const inProgressList = sortedCourses.filter(c => isVideoCourse(c) && (c.progressPercent || 0) > 0 && (c.progressPercent || 0) < 100);
+  const completedList = sortedCourses.filter(c => isVideoCourse(c) && (c.progressPercent || 0) >= 100);
 
   const matchingCourses = sortedCourses.filter(c =>
     searchTerm && c.courseName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredCourses = sortedCourses.filter(c => {
+    const isVideo = isVideoCourse(c);
     const pct = c.progressPercent || 0;
-    if (filter === 'IN_PROGRESS' && (pct === 0 || pct >= 100)) return false;
-    if (filter === 'COMPLETED' && pct < 100) return false;
+    if (filter === 'IN_PROGRESS' && (!isVideo || pct === 0 || pct >= 100)) return false;
+    if (filter === 'COMPLETED' && (!isVideo || pct < 100)) return false;
     if (searchTerm && !c.courseName?.toLowerCase().includes(searchTerm.toLowerCase())) return false;
     return true;
   });
@@ -396,7 +397,9 @@ export default function MyCoursesPage() {
                           {c.courseName}
                         </div>
                         <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
-                          {c.progressPercent ? `${c.progressPercent}% completed` : 'Not started'}
+                          {isVideoCourse(c)
+                            ? (c.progressPercent ? `${c.progressPercent}% completed` : 'Not started')
+                            : 'Live Course'}
                         </div>
                       </div>
                     </div>
@@ -535,16 +538,17 @@ export default function MyCoursesPage() {
         ) : (
           <div className="ot-learning-cards-container">
             {filteredCourses.map((c) => {
-              const pct = Math.round(c.progressPercent || 0);
-              const isCompleted = pct >= 100;
-              const isNotStarted = pct === 0;
-              const isInProgress = pct > 0 && pct < 100;
-              const hasVideos = (c.totalContents ?? c.totalLessons ?? null) !== null
+              const isVideo = isVideoCourse(c);
+              const pct = isVideo ? Math.round(c.progressPercent || 0) : 0;
+              const isCompleted = isVideo && pct >= 100;
+              const isNotStarted = isVideo && pct === 0;
+              const isInProgress = isVideo && pct > 0 && pct < 100;
+              const hasVideos = isVideo && ((c.totalContents ?? c.totalLessons ?? null) !== null
                 ? (c.totalContents ?? c.totalLessons) > 0
-                : (pct > 0 || c.lastAccessedContentId != null);
+                : (pct > 0 || c.lastAccessedContentId != null));
 
               // Batch label only applies to Live Courses; Video Courses do not allocate batches
-              const batchLabel = !isVideoCourse(c)
+              const batchLabel = !isVideo
                 ? (c.batchName || c.batchCode || (c.enrollmentId ? `Batch ${String.fromCharCode(65 + ((c.courseId || 1) % 2))}` : 'Batch A'))
                 : null;
 
@@ -710,6 +714,57 @@ export default function MyCoursesPage() {
                         >
                           <i className="fa-solid fa-play" style={{ fontSize: '0.66rem' }}></i>
                           <span>Start Now</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {!isVideo && (
+                      <div className="ot-badge-desktop">
+                        {/* Top-Left: Batch (Live Courses only) */}
+                        {batchLabel && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '12px',
+                              left: '12px',
+                              zIndex: 2,
+                              background: 'rgba(11, 31, 58, 0.68)',
+                              backdropFilter: 'blur(8px)',
+                              color: '#ffffff',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              borderRadius: '9999px',
+                              padding: '4px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
+                            <span>{batchLabel}</span>
+                          </div>
+                        )}
+                        {/* Top-Right: Live Course */}
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            zIndex: 2,
+                            background: '#5A70D3',
+                            color: '#FFFFFF',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            borderRadius: '9999px',
+                            padding: '4px 12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+                          }}
+                        >
+                          <i className="fa-solid fa-tower-broadcast" style={{ fontSize: '0.66rem' }}></i>
+                          <span>Live Course</span>
                         </div>
                       </div>
                     )}
@@ -943,7 +998,12 @@ export default function MyCoursesPage() {
                           e.currentTarget.style.background = isCompleted ? '#E8EBFA' : '#5A70D3';
                         }}
                       >
-                        {isCompleted ? (
+                        {!isVideo ? (
+                          <>
+                            <i className="fa-solid fa-chalkboard-user" style={{ fontSize: '0.8rem' }}></i>
+                            <span>Open Dashboard</span>
+                          </>
+                        ) : isCompleted ? (
                           <>
                             <i className="fa-solid fa-book-open"></i>
                             <span>Review Course</span>
