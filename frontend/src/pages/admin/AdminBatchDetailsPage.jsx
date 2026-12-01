@@ -1,10 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getAdminBatch, getBatchStudents, updateBatch, removeBatchStudent, changeBatchStudent, getCourseBatches } from '../../api/batches';
+import { getCourse } from '../../api/courses';
 import { getStudentDetail } from '../../api/users';
 import { getAdminLiveSessions, getSessionAttendance } from '../../api/live';
 import { getAdminAssessments } from '../../api/assessments';
 import { listSections } from '../../api/sections';
+import {
+  AnimatedNumber,
+  AnimatedDonutChart,
+  AnimatedBarChart,
+  AnimatedAreaTrendChart
+} from '../../components/admin/CrmAnimatedCharts';
 import {
   getStoredAttendanceRecords,
   computeStudentAttendance,
@@ -94,10 +101,17 @@ export default function AdminBatchDetailsPage() {
   const navigate = useNavigate();
 
   const [batch, setBatch] = useState(null);
+  const [courseInfo, setCourseInfo] = useState(null);
+  const [batchAssessments, setBatchAssessments] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [totalStudents, setTotalStudents] = useState(0);
   const [page, setPage] = useState(0);
+
+  // CRM Chart Interactive Tabs & Filters
+  const [distributionTab, setDistributionTab] = useState('plans'); // 'plans' | 'progress' | 'attendance'
+  const [velocityTab, setVelocityTab] = useState('enrollments'); // 'enrollments' | 'sessions' | 'pulse'
+  const [filterHealth, setFilterHealth] = useState('ALL'); // 'ALL' | 'TOP' | 'AT_RISK' | 'COMPLETED'
 
   // Purchase Plan Filter & Search State
   const [filterPlan, setFilterPlan] = useState('ALL'); // 'ALL' | 'FULL_ACCESS' | 'LIVE_ONLY' | 'RECORDED_ONLY' | 'FREE'
@@ -134,20 +148,43 @@ export default function AdminBatchDetailsPage() {
   const [submittingBatchChange, setSubmittingBatchChange] = useState(false);
   const [batchChangeError, setBatchChangeError] = useState('');
 
-  // Enhance students with their resolved purchased selling plan
+  // Enhance students with resolved plan, live attendance, progress, and CRM health status
   const studentsWithPlan = useMemo(() => {
+    const nowTime = new Date();
+    const heldCount = liveSessions.filter(s => s.status === 'completed' || (s.scheduledAt && new Date(s.scheduledAt) <= nowTime)).length;
+
     return (students || []).map(s => {
       const plan = getStudentEnrolledPlan(batch?.courseId, s.studentId || s.studentEmail, s);
-      const isFree = s.pricingType === 'free' || s.amountPaid === 0;
+      const isFree = s.pricingType === 'free' || Number(s.amountPaid || 0) === 0;
       const planType = s.planType || plan?.id || (isFree ? 'FREE' : 'FULL_ACCESS');
+      const att = computeStudentAttendance(s, liveSessions, attendanceRecords);
+      const attPct = att.totalHeld > 0 ? (att.percentage ?? 0) : 100;
+      const progPct = Math.min(100, Math.round(s.progressPercent || 0));
+
+      let crmHealth = 'ON_TRACK';
+      if (progPct >= 100 && (s.totalContents || 0) > 0) {
+        crmHealth = 'COMPLETED';
+      } else if (
+        (heldCount > 0 && planType !== PLAN_TYPES.RECORDED_ONLY && attPct < 50) ||
+        ((s.totalContents || 0) > 0 && progPct === 0)
+      ) {
+        crmHealth = 'AT_RISK';
+      } else if (progPct >= 50 || (heldCount > 0 && attPct >= 80)) {
+        crmHealth = 'TOP';
+      }
+
       return {
         ...s,
         resolvedPlan: plan,
         planType,
-        isFree
+        isFree,
+        att,
+        attPct,
+        progPct,
+        crmHealth
       };
     });
-  }, [students, batch?.courseId]);
+  }, [students, batch?.courseId, liveSessions, attendanceRecords]);
 
   // Compute breakdown counts across the batch
   const planCounts = useMemo(() => {
@@ -171,7 +208,93 @@ export default function AdminBatchDetailsPage() {
     return counts;
   }, [studentsWithPlan]);
 
-  // Filter students by selected purchase plan and search query
+  // Compute full CRM analytics for animated KPIs and charts
+  const crmAnalytics = useMemo(() => {
+    const list = studentsWithPlan || [];
+    const totalRevenue = list.reduce((sum, s) => sum + (Number(s.amountPaid) || 0), 0);
+    const paidCount = list.filter(s => !s.isFree).length;
+    const freeCount = list.length - paidCount;
+
+    const studentsWithVideos = list.filter(s => (s.totalContents || 0) > 0);
+    const avgProgressPct = studentsWithVideos.length > 0
+      ? Math.round(studentsWithVideos.reduce((sum, s) => sum + s.progPct, 0) / studentsWithVideos.length)
+      : 0;
+
+    const completedCount = list.filter(s => s.crmHealth === 'COMPLETED').length;
+    const topPerformers = list.filter(s => s.crmHealth === 'TOP' || s.crmHealth === 'COMPLETED');
+    const atRiskStudents = list.filter(s => s.crmHealth === 'AT_RISK');
+
+    // Progress Distribution Tiers
+    const progressTiers = [
+      { label: 'Completed (100%)', value: list.filter(s => (s.totalContents || 0) > 0 && s.progPct >= 100).length, color: '#10b981', filterKey: 'COMPLETED' },
+      { label: 'On Track (50-99%)', value: list.filter(s => (s.totalContents || 0) > 0 && s.progPct >= 50 && s.progPct < 100).length, color: '#5A70D3', filterKey: 'TOP' },
+      { label: 'Started (1-49%)', value: list.filter(s => (s.totalContents || 0) > 0 && s.progPct > 0 && s.progPct < 50).length, color: '#0284c7', filterKey: 'ALL' },
+      { label: 'Not Started (0%)', value: list.filter(s => (s.totalContents || 0) === 0 || s.progPct === 0).length, color: '#f59e0b', filterKey: 'AT_RISK' }
+    ];
+
+    // Attendance Distribution Tiers
+    const liveEligible = list.filter(s => s.planType !== PLAN_TYPES.RECORDED_ONLY);
+    const attendanceTiers = [
+      { label: 'High Attendance (80%+)', value: liveEligible.filter(s => s.attPct >= 80).length, color: '#10b981', filterKey: 'TOP' },
+      { label: 'Moderate (40-79%)', value: liveEligible.filter(s => s.attPct >= 40 && s.attPct < 80).length, color: '#f59e0b', filterKey: 'ALL' },
+      { label: 'Low / At-Risk (<40%)', value: liveEligible.filter(s => s.attPct < 40).length, color: '#ef4444', filterKey: 'AT_RISK' }
+    ];
+
+    // Enrollment Trend grouped by enrollment date
+    const dateGroups = {};
+    [...list]
+      .filter(s => s.enrolledAt)
+      .sort((a, b) => new Date(a.enrolledAt) - new Date(b.enrolledAt))
+      .forEach(s => {
+        const d = new Date(s.enrolledAt);
+        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        if (!dateGroups[label]) dateGroups[label] = { label, count: 0, revenue: 0 };
+        dateGroups[label].count += 1;
+        dateGroups[label].revenue += (Number(s.amountPaid) || 0);
+      });
+    const enrollmentTrend = Object.values(dateGroups).slice(-8).map((g, idx) => ({
+      label: g.label,
+      value: g.count,
+      revenue: g.revenue,
+      color: idx % 2 === 0 ? '#5A70D3' : '#6366f1',
+      tooltip: `${g.label}: ${g.count} student${g.count > 1 ? 's' : ''}`
+    }));
+
+    // Live session attendance bars
+    const nowTime = new Date();
+    const held = liveSessions.filter(s => s.status === 'completed' || (s.scheduledAt && new Date(s.scheduledAt) <= nowTime));
+    const upcomingCount = liveSessions.filter(s => s.status !== 'completed' && s.status !== 'cancelled' && s.scheduledAt && new Date(s.scheduledAt) > nowTime).length;
+
+    const sessionBars = held.slice(-7).map((ses, idx) => {
+      const sheet = getSessionAttendanceSheet(ses.id, liveEligible, attendanceRecords);
+      const presentCnt = sheet.filter(r => r.attendanceStatus === 'PRESENT').length;
+      const rate = liveEligible.length > 0 ? Math.round((presentCnt / liveEligible.length) * 100) : 0;
+      return {
+        label: ses.title?.length > 12 ? `${ses.title.slice(0, 11)}…` : (ses.title || `Class ${idx + 1}`),
+        value: rate,
+        color: rate >= 75 ? '#10b981' : rate >= 45 ? '#5A70D3' : '#f59e0b',
+        tooltip: `${ses.title || 'Live Session'}: ${presentCnt}/${liveEligible.length} present (${rate}%)`
+      };
+    });
+
+    return {
+      totalRevenue,
+      paidCount,
+      freeCount,
+      avgProgressPct,
+      completedCount,
+      topPerformers,
+      atRiskStudents,
+      progressTiers,
+      attendanceTiers,
+      liveEligibleCount: liveEligible.length,
+      enrollmentTrend,
+      sessionBars,
+      upcomingCount
+    };
+  }, [studentsWithPlan, liveSessions, attendanceRecords]);
+
+  // Filter students by selected purchase plan, CRM health, and search query
   const filteredStudents = useMemo(() => {
     return (studentsWithPlan || []).filter(s => {
       if (filterPlan !== 'ALL') {
@@ -181,6 +304,11 @@ export default function AdminBatchDetailsPage() {
           return false;
         }
       }
+      if (filterHealth !== 'ALL') {
+        if (filterHealth === 'AT_RISK' && s.crmHealth !== 'AT_RISK') return false;
+        if (filterHealth === 'TOP' && s.crmHealth !== 'TOP' && s.crmHealth !== 'COMPLETED') return false;
+        if (filterHealth === 'COMPLETED' && s.crmHealth !== 'COMPLETED') return false;
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const nameMatch = (s.studentName || '').toLowerCase().includes(q);
@@ -189,7 +317,17 @@ export default function AdminBatchDetailsPage() {
       }
       return true;
     });
-  }, [studentsWithPlan, filterPlan, searchQuery]);
+  }, [studentsWithPlan, filterPlan, filterHealth, searchQuery]);
+
+  const pageSize = 20;
+  const paginatedStudents = useMemo(() => {
+    const start = page * pageSize;
+    return filteredStudents.slice(start, start + pageSize);
+  }, [filteredStudents, page]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [filterPlan, filterHealth, searchQuery]);
 
   // Listen for real-time attendance changes (e.g. student clicked join or admin override)
   useEffect(() => {
@@ -204,7 +342,7 @@ export default function AdminBatchDetailsPage() {
 
   useEffect(() => {
     loadBatchData();
-  }, [batchId, page]);
+  }, [batchId]);
 
   async function loadBatchData() {
     setLoading(true);
@@ -212,7 +350,7 @@ export default function AdminBatchDetailsPage() {
     try {
       const [batchData, studentPage] = await Promise.all([
         getAdminBatch(batchId),
-        getBatchStudents(batchId, { page, size: 20 }),
+        getBatchStudents(batchId, { page: 0, size: 200 }),
       ]);
       setBatch(batchData);
       setStudents(studentPage?.content || []);
@@ -221,6 +359,15 @@ export default function AdminBatchDetailsPage() {
       setFormStatus(batchData.status || 'active');
       setFormStartDate(batchData.startDate || '');
       setFormEndDate(batchData.endDate || '');
+
+      // Fetch course metadata & assessments in parallel for CRM dashboard
+      Promise.all([
+        getCourse(batchData.courseId).catch(() => null),
+        getAdminAssessments(batchData.courseId).catch(() => []),
+      ]).then(([courseRes, assessmentsRes]) => {
+        if (courseRes) setCourseInfo(courseRes);
+        setBatchAssessments(Array.isArray(assessmentsRes) ? assessmentsRes : []);
+      }).catch(() => {});
 
       // Load batch live sessions for calculating attendance
       try {
@@ -424,6 +571,35 @@ export default function AdminBatchDetailsPage() {
 
   const pct = Math.min(100, Math.round((batch.enrolledCount / batch.capacity) * 100));
   const isFull = batch.isFull || batch.enrolledCount >= batch.capacity;
+  const currencySymbol = courseInfo?.currency === 'USD' ? '$' : '₹';
+
+  // Export filtered students CSV
+  const handleExportStudentsCsv = () => {
+    const rows = [
+      ['Name', 'Email', 'Enrolled Date', 'Plan', 'Amount Paid', 'Attendance %', 'Course Progress %', 'Health Status']
+    ];
+    filteredStudents.forEach(s => {
+      rows.push([
+        `"${(s.studentName || '').replace(/"/g, '""')}"`,
+        `"${(s.studentEmail || '').replace(/"/g, '""')}"`,
+        s.enrolledAt ? new Date(s.enrolledAt).toLocaleDateString() : '',
+        `"${s.resolvedPlan?.shortName || s.resolvedPlan?.name || 'Full Access'}"`,
+        s.isFree ? 'Free' : String(s.amountPaid || 0),
+        `${s.attPct}%`,
+        `${s.progPct}%`,
+        s.crmHealth
+      ]);
+    });
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${batch.code || 'batch'}-students-crm.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filteredStudents.length} student records`);
+  };
 
   // Batch overall live attendance calculations (computed among students with live access)
   const nowTime = new Date();
@@ -443,6 +619,103 @@ export default function AdminBatchDetailsPage() {
 
   return (
     <div className="page">
+      <style>{`
+        @keyframes crmFadeUp {
+          0% { opacity: 0; transform: translateY(14px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes crmDonutSpinIn {
+          0% { transform: rotate(-180deg) scale(0.86); opacity: 0; }
+          100% { transform: rotate(-90deg) scale(1); opacity: 1; }
+        }
+        .crm-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+        .crm-kpi-card {
+          background: var(--bg-card, #ffffff);
+          border: 1px solid var(--border-default, #e2e8f0);
+          border-radius: 14px;
+          padding: 18px 20px;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+          animation: crmFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+          transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .crm-kpi-card::before {
+          content: '';
+          position: absolute;
+          top: 0; left: 0; right: 0;
+          height: 3px;
+          background: transparent;
+          transition: background 0.25s ease;
+        }
+        .crm-kpi-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 24px -6px rgba(90, 112, 211, 0.16);
+          border-color: rgba(90, 112, 211, 0.38);
+        }
+        .crm-kpi-card:hover::before {
+          background: linear-gradient(90deg, #5A70D3, #10b981);
+        }
+        .crm-kpi-icon {
+          width: 46px;
+          height: 46px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.2rem;
+          flex-shrink: 0;
+          transition: transform 0.25s ease;
+        }
+        .crm-kpi-card:hover .crm-kpi-icon {
+          transform: scale(1.1) rotate(4deg);
+        }
+        .crm-analytics-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+          gap: 20px;
+          margin-bottom: 24px;
+        }
+        .crm-analytics-card {
+          background: var(--bg-card, #ffffff);
+          border: 1px solid var(--border-default, #e2e8f0);
+          border-radius: 16px;
+          padding: 22px;
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+          animation: crmFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+          transition: box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .crm-analytics-card:hover {
+          box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.08);
+          border-color: var(--border-strong, #cbd5e1);
+        }
+        .crm-chart-tab {
+          padding: 5px 12px;
+          font-size: 0.78rem;
+          font-weight: 700;
+          border-radius: 9999px;
+          border: 1px solid var(--border-default, #e2e8f0);
+          background: var(--bg-surface, #f8fafc);
+          color: var(--text-secondary, #475569);
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .crm-chart-tab.active {
+          background: #5A70D3;
+          color: #ffffff;
+          border-color: #5A70D3;
+          box-shadow: 0 2px 8px rgba(90, 112, 211, 0.3);
+        }
+      `}</style>
+
       {/* Breadcrumb & Navigation */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
         <Link to="/admin/batches" style={{ color: 'inherit', textDecoration: 'none' }}>Batches</Link>
@@ -450,15 +723,42 @@ export default function AdminBatchDetailsPage() {
         <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{batch.name}</span>
       </div>
 
-      {/* Header */}
-      <div className="page-header" style={{ marginBottom: '24px' }}>
+      {/* CRM Header */}
+      <div className="page-header" style={{ marginBottom: '22px' }}>
         <div className="page-title-wrap">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <h1 className="page-title" style={{ margin: 0 }}>{batch.name}</h1>
             <span className={`status-badge ${batch.status}`}>{batch.status}</span>
+            {courseInfo?.courseType && (
+              <span style={{
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                padding: '3px 10px',
+                borderRadius: '9999px',
+                background: courseInfo.courseType === 'video' ? '#ecfdf5' : '#f0f9ff',
+                color: courseInfo.courseType === 'video' ? '#059669' : '#0284c7',
+                border: `1px solid ${courseInfo.courseType === 'video' ? '#a7f3d0' : '#bae6fd'}`
+              }}>
+                <i className={`fa-solid ${courseInfo.courseType === 'video' ? 'fa-circle-play' : 'fa-tower-broadcast'}`} style={{ marginRight: '5px' }}></i>
+                {courseInfo.courseType === 'video' ? 'Video Course' : 'Live Course'}
+              </span>
+            )}
           </div>
-          <p className="page-subtitle" style={{ margin: '6px 0 0' }}>
-            Course: <strong>{batch.courseName}</strong> • Code: <code style={{ color: 'var(--primary)', fontWeight: 700 }}>{batch.code}</code>
+          <p className="page-subtitle" style={{ margin: '6px 0 0', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span>Course: <strong>{batch.courseName}</strong></span>
+            <span>•</span>
+            <span>Code: <code style={{ color: 'var(--primary)', fontWeight: 700 }}>{batch.code}</code></span>
+            <span>•</span>
+            <span>
+              Tutor: <strong style={{ color: batch.trainerName ? '#15803d' : 'var(--text-muted)' }}>
+                {batch.trainerName || 'Unassigned'}
+              </strong>
+            </span>
+            <span>•</span>
+            <span>
+              Schedule: <strong>{batch.startDate ? new Date(batch.startDate).toLocaleDateString() : 'Immediate'}</strong>
+              {batch.endDate ? ` → ${new Date(batch.endDate).toLocaleDateString()}` : ''}
+            </span>
           </p>
         </div>
 
@@ -469,6 +769,13 @@ export default function AdminBatchDetailsPage() {
             title="View full batch attendance sheet across all sessions"
           >
             <i className="fa-solid fa-clipboard-user" style={{ marginRight: '6px', color: '#10b981' }}></i> Batch Attendance Sheet
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={handleExportStudentsCsv}
+            title="Export batch student details as CSV"
+          >
+            <i className="fa-solid fa-file-csv" style={{ marginRight: '6px', color: '#5A70D3' }}></i> Export CSV
           </button>
           {!isReadOnly && (
             <button className="btn btn-secondary" onClick={() => setShowEditModal(true)}>
@@ -481,77 +788,292 @@ export default function AdminBatchDetailsPage() {
         </div>
       </div>
 
-      {/* Capacity & Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '28px' }}>
-        <div className="stat-card" style={{ background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-            Max Student Capacity
+      {/* CRM Animated KPI Cards Grid */}
+      <div className="crm-kpi-grid">
+        <div className="crm-kpi-card" style={{ animationDelay: '0ms' }}>
+          <div className="crm-kpi-icon" style={{ background: 'rgba(90, 112, 211, 0.12)', color: '#5A70D3' }}>
+            <i className="fa-solid fa-users"></i>
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '6px', color: 'var(--text-primary)' }}>
-            {batch.capacity}
-          </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Configured limit for this batch
-          </div>
-        </div>
-
-        <div className="stat-card" style={{ background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-            Active Enrollments
-          </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '6px', color: '#6366f1' }}>
-            {batch.enrolledCount}
-          </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-            {pct}% of seats occupied
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Seats Occupied</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.15, marginTop: '2px' }}>
+              <AnimatedNumber value={batch.enrolledCount} /> <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-muted)' }}>/ {batch.capacity}</span>
+            </div>
+            <div style={{ fontSize: '0.76rem', color: isFull ? '#ef4444' : '#10b981', fontWeight: 700, marginTop: '3px' }}>
+              {pct}% full • {batch.availableSeats} seats left
+            </div>
           </div>
         </div>
 
-        <div className="stat-card" style={{ background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-            Available Seats
+        <div className="crm-kpi-card" style={{ animationDelay: '60ms' }}>
+          <div className="crm-kpi-icon" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}>
+            <i className="fa-solid fa-indian-rupee-sign"></i>
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '6px', color: isFull ? '#ef4444' : '#10b981' }}>
-            {batch.availableSeats}
-          </div>
-          <div style={{ fontSize: '0.8rem', color: isFull ? '#ef4444' : '#10b981', marginTop: '4px', fontWeight: 600 }}>
-            {isFull ? 'Batch is Full' : 'Open for Enrollment'}
-          </div>
-        </div>
-
-        <div className="stat-card" style={{ background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-            Batch Schedule
-          </div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '10px', color: 'var(--text-primary)' }}>
-            {batch.startDate ? new Date(batch.startDate).toLocaleDateString() : 'Immediate'}
-          </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-            {batch.endDate ? `Ends: ${new Date(batch.endDate).toLocaleDateString()}` : 'No end date'}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Batch Revenue</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#059669', lineHeight: 1.15, marginTop: '2px' }}>
+              <AnimatedNumber value={crmAnalytics.totalRevenue} prefix={currencySymbol} />
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: '3px' }}>
+              {crmAnalytics.paidCount} paid • {crmAnalytics.freeCount} free students
+            </div>
           </div>
         </div>
 
-        <div className="stat-card" style={{ background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span>Live Attendance</span>
-            <i className="fa-solid fa-clipboard-user" style={{ color: totalHeldSessionsCount > 0 ? (overallBatchAttendancePct >= 80 ? '#10b981' : overallBatchAttendancePct > 40 ? '#6366f1' : '#ef4444') : '#64748b' }}></i>
+        <div className="crm-kpi-card" style={{ animationDelay: '120ms' }}>
+          <div className="crm-kpi-icon" style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#6366f1' }}>
+            <i className="fa-solid fa-chart-line"></i>
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '6px', color: totalHeldSessionsCount > 0 ? (overallBatchAttendancePct >= 80 ? '#10b981' : overallBatchAttendancePct > 40 ? '#6366f1' : '#ef4444') : '#64748b' }}>
-            {totalHeldSessionsCount > 0 ? `${overallBatchAttendancePct}%` : '100%'}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Avg Progress</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#6366f1', lineHeight: 1.15, marginTop: '2px' }}>
+              <AnimatedNumber value={crmAnalytics.avgProgressPct} suffix="%" />
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: '3px' }}>
+              {crmAnalytics.completedCount} completed 100%
+            </div>
           </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-            {totalHeldSessionsCount > 0
-              ? `${totalStudentAttendances} attendances • ${totalHeldSessionsCount} held class${totalHeldSessionsCount > 1 ? 'es' : ''}`
-              : 'Auto-marked on live join'}
+        </div>
+
+        <div className="crm-kpi-card" style={{ animationDelay: '180ms' }}>
+          <div className="crm-kpi-icon" style={{ background: 'rgba(2, 132, 199, 0.12)', color: '#0284c7' }}>
+            <i className="fa-solid fa-clipboard-user"></i>
+          </div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Live Attendance</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: totalHeldSessionsCount > 0 && overallBatchAttendancePct < 50 ? '#ef4444' : '#0284c7', lineHeight: 1.15, marginTop: '2px' }}>
+              <AnimatedNumber value={totalHeldSessionsCount > 0 ? overallBatchAttendancePct : 100} suffix="%" />
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: '3px' }}>
+              {totalHeldSessionsCount} held • {crmAnalytics.upcomingCount} upcoming
+            </div>
+          </div>
+        </div>
+
+        <div
+          className="crm-kpi-card"
+          style={{ animationDelay: '240ms', cursor: 'pointer' }}
+          onClick={() => setFilterHealth(prev => prev === 'AT_RISK' ? 'ALL' : 'AT_RISK')}
+          title="Click to filter Needs Attention students"
+        >
+          <div className="crm-kpi-icon" style={{
+            background: crmAnalytics.atRiskStudents.length > 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+            color: crmAnalytics.atRiskStudents.length > 0 ? '#ef4444' : '#10b981'
+          }}>
+            <i className={`fa-solid ${crmAnalytics.atRiskStudents.length > 0 ? 'fa-triangle-exclamation' : 'fa-heart-pulse'}`}></i>
+          </div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Needs Attention</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: crmAnalytics.atRiskStudents.length > 0 ? '#ef4444' : '#10b981', lineHeight: 1.15, marginTop: '2px' }}>
+              <AnimatedNumber value={crmAnalytics.atRiskStudents.length} />
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: '3px' }}>
+              {crmAnalytics.topPerformers.length} top • {batchAssessments.length} quizzes
+            </div>
           </div>
         </div>
       </div>
 
+      {/* CRM Interactive Animated Charts Section */}
+      <div className="crm-analytics-grid">
+        {/* Left Analytics Card: Donut Distribution */}
+        <div className="crm-analytics-card" style={{ animationDelay: '180ms' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fa-solid fa-chart-pie" style={{ color: '#5A70D3' }}></i>
+                <span>Student Segmentation Analytics</span>
+              </h3>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                Click any segment to filter the student directory below
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`crm-chart-tab ${distributionTab === 'plans' ? 'active' : ''}`}
+                onClick={() => setDistributionTab('plans')}
+              >
+                Plans
+              </button>
+              <button
+                type="button"
+                className={`crm-chart-tab ${distributionTab === 'progress' ? 'active' : ''}`}
+                onClick={() => setDistributionTab('progress')}
+              >
+                Progress
+              </button>
+              <button
+                type="button"
+                className={`crm-chart-tab ${distributionTab === 'attendance' ? 'active' : ''}`}
+                onClick={() => setDistributionTab('attendance')}
+              >
+                Attendance
+              </button>
+            </div>
+          </div>
+
+          {distributionTab === 'plans' && (
+            <AnimatedDonutChart
+              total={studentsWithPlan.length}
+              centerValue={studentsWithPlan.length}
+              centerLabel="Students"
+              onSliceClick={(key) => { if (key) setFilterPlan(key); }}
+              data={[
+                { label: 'Live + Recordings', value: planCounts[PLAN_TYPES.FULL_ACCESS], color: '#5A70D3', filterKey: PLAN_TYPES.FULL_ACCESS },
+                { label: 'Live Only', value: planCounts[PLAN_TYPES.LIVE_ONLY], color: '#0284c7', filterKey: PLAN_TYPES.LIVE_ONLY },
+                { label: 'Recordings Only', value: planCounts[PLAN_TYPES.RECORDED_ONLY], color: '#10b981', filterKey: PLAN_TYPES.RECORDED_ONLY },
+                { label: 'Free Access', value: planCounts.FREE, color: '#94a3b8', filterKey: 'FREE' }
+              ]}
+            />
+          )}
+
+          {distributionTab === 'progress' && (
+            <AnimatedDonutChart
+              total={studentsWithPlan.length}
+              centerValue={`${crmAnalytics.avgProgressPct}%`}
+              centerLabel="Avg Progress"
+              onSliceClick={(key) => { if (key) setFilterHealth(key); }}
+              data={crmAnalytics.progressTiers}
+            />
+          )}
+
+          {distributionTab === 'attendance' && (
+            <AnimatedDonutChart
+              total={crmAnalytics.liveEligibleCount}
+              centerValue={`${totalHeldSessionsCount > 0 ? overallBatchAttendancePct : 100}%`}
+              centerLabel="Attendance"
+              onSliceClick={(key) => { if (key) setFilterHealth(key); }}
+              data={crmAnalytics.attendanceTiers}
+            />
+          )}
+        </div>
+
+        {/* Right Analytics Card: Animated Velocity & Activity Charts */}
+        <div className="crm-analytics-card" style={{ animationDelay: '260ms' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fa-solid fa-chart-column" style={{ color: '#10b981' }}></i>
+                <span>Batch Velocity &amp; Health Pulse</span>
+              </h3>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                Enrollment growth, session attendance &amp; student risk tracker
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`crm-chart-tab ${velocityTab === 'enrollments' ? 'active' : ''}`}
+                onClick={() => setVelocityTab('enrollments')}
+              >
+                Enrollments
+              </button>
+              <button
+                type="button"
+                className={`crm-chart-tab ${velocityTab === 'sessions' ? 'active' : ''}`}
+                onClick={() => setVelocityTab('sessions')}
+              >
+                Class Attendance
+              </button>
+              <button
+                type="button"
+                className={`crm-chart-tab ${velocityTab === 'pulse' ? 'active' : ''}`}
+                onClick={() => setVelocityTab('pulse')}
+              >
+                CRM Pulse
+              </button>
+            </div>
+          </div>
+
+          {velocityTab === 'enrollments' && (
+            <AnimatedAreaTrendChart
+              data={crmAnalytics.enrollmentTrend}
+              color="#5A70D3"
+              emptyMessage="Enroll students into this batch to track enrollment velocity"
+            />
+          )}
+
+          {velocityTab === 'sessions' && (
+            <AnimatedBarChart
+              data={crmAnalytics.sessionBars}
+              maxValue={100}
+              valueSuffix="%"
+              emptyMessage="No held live sessions yet for this batch"
+            />
+          )}
+
+          {velocityTab === 'pulse' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              {/* Top Performers */}
+              <div style={{ background: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '12px', padding: '12px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#059669', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="fa-solid fa-trophy"></i>
+                  <span>Top Engaged ({crmAnalytics.topPerformers.length})</span>
+                </div>
+                {crmAnalytics.topPerformers.length === 0 ? (
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No standout students yet</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {crmAnalytics.topPerformers.slice(0, 4).map(st => (
+                      <button
+                        key={st.enrollmentId}
+                        type="button"
+                        onClick={() => handleViewStudent(st)}
+                        style={{
+                          border: 'none', background: '#ffffff', borderRadius: '8px', padding: '7px 10px',
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                          cursor: 'pointer', textAlign: 'left', boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
+                        }}
+                      >
+                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{st.studentName}</span>
+                        <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#10b981', flexShrink: 0 }}>{st.progPct}%</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Needs Attention */}
+              <div style={{ background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', padding: '12px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#dc2626', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="fa-solid fa-bell"></i>
+                  <span>Needs Attention ({crmAnalytics.atRiskStudents.length})</span>
+                </div>
+                {crmAnalytics.atRiskStudents.length === 0 ? (
+                  <div style={{ fontSize: '0.78rem', color: '#059669', fontWeight: 600 }}>All students on track!</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {crmAnalytics.atRiskStudents.slice(0, 4).map(st => (
+                      <button
+                        key={st.enrollmentId}
+                        type="button"
+                        onClick={() => handleViewStudent(st)}
+                        style={{
+                          border: 'none', background: '#ffffff', borderRadius: '8px', padding: '7px 10px',
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                          cursor: 'pointer', textAlign: 'left', boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
+                        }}
+                      >
+                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{st.studentName}</span>
+                        <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#ef4444', flexShrink: 0 }}>
+                          {st.att.totalHeld > 0 ? `${st.attPct}% att` : `${st.progPct}%`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Capacity Progress Bar */}
-      <div style={{ background: 'var(--bg-surface)', padding: '18px 22px', borderRadius: '12px', border: '1px solid var(--border-default)', marginBottom: '28px' }}>
+      <div style={{ background: 'var(--bg-surface)', padding: '16px 20px', borderRadius: '14px', border: '1px solid var(--border-default)', marginBottom: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <span style={{ fontWeight: 700, fontSize: '0.92rem' }}>Capacity Utilization</span>
-          <span style={{ fontWeight: 800, fontSize: '0.92rem', color: isFull ? '#ef4444' : pct > 80 ? '#f59e0b' : '#10b981' }}>
+          <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>Batch Seat Utilization</span>
+          <span style={{ fontWeight: 800, fontSize: '0.9rem', color: isFull ? '#ef4444' : pct > 80 ? '#f59e0b' : '#10b981' }}>
             {batch.enrolledCount} / {batch.capacity} Students ({pct}%)
           </span>
         </div>
@@ -560,8 +1082,8 @@ export default function AdminBatchDetailsPage() {
             style={{
               height: '100%',
               width: `${pct}%`,
-              background: isFull ? '#ef4444' : pct > 80 ? '#f59e0b' : '#10b981',
-              transition: 'width 0.4s ease',
+              background: isFull ? '#ef4444' : pct > 80 ? '#f59e0b' : 'linear-gradient(90deg, #5A70D3, #10b981)',
+              transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           />
         </div>
@@ -826,10 +1348,10 @@ export default function AdminBatchDetailsPage() {
           )}
 
           {/* Reset filter button if filtered */}
-          {(filterPlan !== 'ALL' || searchQuery) && (
+          {(filterPlan !== 'ALL' || filterHealth !== 'ALL' || searchQuery) && (
             <button
               type="button"
-              onClick={() => { setFilterPlan('ALL'); setSearchQuery(''); }}
+              onClick={() => { setFilterPlan('ALL'); setFilterHealth('ALL'); setSearchQuery(''); }}
               style={{
                 marginLeft: 'auto',
                 padding: '4px 10px',
@@ -845,9 +1367,64 @@ export default function AdminBatchDetailsPage() {
                 gap: '4px'
               }}
             >
-              <i className="fa-solid fa-rotate-left"></i> Reset Filter
+              <i className="fa-solid fa-rotate-left"></i> Reset Filters
             </button>
           )}
+        </div>
+
+        {/* CRM Health Status Filter Row */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '10px 18px',
+          background: '#ffffff',
+          borderBottom: '1px solid var(--border-default)',
+          flexWrap: 'wrap'
+        }}>
+          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <i className="fa-solid fa-heart-pulse" style={{ color: '#10b981' }}></i> CRM Health:
+          </span>
+          {[
+            { key: 'ALL', label: 'All Students', count: studentsWithPlan.length, color: '#475569' },
+            { key: 'TOP', label: 'Top Performers', count: crmAnalytics.topPerformers.length, color: '#5A70D3' },
+            { key: 'COMPLETED', label: 'Completed 100%', count: crmAnalytics.completedCount, color: '#10b981' },
+            { key: 'AT_RISK', label: 'Needs Attention', count: crmAnalytics.atRiskStudents.length, color: '#ef4444' }
+          ].map(item => {
+            const active = filterHealth === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setFilterHealth(item.key)}
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: '9999px',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  border: active ? `1.5px solid ${item.color}` : '1px solid var(--border-default)',
+                  background: active ? `${item.color}16` : 'var(--bg-surface, #f8fafc)',
+                  color: active ? item.color : 'var(--text-secondary)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <span>{item.label}</span>
+                <span style={{
+                  fontSize: '0.7rem',
+                  padding: '0 6px',
+                  borderRadius: '9999px',
+                  background: active ? item.color : 'rgba(0,0,0,0.06)',
+                  color: active ? '#ffffff' : 'var(--text-muted)'
+                }}>
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="table-responsive">
@@ -864,27 +1441,28 @@ export default function AdminBatchDetailsPage() {
                 <th>Email</th>
                 <th>Enrolled Date</th>
                 <th style={{ minWidth: '170px' }}>Purchased Plan</th>
+                <th style={{ minWidth: '130px' }}>CRM Health</th>
                 <th style={{ minWidth: '180px' }}>Attendance</th>
                 <th style={{ minWidth: '160px' }}>Course Progress</th>
                 <th style={{ textAlign: 'right', minWidth: '170px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.length === 0 ? (
+              {paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="table-empty" style={{ padding: '36px 16px', textAlign: 'center' }}>
+                  <td colSpan="9" className="table-empty" style={{ padding: '36px 16px', textAlign: 'center' }}>
                     <div style={{ color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                       <i className="fa-solid fa-filter-circle-xmark" style={{ fontSize: '2rem', color: '#cbd5e1' }}></i>
                       <span>
                         {students.length === 0
                           ? 'No students currently enrolled in this batch.'
-                          : 'No students found matching the selected plan filter or search query.'}
+                          : 'No students found matching the selected filters or search query.'}
                       </span>
-                      {(filterPlan !== 'ALL' || searchQuery) && (
+                      {(filterPlan !== 'ALL' || filterHealth !== 'ALL' || searchQuery) && (
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={() => { setFilterPlan('ALL'); setSearchQuery(''); }}
+                          onClick={() => { setFilterPlan('ALL'); setFilterHealth('ALL'); setSearchQuery(''); }}
                           style={{ marginTop: '4px' }}
                         >
                           Clear Filters
@@ -894,7 +1472,7 @@ export default function AdminBatchDetailsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredStudents.map((s, idx) => (
+                paginatedStudents.map((s, idx) => (
                   <tr
                     key={s.enrollmentId}
                     onClick={() => handleViewStudent(s)}
@@ -941,24 +1519,58 @@ export default function AdminBatchDetailsPage() {
                       </span>
                     </td>
                     <td>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          padding: '4px 10px',
-                          borderRadius: '9999px',
-                          background: s.resolvedPlan?.bgColor || 'rgba(90, 112, 211, 0.1)',
-                          color: s.resolvedPlan?.color || '#5A70D3',
-                          border: `1px solid ${s.resolvedPlan?.borderColor || 'rgba(90, 112, 211, 0.2)'}`,
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        <i className={s.resolvedPlan?.icon || 'fa-solid fa-layer-group'} style={{ fontSize: '0.72rem' }}></i>
-                        <span>{s.resolvedPlan?.shortName || s.resolvedPlan?.name || 'Full Access'}</span>
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            padding: '4px 10px',
+                            borderRadius: '9999px',
+                            background: s.resolvedPlan?.bgColor || 'rgba(90, 112, 211, 0.1)',
+                            color: s.resolvedPlan?.color || '#5A70D3',
+                            border: `1px solid ${s.resolvedPlan?.borderColor || 'rgba(90, 112, 211, 0.2)'}`,
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          <i className={s.resolvedPlan?.icon || 'fa-solid fa-layer-group'} style={{ fontSize: '0.72rem' }}></i>
+                          <span>{s.resolvedPlan?.shortName || s.resolvedPlan?.name || 'Full Access'}</span>
+                        </span>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: s.isFree ? '#64748b' : '#059669', paddingLeft: '4px' }}>
+                          {s.isFree ? 'Free Enrollment' : `Paid ${currencySymbol}${Number(s.amountPaid || 0).toLocaleString()}`}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      {(() => {
+                        const badgeMap = {
+                          COMPLETED: { label: 'Completed', bg: '#ecfdf5', color: '#059669', border: '#a7f3d0', icon: 'fa-circle-check' },
+                          TOP: { label: 'Top Performer', bg: 'rgba(90, 112, 211, 0.1)', color: '#5A70D3', border: 'rgba(90, 112, 211, 0.25)', icon: 'fa-star' },
+                          ON_TRACK: { label: 'On Track', bg: '#f0f9ff', color: '#0284c7', border: '#bae6fd', icon: 'fa-arrow-trend-up' },
+                          AT_RISK: { label: 'Needs Attention', bg: '#fef2f2', color: '#dc2626', border: '#fecaca', icon: 'fa-triangle-exclamation' }
+                        };
+                        const bInfo = badgeMap[s.crmHealth] || badgeMap.ON_TRACK;
+                        return (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '4px 10px',
+                            borderRadius: '9999px',
+                            background: bInfo.bg,
+                            color: bInfo.color,
+                            border: `1px solid ${bInfo.border}`,
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            whiteSpace: 'nowrap'
+                          }}>
+                            <i className={`fa-solid ${bInfo.icon}`} style={{ fontSize: '0.7rem' }}></i>
+                            <span>{bInfo.label}</span>
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td>
                       {(() => {
@@ -1164,10 +1776,10 @@ export default function AdminBatchDetailsPage() {
         </div>
 
         {/* Pagination */}
-        {totalStudents > 20 && (
+        {filteredStudents.length > pageSize && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', borderTop: '1px solid var(--border-default)' }}>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              Showing {filteredStudents.length} of {totalStudents} students
+              Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, filteredStudents.length)} of {filteredStudents.length} matching students ({totalStudents} total)
             </span>
             <div style={{ display: 'flex', gap: '6px' }}>
               <button
@@ -1179,7 +1791,7 @@ export default function AdminBatchDetailsPage() {
               </button>
               <button
                 className="btn btn-secondary btn-sm"
-                disabled={(page + 1) * 20 >= totalStudents}
+                disabled={(page + 1) * pageSize >= filteredStudents.length}
                 onClick={() => setPage(p => p + 1)}
               >
                 Next

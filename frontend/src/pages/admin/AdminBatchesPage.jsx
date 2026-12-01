@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { getAdminBatches, createBatch, updateBatch, updateBatchStatus } from '../../api/batches';
 import { listAdminCourses } from '../../api/courses';
 import { getTrainersList } from '../../api/users';
@@ -8,6 +8,7 @@ import { usePermission } from '../../hooks/usePermission';
 
 export default function AdminBatchesPage() {
   const { isReadOnly } = usePermission();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCourseId = searchParams.get('courseId') || '';
 
@@ -265,6 +266,15 @@ export default function AdminBatchesPage() {
 
         {/* Batches Table */}
         <div className="table-responsive">
+          <style>{`
+            .batch-crm-row {
+              cursor: pointer;
+              transition: background-color 0.16s ease;
+            }
+            .batch-crm-row:hover td {
+              background-color: rgba(90, 112, 211, 0.055) !important;
+            }
+          `}</style>
           <table className="modern-table">
             <thead>
               <tr>
@@ -295,10 +305,19 @@ export default function AdminBatchesPage() {
                   const isFull = b.isFull || b.enrolledCount >= b.capacity;
 
                   return (
-                    <tr key={b.id}>
+                    <tr
+                      key={b.id}
+                      className="batch-crm-row"
+                      onClick={() => navigate(`/admin/batches/${b.id}`)}
+                      title="Click to open batch CRM dashboard & student details"
+                    >
                       <td>
                         <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                          <Link to={`/admin/batches/${b.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                          <Link
+                            to={`/admin/batches/${b.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ textDecoration: 'none', color: 'inherit' }}
+                          >
                             {b.name}
                           </Link>
                         </div>
@@ -356,7 +375,7 @@ export default function AdminBatchesPage() {
                           {b.endDate ? ` → ${new Date(b.endDate).toLocaleDateString()}` : ''}
                         </div>
                       </td>
-                      <td>
+                      <td onClick={(e) => e.stopPropagation()}>
                         <select
                           className="form-select form-select-sm"
                           style={{
@@ -382,14 +401,14 @@ export default function AdminBatchesPage() {
                           <option value="cancelled">Cancelled</option>
                         </select>
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'inline-flex', gap: '6px' }}>
                           <Link
                             to={`/admin/batches/${b.id}`}
                             className="btn btn-secondary btn-sm"
-                            title="View enrolled students"
+                            title="Open Batch CRM & Students"
                           >
-                            <i className="fa-solid fa-users" style={{ marginRight: '4px' }}></i> Students
+                            <i className="fa-solid fa-chart-pie" style={{ marginRight: '5px', color: '#5A70D3' }}></i> Dashboard
                           </Link>
                           {!isReadOnly && (
                             <button
