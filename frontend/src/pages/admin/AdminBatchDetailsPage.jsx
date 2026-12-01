@@ -208,7 +208,6 @@ export default function AdminBatchDetailsPage() {
         assessmentTotalMarks,
         assessmentsAttempted,
         assessmentScorePct,
-        isCompleted,
         isTopPerformer,
         combinedPerformancePct,
         crmHealth
