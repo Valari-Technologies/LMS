@@ -148,12 +148,8 @@ export default function AdminBatchDetailsPage() {
   const [submittingBatchChange, setSubmittingBatchChange] = useState(false);
   const [batchChangeError, setBatchChangeError] = useState('');
 
-  // Enhance students with resolved plan, live attendance, assessment scores, progress, and CRM health status
+  // Enhance students with resolved plan, live attendance, assessment scores, and CRM health status
   const studentsWithPlan = useMemo(() => {
-    const nowTime = new Date();
-    const heldCount = liveSessions.filter(s => s.status === 'completed' || (s.scheduledAt && new Date(s.scheduledAt) <= nowTime)).length;
-    const courseHasAssessments = batchAssessments.length > 0 || (students || []).some(st => (st.assessmentsAttempted || 0) > 0);
-
     return (students || []).map(s => {
       const plan = getStudentEnrolledPlan(batch?.courseId, s.studentId || s.studentEmail, s);
       const isFree = s.pricingType === 'free' || Number(s.amountPaid || 0) === 0;
@@ -171,29 +167,29 @@ export default function AdminBatchDetailsPage() {
         ? Math.round((assessmentObtainedMarks / assessmentTotalMarks) * 100)
         : 0;
 
-      const isCompleted = progPct >= 100 && (s.totalContents || 0) > 0;
+      const isAtRisk = (
+        (hasHeldSessions && liveAttPct < 50) ||
+        (assessmentsAttempted > 0 && assessmentScorePct < 40)
+      );
 
-      // Top Performer calculation: Attendance % + Assessment Total Marks
+      // Top Performer calculation: Attendance % + Assessment Total Marks (without starving cohorts with <75% or pending quiz attempts)
       let isTopPerformer = false;
-      if (hasHeldSessions && courseHasAssessments) {
-        isTopPerformer = liveAttPct >= 75 && assessmentsAttempted > 0 && assessmentScorePct >= 60 && assessmentObtainedMarks > 0;
-      } else if (hasHeldSessions && !courseHasAssessments) {
-        isTopPerformer = liveAttPct >= 80;
-      } else if (!hasHeldSessions && courseHasAssessments) {
-        isTopPerformer = assessmentsAttempted > 0 && assessmentScorePct >= 60 && assessmentObtainedMarks > 0;
+      if (!isAtRisk) {
+        if (assessmentsAttempted > 0) {
+          isTopPerformer = assessmentScorePct >= 50 && assessmentObtainedMarks > 0 && (!hasHeldSessions || liveAttPct >= 50);
+        } else if (hasHeldSessions) {
+          isTopPerformer = liveAttPct >= 50;
+        }
       }
 
-      const combinedPerformancePct = (hasHeldSessions && courseHasAssessments)
+      const combinedPerformancePct = (hasHeldSessions && assessmentsAttempted > 0)
         ? Math.round((liveAttPct + assessmentScorePct) / 2)
         : (hasHeldSessions ? Math.round(liveAttPct) : (assessmentsAttempted > 0 ? assessmentScorePct : 0));
 
       let crmHealth = 'ON_TRACK';
       if (isTopPerformer) {
         crmHealth = 'TOP';
-      } else if (
-        (heldCount > 0 && planType !== PLAN_TYPES.RECORDED_ONLY && attPct < 50) ||
-        (assessmentsAttempted > 0 && assessmentScorePct < 40)
-      ) {
+      } else if (isAtRisk) {
         crmHealth = 'AT_RISK';
       }
 
