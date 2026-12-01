@@ -86,6 +86,9 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentAdminResponse saveAssessment(Long contentId, AssessmentSaveRequest req, User actor) {
+        if (req.questions() == null || req.questions().isEmpty()) {
+            throw new BadRequestException("EMPTY_QUESTIONS", "Assessment must contain at least one question");
+        }
         Content content = contentRepository.findById(contentId)
                 .orElseThrow(() -> new NotFoundException("CONTENT_NOT_FOUND", "Content not found"));
         Long courseId = (content.getSection() != null && content.getSection().getCourse() != null)

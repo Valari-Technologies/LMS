@@ -3,7 +3,7 @@ package com.onetutor.assessments.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 
 public record AssessmentSaveRequest(
@@ -18,5 +18,5 @@ public record AssessmentSaveRequest(
         int timerDurationMinutes,
         boolean randomizeQuestions,
         boolean randomizeOptions,
-        @NotNull @Valid List<AssessmentQuestionAdminDto> questions
+        @NotEmpty(message = "Assessment must contain at least one question") @Valid List<AssessmentQuestionAdminDto> questions
 ) {}

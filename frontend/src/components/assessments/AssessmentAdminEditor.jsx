@@ -167,6 +167,15 @@ export default function AssessmentAdminEditor({ contentId, contentTitle, onClose
   };
 
   const handleSaveAssessment = async () => {
+    if (!questions || questions.length === 0) {
+      toast.error('Assessment must contain at least one question before saving.');
+      setEditorTab('questions');
+      if (!isAddingNew && editingIndex === null) {
+        setIsAddingNew(true);
+      }
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
