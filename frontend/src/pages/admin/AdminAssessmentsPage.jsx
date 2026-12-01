@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { listAdminCourses, getCourse } from '../../api/courses';
 import { getCourseBatches } from '../../api/batches';
 import { listSections, createSection } from '../../api/sections';
@@ -12,6 +13,7 @@ import { usePermission } from '../../hooks/usePermission';
 export default function AdminAssessmentsPage() {
   const { toast } = useNotification();
   const { isReadOnly } = usePermission();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState([]);
@@ -26,6 +28,7 @@ export default function AdminAssessmentsPage() {
 
   // Active Editor Modal
   const [activeEditorContent, setActiveEditorContent] = useState(null); // { id, title }
+  const prevEditParamRef = useRef(searchParams.get('editContentId'));
 
   // Active Results / Submissions Modal
   const [activeResultsAssessment, setActiveResultsAssessment] = useState(null); // { contentId, title, courseName, batchName, passPercentage, questionsCount }
@@ -358,7 +361,7 @@ export default function AdminAssessmentsPage() {
       }
 
       setShowPickerModal(false);
-      setActiveEditorContent({
+      openAssessmentEditor({
         id: targetContent.id,
         title: `${courseTitle} • ${assessmentTitle}`
       });
@@ -370,6 +373,65 @@ export default function AdminAssessmentsPage() {
       setPickerSubmitting(false);
     }
   };
+
+  const openAssessmentEditor = (editorObj) => {
+    if (!editorObj?.id) return;
+    prevEditParamRef.current = String(editorObj.id);
+    setActiveEditorContent(editorObj);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('editContentId', String(editorObj.id));
+      return next;
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeAssessmentEditor = () => {
+    prevEditParamRef.current = null;
+    setActiveEditorContent(null);
+    if (searchParams.has('editContentId')) {
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.delete('editContentId');
+        return next;
+      }, { replace: true });
+    }
+    loadAllData();
+  };
+
+  // Sync browser Back button cleanly when exiting the separate editor page
+  useEffect(() => {
+    const paramId = searchParams.get('editContentId');
+    const prevParam = prevEditParamRef.current;
+    prevEditParamRef.current = paramId;
+
+    if (prevParam && !paramId) {
+      setActiveEditorContent(null);
+      loadAllData();
+    } else if (paramId && !activeEditorContent && assessmentsData.length > 0) {
+      const matched = assessmentsData.find(a => String(a.contentId) === String(paramId));
+      if (matched) {
+        setActiveEditorContent({
+          id: matched.contentId,
+          title: `${matched.courseName || 'Course'} • ${matched.title || 'Assessment'}`
+        });
+      }
+    }
+  }, [searchParams, assessmentsData]);
+
+  // Render Assessment Editor on its own separate page instead of below the table
+  if (activeEditorContent) {
+    return (
+      <div className="admin-page-container" style={{ padding: '24px 32px' }}>
+        <AssessmentAdminEditor
+          contentId={activeEditorContent.id}
+          contentTitle={activeEditorContent.title}
+          backLabel="Back to Assessments"
+          onClose={closeAssessmentEditor}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="admin-page-container" style={{ padding: '24px 32px' }}>
@@ -742,7 +804,10 @@ export default function AdminAssessmentsPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setActiveEditorContent({ id: item.contentId, title: item.title })}
+                                onClick={() => openAssessmentEditor({
+                                  id: item.contentId,
+                                  title: `${item.courseName || 'Course'} • ${item.title || 'Assessment'}`
+                                })}
                                 className="btn btn-secondary btn-sm"
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                                 title="Edit assessment questions and configuration"
@@ -765,7 +830,10 @@ export default function AdminAssessmentsPage() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setActiveEditorContent({ id: item.contentId, title: item.title })}
+                              onClick={() => openAssessmentEditor({
+                                id: item.contentId,
+                                title: `${item.courseName || 'Course'} • ${item.title || 'Assessment'}`
+                              })}
                               className="btn btn-primary btn-sm"
                               style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: '#5A70D3', borderColor: '#5A70D3', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                               title="Add new 1-mark assessment for this batch"
@@ -964,19 +1032,6 @@ export default function AdminAssessmentsPage() {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Assessment Admin Editor Modal */}
-      {activeEditorContent && (
-        <AssessmentAdminEditor
-          contentId={activeEditorContent.id}
-          contentTitle={activeEditorContent.title}
-          backLabel="Back to Assessments"
-          onClose={() => {
-            setActiveEditorContent(null);
-            loadAllData();
-          }}
-        />
       )}
 
       {/* Assessment Results & Student Marks Modal */}
