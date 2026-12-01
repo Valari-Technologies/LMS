@@ -1444,7 +1444,6 @@ export default function AdminBatchDetailsPage() {
           {[
             { key: 'ALL', label: 'All Students', count: studentsWithPlan.length, color: '#475569' },
             { key: 'TOP', label: 'Top Performers', count: crmAnalytics.topPerformers.length, color: '#5A70D3' },
-            { key: 'ON_TRACK', label: 'On Track', count: crmAnalytics.onTrackCount, color: '#0284c7' },
             { key: 'AT_RISK', label: 'Needs Attention', count: crmAnalytics.atRiskStudents.length, color: '#ef4444' }
           ].map(item => {
             const active = filterHealth === item.key;
