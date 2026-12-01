@@ -3066,7 +3066,7 @@ export default function AdminBatchDetailsPage() {
 
       {/* STUDENT ATTENDANCE DETAILS MODAL */}
       {selectedAttendanceStudent && (
-        <div className="modal-backdrop" onClick={() => setSelectedAttendanceStudent(null)}>
+        <div className="modal-backdrop modal-backdrop--elevated" onClick={() => setSelectedAttendanceStudent(null)}>
           <div className="modal-dialog" style={{ maxWidth: '640px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

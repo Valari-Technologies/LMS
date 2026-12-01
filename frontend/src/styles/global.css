@@ -1664,6 +1664,10 @@ a:hover {
   animation: fadeIn 0.2s ease-out;
 }
 
+.modal-backdrop.modal-backdrop--elevated {
+  z-index: 3200 !important;
+}
+
 .modal-dialog,
 .modal-card {
   pointer-events: auto !important;
