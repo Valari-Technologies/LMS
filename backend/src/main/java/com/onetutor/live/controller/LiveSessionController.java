@@ -61,6 +61,13 @@ public class LiveSessionController {
         return ApiResponse.ok(liveSessionService.getCourseAttendance(courseId, student));
     }
 
+    @GetMapping("/courses/{courseId}/top-performers")
+    public ApiResponse<List<com.onetutor.live.dto.CourseTopPerformerResponse>> getCourseTopPerformers(
+            @PathVariable Long courseId,
+            @AuthenticationPrincipal User student) {
+        return ApiResponse.ok(liveSessionService.getCourseTopPerformers(courseId, student));
+    }
+
     @PostMapping("/{sessionId}/attendance/check-in")
     public ApiResponse<Void> checkInAttendance(
             @PathVariable Long sessionId,

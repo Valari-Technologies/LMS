@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { getCourse } from '../../api/courses';
 import { myCourses } from '../../api/enrollment';
 import { getCourseProgress } from '../../api/progress';
-import { getLiveSessions, getCourseAttendance, rateRecording, getRecordingRatings } from '../../api/live';
+import { getLiveSessions, getCourseAttendance, getCourseTopPerformers, rateRecording, getRecordingRatings } from '../../api/live';
 import { getRecordingRatingStats, saveSingleRecordingReviewLocally } from '../../utils/recordingReviewModeration';
 import {
   getRecordingOverview,
@@ -145,6 +145,7 @@ export default function StudentCourseDashboardPage() {
   const [progress, setProgress] = useState(null);
   const [liveSessions, setLiveSessions] = useState([]);
   const [attendance, setAttendance] = useState(null);
+  const [topPerformers, setTopPerformers] = useState([]);
 
   // Video playback state for recordings (full video classes style matching LearningPage)
   const [selectedRecording, setSelectedRecording] = useState(null);
@@ -418,13 +419,14 @@ export default function StudentCourseDashboardPage() {
     }, 3500);
 
     try {
-      const [courseRes, myCoursesRes, progressRes, liveRes, attRes, sectionsRes] = await Promise.allSettled([
+      const [courseRes, myCoursesRes, progressRes, liveRes, attRes, sectionsRes, topRes] = await Promise.allSettled([
         getCourse(courseId),
         myCourses(),
         getCourseProgress(courseId),
         getLiveSessions(),
         getCourseAttendance(courseId),
-        listSections(courseId)
+        listSections(courseId),
+        getCourseTopPerformers(courseId)
       ]);
 
       let loadedSections = [];
@@ -484,6 +486,10 @@ export default function StudentCourseDashboardPage() {
             }
           });
         }
+      }
+
+      if (topRes.status === 'fulfilled') {
+        setTopPerformers(Array.isArray(topRes.value) ? topRes.value.slice(0, 5) : []);
       }
     } catch (err) {
       console.error('Failed to load course dashboard data:', err);
@@ -3084,6 +3090,17 @@ export default function StudentCourseDashboardPage() {
               {/* Course Live Session Attendance Log & Video Replays Workspace */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <style>{`
+                  .ot-attendance-top-split {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 18px;
+                    align-items: stretch;
+                  }
+                  @media (max-width: 960px) {
+                    .ot-attendance-top-split {
+                      grid-template-columns: 1fr;
+                    }
+                  }
                   @media (max-width: 640px) {
                     .ot-course-attendance-card {
                       padding: 14px 14px !important;
@@ -3110,8 +3127,9 @@ export default function StudentCourseDashboardPage() {
                   }
                 `}</style>
 
-                {/* Course Live Session Attendance Log (Strictly for THIS COURSE) */}
-                <div className="ot-course-attendance-card" style={{ background: '#ffffff', borderRadius: '16px', padding: '20px 22px', border: '1px solid #cbd5e1', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)' }}>
+                <div className="ot-attendance-top-split">
+                  {/* Course Live Session Attendance Log (Strictly for THIS COURSE) */}
+                  <div className="ot-course-attendance-card" style={{ background: '#ffffff', borderRadius: '16px', padding: '20px 22px', border: '1px solid #cbd5e1', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)', display: 'flex', flexDirection: 'column' }}>
                     <div className="ot-att-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', gap: '10px' }}>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: '#0f172a', margin: '0 0 2px 0', display: 'flex', alignItems: 'center', gap: '8px', lineHeight: 1.25 }}>
@@ -3255,6 +3273,147 @@ export default function StudentCourseDashboardPage() {
                       </div>
                     )}
                   </div>
+
+                  {/* Top 5 Performers Card (Cohort Leaderboard) */}
+                  <div className="ot-course-attendance-card" style={{ background: '#ffffff', borderRadius: '16px', padding: '20px 22px', border: '1px solid #cbd5e1', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)', display: 'flex', flexDirection: 'column' }}>
+                    <div className="ot-att-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', gap: '10px' }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: '#0f172a', margin: '0 0 2px 0', display: 'flex', alignItems: 'center', gap: '8px', lineHeight: 1.25 }}>
+                          <i className="fa-solid fa-trophy" style={{ color: '#f59e0b', flexShrink: 0 }}></i>
+                          <span>Top Performers</span>
+                        </h3>
+                        <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block', lineHeight: 1.3 }}>
+                          Top 5 students ranked by attendance &amp; assessment marks
+                        </span>
+                      </div>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        padding: '3px 9px',
+                        borderRadius: '9999px',
+                        background: 'rgba(90, 112, 211, 0.1)',
+                        color: '#5A70D3',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                      }}>
+                        Top 5
+                      </span>
+                    </div>
+
+                    {topPerformers.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '28px 12px', color: '#64748b', fontSize: '0.86rem' }}>
+                        <i className="fa-solid fa-award" style={{ fontSize: '2rem', color: '#cbd5e1', marginBottom: '8px', display: 'block' }}></i>
+                        Leaderboard will appear once sessions or assessments are recorded.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {topPerformers.slice(0, 5).map((st, idx) => {
+                          const rankNum = st.rank || idx + 1;
+                          const rankColors = {
+                            1: { bg: 'rgba(245, 158, 11, 0.14)', color: '#d97706' },
+                            2: { bg: 'rgba(100, 116, 139, 0.14)', color: '#475569' },
+                            3: { bg: 'rgba(180, 83, 9, 0.12)', color: '#b45309' },
+                          };
+                          const rc = rankColors[rankNum] || { bg: 'rgba(90, 112, 211, 0.1)', color: '#5A70D3' };
+                          const hasMarks = Number(st.assessmentTotalMarks || 0) > 0;
+                          const hasAtt = Number(st.totalHeldSessions || 0) > 0;
+
+                          return (
+                            <div key={st.studentId || idx} className="ot-att-item-row" style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '10px 14px',
+                              borderRadius: '10px',
+                              background: st.isCurrentUser ? 'rgba(90, 112, 211, 0.06)' : '#f8fafc',
+                              border: st.isCurrentUser ? '1px solid rgba(90, 112, 211, 0.28)' : '1px solid #edf2f7',
+                              gap: '10px'
+                            }}>
+                              <div className="ot-att-item-left" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                                <span style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  borderRadius: '50%',
+                                  background: rc.bg,
+                                  color: rc.color,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 800,
+                                  flexShrink: 0
+                                }}>
+                                  #{rankNum}
+                                </span>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                  <div style={{
+                                    fontSize: '0.86rem',
+                                    fontWeight: 800,
+                                    color: '#0f172a',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    minWidth: 0
+                                  }}>
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      {st.studentName}
+                                    </span>
+                                    {st.isCurrentUser && (
+                                      <span style={{
+                                        fontSize: '0.66rem',
+                                        fontWeight: 800,
+                                        padding: '1px 6px',
+                                        borderRadius: '9999px',
+                                        background: '#5A70D3',
+                                        color: '#ffffff',
+                                        flexShrink: 0
+                                      }}>
+                                        You
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {hasAtt ? `${st.attendedSessions}/${st.totalHeldSessions} sessions` : 'Enrolled student'}
+                                    {hasMarks ? ` • ${st.assessmentObtainedMarks}/${st.assessmentTotalMarks} marks` : ''}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="ot-att-item-right" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                {hasAtt && (
+                                  <span style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 800,
+                                    padding: '3px 8px',
+                                    borderRadius: '9999px',
+                                    background: Number(st.attendancePercent) >= 75 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(90, 112, 211, 0.1)',
+                                    color: Number(st.attendancePercent) >= 75 ? '#059669' : '#5A70D3',
+                                    whiteSpace: 'nowrap'
+                                  }}>
+                                    {Math.round(st.attendancePercent)}% Att
+                                  </span>
+                                )}
+                                {hasMarks && (
+                                  <span style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 800,
+                                    padding: '3px 8px',
+                                    borderRadius: '9999px',
+                                    background: 'rgba(245, 158, 11, 0.12)',
+                                    color: '#b45309',
+                                    whiteSpace: 'nowrap'
+                                  }}>
+                                    {Math.round(st.assessmentScorePercent)}% Score
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                   {/* Recorded Replays Teaser */}
                   <div className="ot-course-attendance-card" style={{ background: '#ffffff', borderRadius: '16px', padding: '20px 22px', border: '1px solid #cbd5e1', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)' }}>

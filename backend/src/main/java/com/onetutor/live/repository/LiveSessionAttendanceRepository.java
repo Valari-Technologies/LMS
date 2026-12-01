@@ -24,5 +24,8 @@ public interface LiveSessionAttendanceRepository extends JpaRepository<LiveSessi
 
     @Query("SELECT a FROM LiveSessionAttendance a WHERE a.session.id IN :sessionIds AND a.student.id = :studentId")
     List<LiveSessionAttendance> findBySessionIdInAndStudentId(@Param("sessionIds") List<Long> sessionIds, @Param("studentId") Long studentId);
+
+    @Query("SELECT a FROM LiveSessionAttendance a JOIN FETCH a.student WHERE a.session.id IN :sessionIds")
+    List<LiveSessionAttendance> findBySessionIdIn(@Param("sessionIds") List<Long> sessionIds);
 }
 

@@ -66,6 +66,7 @@ public class LiveSessionService {
     private final LiveSessionAttendanceRepository liveSessionAttendanceRepository;
     private final UserRepository userRepository;
     private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
+    private final com.onetutor.assessments.repository.AssessmentAttemptRepository assessmentAttemptRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     public LiveSessionService(LiveSessionRepository liveSessionRepository,
@@ -82,7 +83,8 @@ public class LiveSessionService {
                               SessionRecordingRatingRepository sessionRecordingRatingRepository,
                               LiveSessionAttendanceRepository liveSessionAttendanceRepository,
                               UserRepository userRepository,
-                              com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
+                              com.onetutor.batches.service.TrainerScopeService trainerScopeService,
+                              com.onetutor.assessments.repository.AssessmentAttemptRepository assessmentAttemptRepository) {
         this.liveSessionRepository = liveSessionRepository;
         this.sessionRecordingRepository = sessionRecordingRepository;
         this.courseRepository = courseRepository;
@@ -98,6 +100,28 @@ public class LiveSessionService {
         this.liveSessionAttendanceRepository = liveSessionAttendanceRepository;
         this.userRepository = userRepository;
         this.trainerScopeService = trainerScopeService;
+        this.assessmentAttemptRepository = assessmentAttemptRepository;
+    }
+
+    public LiveSessionService(LiveSessionRepository liveSessionRepository,
+                              SessionRecordingRepository sessionRecordingRepository,
+                              CourseRepository courseRepository,
+                              SectionRepository sectionRepository,
+                              EnrollmentRepository enrollmentRepository,
+                              com.onetutor.media.repository.MediaAssetRepository mediaAssetRepository,
+                              LiveMeetingProvider meetingProvider,
+                              AuditService auditService,
+                              com.onetutor.batches.repository.BatchRepository batchRepository,
+                              com.onetutor.notifications.service.NotificationService notificationService,
+                              @org.springframework.context.annotation.Lazy com.onetutor.subtitles.service.SubtitleService subtitleService,
+                              SessionRecordingRatingRepository sessionRecordingRatingRepository,
+                              LiveSessionAttendanceRepository liveSessionAttendanceRepository,
+                              UserRepository userRepository,
+                              com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
+        this(liveSessionRepository, sessionRecordingRepository, courseRepository, sectionRepository,
+                enrollmentRepository, mediaAssetRepository, meetingProvider, auditService, batchRepository,
+                notificationService, subtitleService, sessionRecordingRatingRepository,
+                liveSessionAttendanceRepository, userRepository, trainerScopeService, null);
     }
 
     public LiveSessionService(LiveSessionRepository liveSessionRepository,
@@ -1030,6 +1054,151 @@ public class LiveSessionService {
                 percentage,
                 items
         );
+    }
+
+    /** Returns the top 5 students in the student's batch/course ranked by attendance % and assessment marks. */
+    @Transactional(readOnly = true)
+    public List<CourseTopPerformerResponse> getCourseTopPerformers(Long courseId, User currentUser) {
+        if (currentUser == null) {
+            throw new UnauthorizedException("UNAUTHORIZED", "Authentication required");
+        }
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
+
+        Enrollment myEnrollment = enrollmentRepository
+                .findByStudentIdAndCourseIdAndStatus(currentUser.getId(), courseId, EnrollmentStatus.active)
+                .orElse(null);
+
+        Long batchId = (myEnrollment != null && myEnrollment.getBatch() != null) ? myEnrollment.getBatch().getId() : null;
+        List<Enrollment> cohortEnrollments = (batchId != null)
+                ? enrollmentRepository.findActiveEnrollmentsWithStudentByBatchId(batchId)
+                : enrollmentRepository.findActiveEnrollmentsWithStudentByCourseId(courseId);
+
+        if (cohortEnrollments.isEmpty()) {
+            return List.of();
+        }
+
+        // Deduplicate active students in case of multiple enrollments
+        Map<Long, User> studentMap = new LinkedHashMap<>();
+        for (Enrollment e : cohortEnrollments) {
+            if (e.getStudent() != null) {
+                studentMap.putIfAbsent(e.getStudent().getId(), e.getStudent());
+            }
+        }
+        List<Long> studentIds = new ArrayList<>(studentMap.keySet());
+        if (studentIds.isEmpty()) {
+            return List.of();
+        }
+
+        Instant now = Instant.now();
+        List<LiveSession> heldSessions = liveSessionRepository.findAllForStudent().stream()
+                .filter(s -> s.getCourse().getId().equals(course.getId()))
+                .filter(s -> {
+                    if (s.getBatch() != null) {
+                        return batchId != null && batchId.equals(s.getBatch().getId());
+                    }
+                    return true;
+                })
+                .filter(s -> s.getStatus() == LiveSessionStatus.completed || (s.getScheduledAt() != null && s.getScheduledAt().isBefore(now)))
+                .toList();
+
+        int totalHeld = heldSessions.size();
+        Map<Long, Integer> attendedByStudent = new HashMap<>();
+        if (totalHeld > 0 && liveSessionAttendanceRepository != null) {
+            List<Long> heldIds = heldSessions.stream().map(LiveSession::getId).toList();
+            List<LiveSessionAttendance> attendances = liveSessionAttendanceRepository.findBySessionIdIn(heldIds);
+            Map<Long, Set<Long>> presentSessionsPerStudent = new HashMap<>();
+            for (LiveSessionAttendance att : attendances) {
+                if (att.getStudent() != null && att.getSession() != null && "PRESENT".equalsIgnoreCase(att.getStatus())) {
+                    presentSessionsPerStudent
+                            .computeIfAbsent(att.getStudent().getId(), k -> new HashSet<>())
+                            .add(att.getSession().getId());
+                }
+            }
+            presentSessionsPerStudent.forEach((sid, sesSet) -> attendedByStudent.put(sid, sesSet.size()));
+        }
+
+        Map<Long, Map<Long, com.onetutor.assessments.entity.AssessmentAttempt>> bestAttemptsByStudent = new HashMap<>();
+        if (assessmentAttemptRepository != null) {
+            List<com.onetutor.assessments.entity.AssessmentAttempt> attempts =
+                    assessmentAttemptRepository.findAllByCourseIdAndStudentIdIn(course.getId(), studentIds);
+            for (var attempt : attempts) {
+                if (attempt.getStatus() != com.onetutor.assessments.entity.AssessmentStatus.COMPLETED
+                        && attempt.getStatus() != com.onetutor.assessments.entity.AssessmentStatus.FAILED) {
+                    continue;
+                }
+                Long sid = attempt.getStudent().getId();
+                Long assId = attempt.getAssessment().getId();
+                bestAttemptsByStudent
+                        .computeIfAbsent(sid, k -> new HashMap<>())
+                        .merge(assId, attempt, (a, b) -> {
+                            int cmpMarks = Integer.compare(b.getObtainedMarks(), a.getObtainedMarks());
+                            if (cmpMarks != 0) return cmpMarks > 0 ? b : a;
+                            return b.getPercentage() >= a.getPercentage() ? b : a;
+                        });
+            }
+        }
+
+        record ScoredStudent(
+                Long studentId,
+                String studentName,
+                double attendancePercent,
+                int attendedSessions,
+                int totalHeldSessions,
+                int obtainedMarks,
+                int totalMarks,
+                double scorePercent
+        ) {}
+
+        List<ScoredStudent> scored = new ArrayList<>();
+        for (User st : studentMap.values()) {
+            int attended = attendedByStudent.getOrDefault(st.getId(), 0);
+            double attPct = totalHeld > 0 ? Math.round((attended * 100.0 / totalHeld) * 10.0) / 10.0 : 0.0;
+
+            int obtained = 0;
+            int totalMarks = 0;
+            for (var best : bestAttemptsByStudent.getOrDefault(st.getId(), Collections.emptyMap()).values()) {
+                obtained += best.getObtainedMarks();
+                totalMarks += best.getTotalQuestions();
+            }
+            double scorePct = totalMarks > 0 ? Math.round((obtained * 1000.0) / totalMarks) / 10.0 : 0.0;
+
+            scored.add(new ScoredStudent(
+                    st.getId(),
+                    st.getName() != null ? st.getName() : "Student",
+                    attPct,
+                    attended,
+                    totalHeld,
+                    obtained,
+                    totalMarks,
+                    scorePct
+            ));
+        }
+
+        scored.sort(Comparator
+                .comparingDouble(ScoredStudent::attendancePercent).reversed()
+                .thenComparingInt(ScoredStudent::obtainedMarks).reversed()
+                .thenComparingDouble(ScoredStudent::scorePercent).reversed()
+                .thenComparing(ScoredStudent::studentName, String.CASE_INSENSITIVE_ORDER));
+
+        List<CourseTopPerformerResponse> topFive = new ArrayList<>();
+        int limit = Math.min(5, scored.size());
+        for (int i = 0; i < limit; i++) {
+            ScoredStudent s = scored.get(i);
+            topFive.add(new CourseTopPerformerResponse(
+                    i + 1,
+                    s.studentId(),
+                    s.studentName(),
+                    s.attendancePercent(),
+                    s.attendedSessions(),
+                    s.totalHeldSessions(),
+                    s.obtainedMarks(),
+                    s.totalMarks(),
+                    s.scorePercent(),
+                    s.studentId().equals(currentUser.getId())
+            ));
+        }
+        return topFive;
     }
 
     @Transactional(readOnly = true)

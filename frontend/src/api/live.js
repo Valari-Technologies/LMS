@@ -216,6 +216,15 @@ export async function getCourseAttendance(courseId) {
   return res.data.data;
 }
 
+export async function getCourseTopPerformers(courseId) {
+  try {
+    const res = await api.get(`/live-sessions/courses/${courseId}/top-performers`);
+    return Array.isArray(res.data?.data) ? res.data.data : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function checkInAttendance(sessionId) {
   const res = await api.post(`/live-sessions/${sessionId}/attendance/check-in`);
   return res.data.data;
