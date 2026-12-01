@@ -4,7 +4,6 @@ import {
   pollStudentDoubtMessages,
   sendStudentDoubt,
   markStudentDoubtRead,
-  getStudentCommunityOverview,
   uploadCommunityMedia
 } from '../api/community';
 import { resolveMediaUrl } from '../utils/mediaUtils';
@@ -293,11 +292,16 @@ export default function StudentTutorDoubtView({
   currentCourse,
   currentUser
 }) {
-  const [courses, setCourses] = useState([]);
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [loadingCourses, setLoadingCourses] = useState(true);
-  const [search, setSearch] = useState('');
-  const [mobileShowChat, setMobileShowChat] = useState(true);
+  const resolvedCourseId = initialCourseId || currentCourse?.id;
+  const [selectedCourse, setSelectedCourse] = useState(() => (
+    resolvedCourseId
+      ? {
+          courseId: resolvedCourseId,
+          courseName: currentCourse?.name || currentCourse?.title || 'Course Doubt Clearance',
+          courseThumbnail: currentCourse?.thumbnail || ''
+        }
+      : null
+  ));
 
   // Conversation state for selected course
   const [messages, setMessages] = useState([]);
@@ -317,62 +321,19 @@ export default function StudentTutorDoubtView({
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
 
-  // Load enrolled courses list
+  // Sync strictly to the active course (do not list other courses)
   useEffect(() => {
-    let mounted = true;
-    async function loadCourseList() {
-      try {
-        setLoadingCourses(true);
-        const list = await getStudentCommunityOverview();
-        if (!mounted) return;
-        let enrolled = Array.isArray(list) ? list : [];
-
-        // Ensure currentCourse is in list
-        const currentIdStr = String(initialCourseId || currentCourse?.id || '');
-        let target = enrolled.find(c => String(c.courseId) === currentIdStr);
-        if (!target && currentCourse) {
-          const fallbackCourse = {
-            courseId: initialCourseId || currentCourse.id,
-            courseName: currentCourse.name || currentCourse.title || 'Course Doubt Desk',
-            courseThumbnail: currentCourse.thumbnail || '',
-            unreadCount: 0,
-            lastMessage: 'Ask your instructor a private doubt'
-          };
-          enrolled = [fallbackCourse, ...enrolled];
-          target = fallbackCourse;
-        }
-
-        setCourses(enrolled);
-
-        if (target) {
-          setSelectedCourse(target);
-          setMobileShowChat(true);
-        } else if (enrolled.length > 0) {
-          setSelectedCourse(enrolled[0]);
-          setMobileShowChat(true);
-        }
-      } catch (err) {
-        console.error('Failed to load courses for doubts:', err);
-        if (currentCourse && mounted) {
-          const fallback = {
-            courseId: initialCourseId || currentCourse.id,
-            courseName: currentCourse.name || currentCourse.title || 'Course Doubt Desk',
-            courseThumbnail: currentCourse.thumbnail || '',
-            unreadCount: 0,
-            lastMessage: ''
-          };
-          setCourses([fallback]);
-          setSelectedCourse(fallback);
-          setMobileShowChat(true);
-        }
-      } finally {
-        if (mounted) setLoadingCourses(false);
-      }
+    const cid = initialCourseId || currentCourse?.id;
+    if (!cid) {
+      setSelectedCourse(null);
+      return;
     }
-
-    loadCourseList();
-    return () => { mounted = false; };
-  }, [initialCourseId, currentCourse]);
+    setSelectedCourse({
+      courseId: cid,
+      courseName: currentCourse?.name || currentCourse?.title || 'Course Doubt Clearance',
+      courseThumbnail: currentCourse?.thumbnail || ''
+    });
+  }, [initialCourseId, currentCourse?.id, currentCourse?.name, currentCourse?.title, currentCourse?.thumbnail]);
 
   // Load messages whenever selectedCourse changes
   useEffect(() => {
@@ -437,11 +398,6 @@ export default function StudentTutorDoubtView({
     }
   }, [messages, loadingMessages]);
 
-  function handleSelectCourse(c) {
-    setSelectedCourse(c);
-    setMobileShowChat(true);
-  }
-
   async function handleSend(customText = null) {
     const toSend = (customText !== null ? customText : text).trim();
     if (!toSend && !selectedFile) return;
@@ -479,12 +435,6 @@ export default function StudentTutorDoubtView({
       if (sent) {
         setMessages(prev => [...prev, sent]);
         lastMsgIdRef.current = sent.id;
-        // Update sidebar last message
-        setCourses(prev => prev.map(item =>
-          String(item.courseId) === String(cId)
-            ? { ...item, lastMessage: toSend || (messageType === 'image' ? '📷 Photo' : '📄 Attachment') }
-            : item
-        ));
       }
       setText('');
       if (textareaRef.current) {
@@ -517,13 +467,9 @@ export default function StudentTutorDoubtView({
     e.target.value = '';
   }
 
-  const filteredCourses = courses.filter(c =>
-    !search || (c.courseName || '').toLowerCase().includes(search.toLowerCase())
-  );
-
   return (
     <div
-      className={`ot-community-wrap ot-dashboard-community-fullbleed ot-dashboard-community-hub ${mobileShowChat ? 'sc-chat-open' : ''}`}
+      className="ot-community-wrap ot-dashboard-community-fullbleed ot-dashboard-community-hub sc-chat-open"
       style={{
         height: '100%',
         maxHeight: '100%',
@@ -540,163 +486,7 @@ export default function StudentTutorDoubtView({
         overflow: 'hidden'
       }}
     >
-      {/* ──────────────────────────────────────────────────────────────────
-          1. Left Sidebar: Channels / Courses List (WhatsApp Style)
-          ────────────────────────────────────────────────────────────────── */}
-      <div className="ot-community-sidebar" style={{ borderRadius: 0 }}>
-        {/* Sidebar Header */}
-        <div style={{
-          padding: '16px 18px 12px',
-          borderBottom: '1px solid #f1f5f9',
-          background: '#ffffff',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Doubt Clearance</span>
-              <span style={{
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                color: '#5A70D3',
-                background: 'rgba(90, 112, 211, 0.1)',
-                padding: '2px 8px',
-                borderRadius: '9999px'
-              }}>
-                1-on-1
-              </span>
-            </div>
-            <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
-              {courses.length} courses
-            </span>
-          </div>
-
-          {/* Search bar */}
-          <div style={{ position: 'relative' }}>
-            <i className="fa-solid fa-magnifying-glass" style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#94a3b8',
-              fontSize: '0.82rem'
-            }} />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search course doubts…"
-              style={{
-                width: '100%',
-                padding: '8px 12px 8px 34px',
-                fontSize: '0.85rem',
-                background: '#f8fafc',
-                color: '#0f172a',
-                border: '1px solid #e2e8f0',
-                borderRadius: '9999px',
-                outline: 'none',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Course Doubt Channels List */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
-          {loadingCourses && courses.length === 0 ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '140px', color: '#5A70D3' }}>
-              <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '22px' }} />
-            </div>
-          ) : (
-            filteredCourses.map(c => {
-              const isActive = String(selectedCourse?.courseId) === String(c.courseId);
-              return (
-                <button
-                  key={c.courseId}
-                  type="button"
-                  className={`ot-community-item ${isActive ? 'active' : ''}`}
-                  onClick={() => handleSelectCourse(c)}
-                  style={{
-                    borderRadius: '12px',
-                    marginBottom: '3px',
-                    borderLeft: isActive ? '3px solid #5A70D3' : '3px solid transparent'
-                  }}
-                >
-                  <div style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    flexShrink: 0,
-                    overflow: 'hidden',
-                    background: isActive ? '#5A70D3' : 'rgba(90, 112, 211, 0.08)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: isActive ? '#ffffff' : '#5A70D3',
-                    fontSize: '18px'
-                  }}>
-                    {c.courseThumbnail
-                      ? <img src={resolveMediaUrl(c.courseThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      : <i className="fa-solid fa-circle-question" />}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{
-                      fontSize: '0.88rem',
-                      fontWeight: 700,
-                      color: isActive ? '#5A70D3' : '#0f172a',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      {c.courseName}
-                    </div>
-                    <div style={{
-                      fontSize: '0.76rem',
-                      color: '#64748b',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      marginTop: '2px'
-                    }}>
-                      {c.lastMessage || 'Private clearance with instructor'}
-                    </div>
-                  </div>
-
-                  {c.unreadCount > 0 && (
-                    <div style={{
-                      minWidth: '20px',
-                      height: '20px',
-                      borderRadius: '9999px',
-                      padding: '0 5px',
-                      background: '#5A70D3',
-                      color: '#ffffff',
-                      fontSize: '0.68rem',
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}>
-                      {c.unreadCount > 99 ? '99+' : c.unreadCount}
-                    </div>
-                  )}
-                </button>
-              );
-            })
-          )}
-
-          {!loadingCourses && filteredCourses.length === 0 && (
-            <div style={{ padding: '30px 16px', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>
-              No doubts match your search
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ──────────────────────────────────────────────────────────────────
-          2. Right Area: Conversation Pane (WhatsApp Style Chat Screen)
-          ────────────────────────────────────────────────────────────────── */}
+      {/* Conversation Pane (Current Course Only) */}
       <div className="ot-community-chat" style={{ borderRadius: 0, minHeight: 0 }}>
         {selectedCourse ? (
           <>
@@ -711,28 +501,6 @@ export default function StudentTutorDoubtView({
               boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
               flexShrink: 0
             }}>
-              {/* Mobile Back Button */}
-              <button
-                type="button"
-                className="ot-whatsapp-back-btn"
-                onClick={() => setMobileShowChat(false)}
-                aria-label="Back to doubts"
-                title="Back to all course doubts"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#0f172a',
-                  fontSize: '1.2rem',
-                  padding: '6px 8px 6px 0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
-              >
-                <i className="fa-solid fa-arrow-left" />
-              </button>
 
               <div style={{
                 width: '40px',
@@ -1142,7 +910,7 @@ export default function StudentTutorDoubtView({
           </>
         ) : (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>
-            Select a course to view doubts
+            Loading course doubt clearance…
           </div>
         )}
       </div>
