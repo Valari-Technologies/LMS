@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, Fragment } from 'react';
 import { getAdminAssessmentAttempts } from '../../api/assessments';
+import { exportToExcel } from '../../utils/excelExport';
 
 export default function AssessmentResultsModal({ assessment, onClose }) {
   const [loading, setLoading] = useState(true);
@@ -248,8 +249,8 @@ export default function AssessmentResultsModal({ assessment, onClose }) {
     return name.trim().charAt(0).toUpperCase();
   };
 
-  // CSV Export
-  const handleExportCsv = () => {
+  // Excel Export (.xlsx)
+  const handleExportExcel = () => {
     if (!batchFilteredAttempts.length) return;
     const headers = [
       'Student Name',
@@ -267,30 +268,27 @@ export default function AssessmentResultsModal({ assessment, onClose }) {
       'Terminated Reason'
     ];
     const rows = batchFilteredAttempts.map(a => [
-      `"${(a.studentName || '').replace(/"/g, '""')}"`,
-      `"${(a.studentEmail || '').replace(/"/g, '""')}"`,
-      `"${(a.batchName || assessment?.batchName || '').replace(/"/g, '""')}"`,
+      a.studentName || '',
+      a.studentEmail || '',
+      a.batchName || assessment?.batchName || '',
       a.attemptNumber,
       a.status,
       a.passed ? 'YES' : 'NO',
       a.obtainedMarks,
       a.totalQuestions,
       a.percentage,
-      a.startedAt ? new Date(a.startedAt).toISOString() : '',
-      a.submittedAt ? new Date(a.submittedAt).toISOString() : '',
+      a.startedAt ? new Date(a.startedAt).toLocaleString() : '',
+      a.submittedAt ? new Date(a.submittedAt).toLocaleString() : '',
       a.durationSeconds || '',
       a.terminatedReason || ''
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
     const safeTitle = (assessment?.title || 'assessment').replace(/[^a-z0-9_-]/gi, '_');
-    link.setAttribute('download', `${safeTitle}_results.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToExcel({
+      rows: [headers, ...rows],
+      sheetName: assessment?.title || 'Assessment Results',
+      fileName: `${safeTitle}_results.xlsx`
+    });
   };
 
   return (
@@ -423,10 +421,10 @@ export default function AssessmentResultsModal({ assessment, onClose }) {
             {batchFilteredAttempts.length > 0 && (
               <button
                 type="button"
-                onClick={handleExportCsv}
+                onClick={handleExportExcel}
                 className="btn btn-sm"
                 style={{
-                  background: '#0284c7',
+                  background: '#059669',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.82rem',
@@ -438,10 +436,10 @@ export default function AssessmentResultsModal({ assessment, onClose }) {
                   borderRadius: '8px',
                   cursor: 'pointer'
                 }}
-                title="Download CSV report"
+                title="Download Excel (.xlsx) report"
               >
-                <i className="fa-solid fa-download"></i>
-                <span className="mobile-hide">Export CSV</span>
+                <i className="fa-solid fa-file-excel"></i>
+                <span className="mobile-hide">Export Excel</span>
               </button>
             )}
 

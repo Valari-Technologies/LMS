@@ -22,6 +22,7 @@ import {
 import { toast, confirmDialog } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
 import { PLAN_DEFINITIONS, PLAN_TYPES, getStudentEnrolledPlan } from '../../utils/courseSellingPlans';
+import { exportToExcel } from '../../utils/excelExport';
 
 function formatLastSeen(timestamp) {
   if (!timestamp) return { primary: 'Offline', secondary: 'No activity recorded', isOnline: false };
@@ -621,33 +622,30 @@ export default function AdminBatchDetailsPage() {
   const isFull = batch.isFull || batch.enrolledCount >= batch.capacity;
   const currencySymbol = courseInfo?.currency === 'USD' ? '$' : '₹';
 
-  // Export filtered students CSV
-  const handleExportStudentsCsv = () => {
+  // Export filtered students Excel (.xlsx)
+  const handleExportStudentsExcel = () => {
     const rows = [
       ['Name', 'Email', 'Enrolled Date', 'Plan', 'Amount Paid', 'Attendance %', 'Assessment Marks', 'Assessment Score %', 'Health Status']
     ];
     filteredStudents.forEach(s => {
       rows.push([
-        `"${(s.studentName || '').replace(/"/g, '""')}"`,
-        `"${(s.studentEmail || '').replace(/"/g, '""')}"`,
+        s.studentName || '',
+        s.studentEmail || '',
         s.enrolledAt ? new Date(s.enrolledAt).toLocaleDateString() : '',
-        `"${s.resolvedPlan?.shortName || s.resolvedPlan?.name || 'Full Access'}"`,
-        s.isFree ? 'Free' : String(s.amountPaid || 0),
+        s.resolvedPlan?.shortName || s.resolvedPlan?.name || 'Full Access',
+        s.isFree ? 'Free' : Number(s.amountPaid || 0),
         `${s.attPct}%`,
         s.assessmentsAttempted > 0 ? `${s.assessmentObtainedMarks}/${s.assessmentTotalMarks}` : '0/0',
         `${s.assessmentScorePct}%`,
         s.crmHealth
       ]);
     });
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${batch.code || 'batch'}-students-crm.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`Exported ${filteredStudents.length} student records`);
+    exportToExcel({
+      rows,
+      sheetName: batch.code || batch.name || 'Batch Students',
+      fileName: `${batch.code || 'batch'}-students-crm.xlsx`
+    });
+    toast.success(`Exported ${filteredStudents.length} student records to Excel`);
   };
 
   // Batch overall live attendance calculations (computed among students with live access)
@@ -821,10 +819,10 @@ export default function AdminBatchDetailsPage() {
           </button>
           <button
             className="btn btn-secondary"
-            onClick={handleExportStudentsCsv}
-            title="Export batch student details as CSV"
+            onClick={handleExportStudentsExcel}
+            title="Export batch student details as Excel (.xlsx)"
           >
-            <i className="fa-solid fa-file-csv" style={{ marginRight: '6px', color: '#5A70D3' }}></i> Export CSV
+            <i className="fa-solid fa-file-excel" style={{ marginRight: '6px', color: '#10b981' }}></i> Export Excel
           </button>
           {!isReadOnly && (
             <button className="btn btn-secondary" onClick={() => setShowEditModal(true)}>
