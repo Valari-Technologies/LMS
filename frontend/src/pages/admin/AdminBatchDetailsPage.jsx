@@ -251,13 +251,15 @@ export default function AdminBatchDetailsPage() {
       : 0;
 
     const onTrackCount = list.filter(s => s.crmHealth === 'ON_TRACK').length;
-    const topPerformers = list
-      .filter(s => s.isTopPerformer)
-      .sort((a, b) => (
-        (b.liveAttPct - a.liveAttPct) ||
-        (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
-        (b.assessmentScorePct - a.assessmentScorePct)
-      ));
+    const compareByPerformance = (a, b) => (
+      (b.liveAttPct - a.liveAttPct) ||
+      (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
+      (b.assessmentScorePct - a.assessmentScorePct) ||
+      (a.studentName || '').localeCompare(b.studentName || '')
+    );
+    const qualifiedTopCount = list.filter(s => s.isTopPerformer).length;
+    // Leaderboard: all batch students ordered by Attendance % then Assessment Total Marks
+    const topPerformers = [...list].sort(compareByPerformance);
     const atRiskStudents = list.filter(s => s.crmHealth === 'AT_RISK');
 
     // Assessment Score Distribution Tiers (Batches belong to Live Courses)
@@ -322,6 +324,7 @@ export default function AdminBatchDetailsPage() {
       avgAssessmentPct,
       assessedCount: assessedStudents.length,
       onTrackCount,
+      qualifiedTopCount,
       topPerformers,
       atRiskStudents,
       assessmentTiers,
@@ -333,7 +336,7 @@ export default function AdminBatchDetailsPage() {
     };
   }, [studentsWithPlan, liveSessions, attendanceRecords]);
 
-  // Filter students by selected purchase plan, CRM health, and search query
+  // Filter and sort students in performance order (Attendance % then Assessment Marks)
   const filteredStudents = useMemo(() => {
     const filtered = (studentsWithPlan || []).filter(s => {
       if (filterPlan !== 'ALL') {
@@ -343,9 +346,8 @@ export default function AdminBatchDetailsPage() {
           return false;
         }
       }
-      if (filterHealth !== 'ALL') {
+      if (filterHealth !== 'ALL' && filterHealth !== 'TOP') {
         if (filterHealth === 'AT_RISK' && s.crmHealth !== 'AT_RISK') return false;
-        if (filterHealth === 'TOP' && !s.isTopPerformer) return false;
         if (filterHealth === 'ON_TRACK' && s.crmHealth !== 'ON_TRACK') return false;
       }
       if (searchQuery.trim()) {
@@ -357,14 +359,12 @@ export default function AdminBatchDetailsPage() {
       return true;
     });
 
-    if (filterHealth === 'TOP') {
-      return [...filtered].sort((a, b) => (
-        (b.liveAttPct - a.liveAttPct) ||
-        (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
-        (b.assessmentScorePct - a.assessmentScorePct)
-      ));
-    }
-    return filtered;
+    return [...filtered].sort((a, b) => (
+      (b.liveAttPct - a.liveAttPct) ||
+      (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
+      (b.assessmentScorePct - a.assessmentScorePct) ||
+      (a.studentName || '').localeCompare(b.studentName || '')
+    ));
   }, [studentsWithPlan, filterPlan, filterHealth, searchQuery]);
 
   const pageSize = 20;
@@ -915,7 +915,7 @@ export default function AdminBatchDetailsPage() {
               <AnimatedNumber value={crmAnalytics.atRiskStudents.length} />
             </div>
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: '3px' }}>
-              {crmAnalytics.topPerformers.length} top • {batchAssessments.length} quizzes
+              {crmAnalytics.qualifiedTopCount} top • {batchAssessments.length} quizzes
             </div>
           </div>
         </div>
@@ -1062,10 +1062,10 @@ export default function AdminBatchDetailsPage() {
                   Ranked by Attendance % then Assessment Marks
                 </div>
                 {crmAnalytics.topPerformers.length === 0 ? (
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No standout students yet</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No students enrolled yet</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {crmAnalytics.topPerformers.slice(0, 4).map(st => (
+                    {crmAnalytics.topPerformers.slice(0, 4).map((st, rIdx) => (
                       <button
                         key={st.enrollmentId}
                         type="button"
@@ -1076,7 +1076,9 @@ export default function AdminBatchDetailsPage() {
                           cursor: 'pointer', textAlign: 'left', boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                         }}
                       >
-                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{st.studentName}</span>
+                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          #{rIdx + 1} {st.studentName}
+                        </span>
                         <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#059669', flexShrink: 0, whiteSpace: 'nowrap' }}>
                           {st.hasHeldSessions ? `${st.liveAttPct}% Att` : ''}
                           {st.hasHeldSessions && st.assessmentsAttempted > 0 ? ' • ' : ''}
@@ -1490,7 +1492,7 @@ export default function AdminBatchDetailsPage() {
           <table className="modern-table">
             <thead>
               <tr>
-                <th style={{ width: '60px', textAlign: 'center' }}>S.No</th>
+                <th style={{ width: '70px', textAlign: 'center' }}>Rank</th>
                 <th>Student Name</th>
                 <th>Email</th>
                 <th>Enrolled Date</th>
@@ -1534,8 +1536,8 @@ export default function AdminBatchDetailsPage() {
                     className="student-batch-table-row"
                     title="Click to view student details, curriculum progress, attendance & assessment marks"
                   >
-                    <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--text-muted)' }}>
-                      {page * 20 + idx + 1}
+                    <td style={{ textAlign: 'center', fontWeight: 700, color: (page * pageSize + idx) < 3 ? '#5A70D3' : 'var(--text-muted)' }}>
+                      #{page * pageSize + idx + 1}
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
