@@ -1312,6 +1312,29 @@ export default function LearningPage() {
         if (targetContentId && allItems.length > 0) {
           initialItem = allItems.find(it => String(it.id) === String(targetContentId));
         }
+        if (!initialItem && allItems.length > 0) {
+          const orderedItems = (sectionData || []).flatMap(s => contentMap[s.id] || []);
+          let latestProgItem = null;
+          let latestTime = 0;
+          for (const item of orderedItems) {
+            const prog = pMap[item.id];
+            if (prog && !prog.completed && prog.lastAccessedAt) {
+              const t = new Date(prog.lastAccessedAt).getTime() || 0;
+              if (t >= latestTime) {
+                latestTime = t;
+                latestProgItem = item;
+              }
+            }
+          }
+          if (latestProgItem) {
+            initialItem = latestProgItem;
+          } else {
+            const hasAnyProgress = orderedItems.some(it => pMap[it.id]?.completed || (pMap[it.id]?.videoPosition || 0) > 0);
+            if (hasAnyProgress) {
+              initialItem = orderedItems.find(it => !pMap[it.id]?.completed) || orderedItems[0];
+            }
+          }
+        }
         if (!initialItem) {
           const firstWithContent = (sectionData || []).find((s) => contentMap[s.id]?.length);
           if (firstWithContent && contentMap[firstWithContent.id]?.length > 0) {

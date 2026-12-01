@@ -421,11 +421,13 @@ public class ProgressService {
                 continue;
             }
             CourseProgressResponse courseProg = getCourseProgress(courseId, student);
+            String courseType = section.getCourse().getCourseType();
             return Optional.of(new ContinueLearningResponse(
                     courseId, section.getCourse().getName(),
                     section.getId(), section.getTitle(),
                     content.getId(), content.getTitle(),
-                    courseProg.progressPercent()
+                    courseProg.progressPercent(),
+                    courseType != null ? courseType : "live"
             ));
         }
         return Optional.empty();

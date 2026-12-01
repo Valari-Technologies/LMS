@@ -1,9 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { myCourses } from '../../api/enrollment';
+import { getCourse } from '../../api/courses';
 import { getCourseProgress } from '../../api/progress';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
-import { getCourseAccessTimestamp } from '../../utils/courseHistory';
+import { getCourseAccessTimestamp, recordCourseAccess } from '../../utils/courseHistory';
+import { getCourseLaunchPath } from '../../utils/courseNavigation';
 
 export default function MyCoursesPage() {
   const [courses, setCourses] = useState([]);
@@ -27,17 +29,21 @@ export default function MyCoursesPage() {
         try {
           const enriched = await Promise.all(
             list.map(async (c) => {
-              if (typeof c.totalContents === 'number') return c;
-              try {
-                const prog = await getCourseProgress(c.courseId);
-                return {
-                  ...c,
+              const needsProgress = typeof c.totalContents !== 'number';
+              const needsCourseType = !c.courseType;
+              if (!needsProgress && !needsCourseType) return c;
+              const [prog, courseInfo] = await Promise.all([
+                needsProgress ? getCourseProgress(c.courseId).catch(() => null) : Promise.resolve(null),
+                needsCourseType ? getCourse(c.courseId).catch(() => null) : Promise.resolve(null),
+              ]);
+              return {
+                ...c,
+                ...(prog ? {
                   totalContents: prog?.totalContents ?? 0,
-                  progressPercent: prog?.progressPercent ?? c.progressPercent ?? 0
-                };
-              } catch {
-                return c;
-              }
+                  progressPercent: prog?.progressPercent ?? c.progressPercent ?? 0,
+                } : {}),
+                ...(courseInfo?.courseType ? { courseType: courseInfo.courseType } : {}),
+              };
             })
           );
           setCourses(enriched);
@@ -76,6 +82,21 @@ export default function MyCoursesPage() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleOpenCourse = async (course) => {
+    const cid = course.courseId || course.id;
+    recordCourseAccess(cid);
+    if (course.courseType) {
+      navigate(getCourseLaunchPath(course));
+      return;
+    }
+    try {
+      const details = await getCourse(cid);
+      navigate(getCourseLaunchPath({ ...course, courseType: details?.courseType }));
+    } catch {
+      navigate(getCourseLaunchPath(course));
+    }
+  };
 
   // Sort courses by last accessed history, then progress
   const sortedCourses = [...courses].sort((a, b) => {
@@ -533,7 +554,7 @@ export default function MyCoursesPage() {
                   {/* Thumbnail / Media Container */}
                   <div
                     className="ot-card-thumb-wrap"
-                    onClick={() => navigate(`/student/courses/${c.courseId}/dashboard`)}
+                    onClick={() => handleOpenCourse(c)}
                     style={{ cursor: 'pointer' }}
                     title="Go to Course"
                   >
@@ -799,7 +820,7 @@ export default function MyCoursesPage() {
                         <h3
                           className="ot-card-title"
                           title={c.courseName}
-                          onClick={() => navigate(`/student/courses/${c.courseId}/dashboard`)}
+                          onClick={() => handleOpenCourse(c)}
                           style={{ cursor: 'pointer' }}
                         >
                           {c.courseName}
@@ -887,9 +908,9 @@ export default function MyCoursesPage() {
 
                     {/* Action Buttons Row */}
                     <div className="ot-card-actions-row">
-                      {/* Primary Button: Opens Course Dashboard */}
+                      {/* Primary Button: Opens Video Player for video courses or Course Dashboard for live courses */}
                       <button
-                        onClick={() => navigate(`/student/courses/${c.courseId}/dashboard`)}
+                        onClick={() => handleOpenCourse(c)}
                         className="ot-card-primary-btn"
                         style={{
                           flex: 1,

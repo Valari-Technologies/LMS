@@ -20,6 +20,7 @@ import {
   deleteMyCourseReview
 } from '../../api/reviews';
 import { getCourseDefaultRating } from '../../utils/courseRatingUtils';
+import { getCourseLaunchPath } from '../../utils/courseNavigation';
 import { toast, confirmDialog } from '../../context/NotificationContext';
 
 export default function CourseDetailsPage() {
@@ -474,13 +475,13 @@ export default function CourseDetailsPage() {
           code: enrRes?.batchCode || chosen?.code
         });
       }
-      navigate(`/student/learn/${id}`);
+      navigate(getCourseLaunchPath(course || { id }));
     } catch (err) {
       if (err.response?.status === 401 || err.response?.data?.error?.code === 'UNAUTHORIZED') {
         navigate(`/login?redirect=${encodeURIComponent(`/student/courses/${id}`)}`);
       } else if (err.response?.data?.code === 'ALREADY_ENROLLED') {
         setIsEnrolled(true);
-        navigate(`/student/learn/${id}`);
+        navigate(getCourseLaunchPath(course || { id }));
       } else {
         setError(err.response?.data?.message || 'Could not enroll in course.');
       }
@@ -2573,7 +2574,7 @@ export default function CourseDetailsPage() {
                   className="ot-cd-play-btn"
                   onClick={() => {
                     if (isEnrolled) {
-                      navigate(`/student/courses/${course.id}/dashboard`);
+                      navigate(getCourseLaunchPath(course));
                     } else if (!isBatchFull) {
                       if (isPaidCourse) {
                         if (!user) {
@@ -2954,7 +2955,7 @@ export default function CourseDetailsPage() {
                   <button
                     type="button"
                     className="ot-cd-btn-primary"
-                    onClick={() => navigate(`/student/courses/${course.id}/dashboard`)}
+                    onClick={() => navigate(getCourseLaunchPath(course))}
                   >
                     <i className="fa-solid fa-play" style={{ fontSize: '0.85rem' }}></i>
                     <span>Go to Course</span>
@@ -3081,7 +3082,7 @@ export default function CourseDetailsPage() {
         onSuccess={() => {
           setIsEnrolled(true);
           setShowPaymentModal(false);
-          navigate(`/student/learn/${course.id}`);
+          navigate(getCourseLaunchPath(course));
         }}
       />
     </div>

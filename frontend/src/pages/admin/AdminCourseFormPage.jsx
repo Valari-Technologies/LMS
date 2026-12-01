@@ -525,7 +525,7 @@ export default function AdminCourseFormPage() {
                       icon: 'fa-solid fa-circle-play',
                       color: '#059669',
                       bg: 'rgba(16, 185, 129, 0.08)',
-                      desc: 'Self-paced recorded lectures. Students land on a progress-tracking dashboard with a "Resume Learning" button.'
+                      desc: 'Self-paced recorded lectures. Clicking Start Learning or Resume Learning opens the video player page directly.'
                     },
                   ].map((opt) => (
                     <div

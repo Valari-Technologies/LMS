@@ -7,6 +7,7 @@ import { resolveMediaUrl } from '../utils/mediaUtils';
 import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../utils/couponUtils';
 import { validateCoupon, getAvailableCoupons } from '../api/coupons';
 import { saveStudentEnrolledPlan, PLAN_DEFINITIONS, PLAN_TYPES } from '../utils/courseSellingPlans';
+import { getCourseLaunchPath } from '../utils/courseNavigation';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 
 export default function CoursePaymentModal({ course, batchId, isOpen, onClose, onSuccess, initialCoupon = null, selectedPlan = null }) {
@@ -538,7 +539,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                 className="btn btn-primary"
                 onClick={() => {
                   onClose();
-                  navigate(`/student/courses/${course.id}/dashboard`);
+                  navigate(getCourseLaunchPath(course));
                 }}
                 style={{
                   flex: 1.6,

@@ -14,6 +14,7 @@ import PromoBannerSection from '../../components/PromoBannerSection';
 import EnrolledCoursesRowSection from '../../components/EnrolledCoursesRowSection';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { getCourseDefaultRating } from '../../utils/courseRatingUtils';
+import { getCourseLaunchPath, isVideoCourse } from '../../utils/courseNavigation';
 
 /** Status computation: completed/cancelled are respected; time-passed sessions show live */
 function getLiveEffectiveStatus(session) {
@@ -251,7 +252,12 @@ export default function StudentDashboard() {
       setCatalogCourses(arr);
       setCategories(cat?.content || []);
       setContinueLearning(cl);
-      setEnrolledCourses(mc?.content || []);
+      const catalogTypeById = new Map(arr.map(item => [String(item.id), item.courseType]));
+      const enrichedEnrolled = (mc?.content || []).map(c => ({
+        ...c,
+        courseType: c.courseType || catalogTypeById.get(String(c.courseId || c.id)) || undefined,
+      }));
+      setEnrolledCourses(enrichedEnrolled);
       const liveList = live || [];
       setRawLiveSessions(liveList);
       setUpcomingLive(applyLiveFilter(liveList));
@@ -358,9 +364,23 @@ export default function StudentDashboard() {
        continueLearning)
     : null;
 
-  const activeContinueCourse = user
+  const rawContinueCourse = user
     ? (continueCourse || (enrolledCourses && enrolledCourses.length > 0 ? enrolledCourses[0] : null))
     : null;
+
+  const activeContinueCourseId = rawContinueCourse?.courseId || rawContinueCourse?.id;
+  const activeContinueCourse = rawContinueCourse
+    ? {
+        ...rawContinueCourse,
+        courseType:
+          rawContinueCourse.courseType ||
+          continueLearning?.courseType ||
+          catalogCourses.find(c => String(c.id) === String(activeContinueCourseId))?.courseType ||
+          'live',
+      }
+    : null;
+  const activeContinueIsVideo = isVideoCourse(activeContinueCourse);
+  const activeContinueProgress = continueLearning?.courseProgressPercent ?? (activeContinueCourse?.progressPercent ?? 0);
 
 
   return (
@@ -460,7 +480,7 @@ export default function StudentDashboard() {
             <div className="ot-continue-body-row">
               <div className="ot-continue-course-info">
                 <Link
-                  to={`/student/courses/${activeContinueCourse?.courseId || activeContinueCourse?.id}/dashboard`}
+                  to={getCourseLaunchPath(activeContinueCourse)}
                   className="ot-continue-thumb-box"
                   style={{ textDecoration: 'none', cursor: 'pointer', display: 'flex' }}
                   title="Go to Course"
@@ -486,7 +506,7 @@ export default function StudentDashboard() {
                   <span className="ot-badge-in-progress">In Progress</span>
                   <h4 className="ot-continue-course-title">
                     <Link
-                      to={`/student/courses/${activeContinueCourse?.courseId || activeContinueCourse?.id}/dashboard`}
+                      to={getCourseLaunchPath(activeContinueCourse)}
                       style={{ color: 'inherit', textDecoration: 'none' }}
                       title="Go to Course"
                     >
@@ -522,19 +542,27 @@ export default function StudentDashboard() {
 
               <div className="ot-continue-actions">
                 <Link
-                  to={`/student/courses/${activeContinueCourse?.courseId || activeContinueCourse?.id}/dashboard`}
+                  to={getCourseLaunchPath(activeContinueCourse)}
                   className="ot-continue-resume-btn"
                 >
-                  <span>Go to Course</span>
+                  <span>
+                    {activeContinueIsVideo
+                      ? (activeContinueProgress > 0 ? 'Resume Learning' : 'Start Learning')
+                      : 'Go to Course'}
+                  </span>
                   <i className="fa-solid fa-arrow-right"></i>
                 </Link>
                 <Link
-                  to={`/student/courses/${activeContinueCourse?.courseId || activeContinueCourse?.id}/dashboard?tab=lecture`}
+                  to={
+                    activeContinueIsVideo
+                      ? `/student/courses/${activeContinueCourseId}/dashboard`
+                      : `/student/learn/${activeContinueCourseId}`
+                  }
                   className="ot-continue-mylearning-link"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  <i className="fa-solid fa-play" style={{ fontSize: '0.74rem' }}></i>
-                  <span>Direct Lesson Player</span>
+                  <i className={activeContinueIsVideo ? 'fa-solid fa-chart-pie' : 'fa-solid fa-play'} style={{ fontSize: '0.74rem' }}></i>
+                  <span>{activeContinueIsVideo ? 'Course Dashboard' : 'Direct Lesson Player'}</span>
                 </Link>
               </div>
             </div>
@@ -754,6 +782,7 @@ export default function StudentDashboard() {
       {user && enrolledCourses.length > 0 && (
         <EnrolledCoursesRowSection
           courses={enrolledCourses}
+          fallbackCourses={catalogCourses}
           continueLearning={continueLearning}
         />
       )}

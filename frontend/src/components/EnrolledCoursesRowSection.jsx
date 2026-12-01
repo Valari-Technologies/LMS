@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { getCourse } from '../api/courses';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import { getCourseAccessTimestamp, recordCourseAccess } from '../utils/courseHistory';
+import { getCourseLaunchPath } from '../utils/courseNavigation';
 
 // Curated default courses matching OneTutor reference if no courses are enrolled yet
 const DEFAULT_TECH_COURSES = [
@@ -173,10 +175,23 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
     }
   };
 
-  const handleCardAction = (course, isDone) => {
+  const handleCardAction = async (course, isDone) => {
     const id = course.courseId || course.id;
     recordCourseAccess(id);
-    navigate(`/student/courses/${id}/dashboard`);
+    const matchedFallback = Array.isArray(fallbackCourses)
+      ? fallbackCourses.find(fc => String(fc.id || fc.courseId) === String(id))
+      : null;
+    const knownType = course.courseType || matchedFallback?.courseType;
+    if (knownType) {
+      navigate(getCourseLaunchPath({ ...course, courseType: knownType }));
+      return;
+    }
+    try {
+      const details = await getCourse(id);
+      navigate(getCourseLaunchPath({ ...course, courseType: details?.courseType }));
+    } catch {
+      navigate(getCourseLaunchPath(course));
+    }
   };
 
   // Helper to prevent repeating "Batch Batch A"
@@ -837,7 +852,7 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                           }}
                         >
                           <i className="fa-solid fa-play" style={{ fontSize: '0.78rem' }}></i>
-                          <span>Start Learning</span>
+                          <span>{pct > 0 ? 'Resume Learning' : 'Start Learning'}</span>
                         </button>
                       )}
 

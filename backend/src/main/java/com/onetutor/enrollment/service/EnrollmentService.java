@@ -203,7 +203,9 @@ public class EnrollmentService {
                 }
                 String categoryName = course.getCategory() != null ? course.getCategory().getName() : null;
                 String batchName = batch != null ? batch.getName() : null;
-                String learnUrl = appBaseUrl + "/student/learn/" + course.getId();
+                String learnUrl = appBaseUrl + ("video".equalsIgnoreCase(course.getCourseType())
+                        ? "/student/learn/" + course.getId()
+                        : "/student/courses/" + course.getId() + "/dashboard");
 
                 emailService.sendEnrollmentGreetingEmail(
                         student.getEmail(),
@@ -241,7 +243,8 @@ public class EnrollmentService {
                     e.getBatch() != null ? e.getBatch().getName() : null,
                     e.getCourse().getLevel(),
                     e.getPlanType() != null ? e.getPlanType() : "FULL_ACCESS",
-                    totalContents
+                    totalContents,
+                    e.getCourse().getCourseType() != null ? e.getCourse().getCourseType() : "live"
             );
         }));
     }
