@@ -26,4 +26,9 @@ public interface AssessmentAttemptRepository extends JpaRepository<AssessmentAtt
 
     @Query("SELECT a FROM AssessmentAttempt a WHERE a.student.id = :studentId AND a.content.id = :contentId AND a.status = com.onetutor.assessments.entity.AssessmentStatus.COMPLETED ORDER BY a.percentage DESC")
     List<AssessmentAttempt> findPassedAttempts(@Param("studentId") Long studentId, @Param("contentId") Long contentId);
+
+    @Query("SELECT a FROM AssessmentAttempt a JOIN FETCH a.assessment ass JOIN a.content c JOIN c.section s " +
+           "WHERE s.course.id = :courseId AND a.student.id IN :studentIds")
+    List<AssessmentAttempt> findAllByCourseIdAndStudentIdIn(@Param("courseId") Long courseId,
+                                                            @Param("studentIds") List<Long> studentIds);
 }

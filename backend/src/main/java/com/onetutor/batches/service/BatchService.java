@@ -1,5 +1,8 @@
 package com.onetutor.batches.service;
 
+import com.onetutor.assessments.entity.AssessmentAttempt;
+import com.onetutor.assessments.entity.AssessmentStatus;
+import com.onetutor.assessments.repository.AssessmentAttemptRepository;
 import com.onetutor.audit.service.AuditService;
 import com.onetutor.batches.dto.*;
 import com.onetutor.batches.entity.Batch;
@@ -20,6 +23,7 @@ import com.onetutor.progress.service.ProgressService;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
 import com.onetutor.users.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -40,6 +44,7 @@ public class BatchService {
     private final ProgressService progressService;
     private final NotificationService notificationService;
     private final TrainerScopeService trainerScopeService;
+    private final AssessmentAttemptRepository assessmentAttemptRepository;
 
     public BatchService(BatchRepository batchRepository,
                         CourseRepository courseRepository,
@@ -49,6 +54,20 @@ public class BatchService {
                         ProgressService progressService,
                         NotificationService notificationService,
                         TrainerScopeService trainerScopeService) {
+        this(batchRepository, courseRepository, enrollmentRepository, userRepository,
+                auditService, progressService, notificationService, trainerScopeService, null);
+    }
+
+    @Autowired
+    public BatchService(BatchRepository batchRepository,
+                        CourseRepository courseRepository,
+                        EnrollmentRepository enrollmentRepository,
+                        UserRepository userRepository,
+                        AuditService auditService,
+                        ProgressService progressService,
+                        NotificationService notificationService,
+                        TrainerScopeService trainerScopeService,
+                        AssessmentAttemptRepository assessmentAttemptRepository) {
         this.batchRepository = batchRepository;
         this.courseRepository = courseRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -57,6 +76,7 @@ public class BatchService {
         this.progressService = progressService;
         this.notificationService = notificationService;
         this.trainerScopeService = trainerScopeService;
+        this.assessmentAttemptRepository = assessmentAttemptRepository;
     }
 
     /** Looks up and validates a trainerId from a create/update batch request; null clears the trainer. */
@@ -215,6 +235,35 @@ public class BatchService {
         trainerScopeService.assertOwnsBatch(actor, batch);
 
         Page<Enrollment> page = enrollmentRepository.findBatchStudentsWithUser(batchId, EnrollmentStatus.active, pageable);
+
+        // Preload best submitted assessment attempt per assessment for all students in this page
+        java.util.Map<Long, java.util.Map<Long, AssessmentAttempt>> bestAttemptsByStudent = new java.util.HashMap<>();
+        List<Long> studentIds = page.getContent().stream()
+                .map(e -> e.getStudent() != null ? e.getStudent().getId() : null)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (assessmentAttemptRepository != null && batch.getCourse() != null && !studentIds.isEmpty()) {
+            try {
+                List<AssessmentAttempt> attempts = assessmentAttemptRepository
+                        .findAllByCourseIdAndStudentIdIn(batch.getCourse().getId(), studentIds);
+                for (AssessmentAttempt attempt : attempts) {
+                    if (attempt.getStatus() != AssessmentStatus.COMPLETED && attempt.getStatus() != AssessmentStatus.FAILED) {
+                        continue;
+                    }
+                    Long sid = attempt.getStudent().getId();
+                    Long assId = attempt.getAssessment().getId();
+                    bestAttemptsByStudent
+                            .computeIfAbsent(sid, k -> new java.util.HashMap<>())
+                            .merge(assId, attempt, (a, b) -> {
+                                int cmpMarks = Integer.compare(b.getObtainedMarks(), a.getObtainedMarks());
+                                if (cmpMarks != 0) return cmpMarks > 0 ? b : a;
+                                return b.getPercentage() >= a.getPercentage() ? b : a;
+                            });
+                }
+            } catch (Exception ignored) {}
+        }
+
         return PageResponse.from(page.map(e -> {
             Double progressPercent = 0.0;
             Integer completedContents = 0;
@@ -229,7 +278,24 @@ public class BatchService {
                     }
                 }
             } catch (Exception ignored) {}
-            return BatchStudentResponse.from(e, progressPercent, completedContents, totalContents);
+
+            java.util.Map<Long, AssessmentAttempt> studentAttempts = bestAttemptsByStudent.getOrDefault(
+                    e.getStudent().getId(), java.util.Collections.emptyMap());
+            int obtainedMarks = 0;
+            int totalMarks = 0;
+            for (AssessmentAttempt best : studentAttempts.values()) {
+                obtainedMarks += best.getObtainedMarks();
+                totalMarks += best.getTotalQuestions();
+            }
+            double scorePercent = totalMarks > 0
+                    ? Math.round((obtainedMarks * 1000.0) / totalMarks) / 10.0
+                    : 0.0;
+
+            return BatchStudentResponse.from(
+                    e, progressPercent, completedContents, totalContents,
+                    100.0, 0, 0, 0,
+                    obtainedMarks, totalMarks, scorePercent, studentAttempts.size()
+            );
         }));
     }
 

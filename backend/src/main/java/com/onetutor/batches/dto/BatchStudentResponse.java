@@ -21,10 +21,40 @@ public record BatchStudentResponse(
         Integer missedSessions,
         String planType,
         String pricingType,
-        Double amountPaid
+        Double amountPaid,
+        Integer assessmentObtainedMarks,
+        Integer assessmentTotalMarks,
+        Double assessmentScorePercent,
+        Integer assessmentsAttempted
 ) {
+    public BatchStudentResponse(
+            Long enrollmentId,
+            Long studentId,
+            String studentName,
+            String studentEmail,
+            String profileImage,
+            String status,
+            Instant enrolledAt,
+            Double progressPercent,
+            Integer completedContents,
+            Integer totalContents,
+            Double attendanceRate,
+            Integer attendedSessions,
+            Integer totalHeldSessions,
+            Integer missedSessions,
+            String planType,
+            String pricingType,
+            Double amountPaid
+    ) {
+        this(enrollmentId, studentId, studentName, studentEmail, profileImage, status, enrolledAt,
+                progressPercent, completedContents, totalContents, attendanceRate, attendedSessions,
+                totalHeldSessions, missedSessions, planType, pricingType, amountPaid,
+                0, 0, 0.0, 0);
+    }
+
     public static BatchStudentResponse from(Enrollment e, Double progressPercent, Integer completedContents, Integer totalContents,
-                                            Double attendanceRate, Integer attendedSessions, Integer totalHeldSessions, Integer missedSessions) {
+                                            Double attendanceRate, Integer attendedSessions, Integer totalHeldSessions, Integer missedSessions,
+                                            Integer assessmentObtainedMarks, Integer assessmentTotalMarks, Double assessmentScorePercent, Integer assessmentsAttempted) {
         return new BatchStudentResponse(
                 e.getId(),
                 e.getStudent().getId(),
@@ -42,8 +72,19 @@ public record BatchStudentResponse(
                 missedSessions != null ? missedSessions : 0,
                 e.getPlanType() != null ? e.getPlanType() : "FULL_ACCESS",
                 e.getPricingType() != null ? e.getPricingType() : "free",
-                e.getAmountPaidDouble()
+                e.getAmountPaidDouble(),
+                assessmentObtainedMarks != null ? assessmentObtainedMarks : 0,
+                assessmentTotalMarks != null ? assessmentTotalMarks : 0,
+                assessmentScorePercent != null ? assessmentScorePercent : 0.0,
+                assessmentsAttempted != null ? assessmentsAttempted : 0
         );
+    }
+
+    public static BatchStudentResponse from(Enrollment e, Double progressPercent, Integer completedContents, Integer totalContents,
+                                            Double attendanceRate, Integer attendedSessions, Integer totalHeldSessions, Integer missedSessions) {
+        return from(e, progressPercent, completedContents, totalContents,
+                attendanceRate, attendedSessions, totalHeldSessions, missedSessions,
+                0, 0, 0.0, 0);
     }
 
     public static BatchStudentResponse from(Enrollment e, Double progressPercent, Integer completedContents, Integer totalContents) {

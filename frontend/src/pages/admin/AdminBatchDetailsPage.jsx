@@ -148,29 +148,56 @@ export default function AdminBatchDetailsPage() {
   const [submittingBatchChange, setSubmittingBatchChange] = useState(false);
   const [batchChangeError, setBatchChangeError] = useState('');
 
-  // Enhance students with resolved plan, live attendance, progress, and CRM health status
+  // Enhance students with resolved plan, live attendance, assessment scores, progress, and CRM health status
   const studentsWithPlan = useMemo(() => {
     const nowTime = new Date();
     const heldCount = liveSessions.filter(s => s.status === 'completed' || (s.scheduledAt && new Date(s.scheduledAt) <= nowTime)).length;
+    const courseHasAssessments = batchAssessments.length > 0 || (students || []).some(st => (st.assessmentsAttempted || 0) > 0);
 
     return (students || []).map(s => {
       const plan = getStudentEnrolledPlan(batch?.courseId, s.studentId || s.studentEmail, s);
       const isFree = s.pricingType === 'free' || Number(s.amountPaid || 0) === 0;
       const planType = s.planType || plan?.id || (isFree ? 'FREE' : 'FULL_ACCESS');
       const att = computeStudentAttendance(s, liveSessions, attendanceRecords);
+      const hasHeldSessions = att.totalHeld > 0 && planType !== PLAN_TYPES.RECORDED_ONLY;
       const attPct = att.totalHeld > 0 ? (att.percentage ?? 0) : 100;
+      const liveAttPct = hasHeldSessions ? (att.percentage ?? 0) : 0;
       const progPct = Math.min(100, Math.round(s.progressPercent || 0));
 
+      const assessmentObtainedMarks = Number(s.assessmentObtainedMarks || 0);
+      const assessmentTotalMarks = Number(s.assessmentTotalMarks || 0);
+      const assessmentsAttempted = Number(s.assessmentsAttempted || 0);
+      const assessmentScorePct = assessmentTotalMarks > 0
+        ? Math.round((assessmentObtainedMarks / assessmentTotalMarks) * 100)
+        : 0;
+
+      const isCompleted = progPct >= 100 && (s.totalContents || 0) > 0;
+
+      // Top Performer calculation: Attendance % + Assessment Total Marks
+      let isTopPerformer = false;
+      if (hasHeldSessions && courseHasAssessments) {
+        isTopPerformer = liveAttPct >= 75 && assessmentsAttempted > 0 && assessmentScorePct >= 60 && assessmentObtainedMarks > 0;
+      } else if (hasHeldSessions && !courseHasAssessments) {
+        isTopPerformer = liveAttPct >= 80;
+      } else if (!hasHeldSessions && courseHasAssessments) {
+        isTopPerformer = assessmentsAttempted > 0 && assessmentScorePct >= 60 && assessmentObtainedMarks > 0;
+      }
+
+      const combinedPerformancePct = (hasHeldSessions && courseHasAssessments)
+        ? Math.round((liveAttPct + assessmentScorePct) / 2)
+        : (hasHeldSessions ? Math.round(liveAttPct) : (assessmentsAttempted > 0 ? assessmentScorePct : 0));
+
       let crmHealth = 'ON_TRACK';
-      if (progPct >= 100 && (s.totalContents || 0) > 0) {
+      if (isTopPerformer) {
+        crmHealth = 'TOP';
+      } else if (isCompleted) {
         crmHealth = 'COMPLETED';
       } else if (
         (heldCount > 0 && planType !== PLAN_TYPES.RECORDED_ONLY && attPct < 50) ||
+        (assessmentsAttempted > 0 && assessmentScorePct < 40) ||
         ((s.totalContents || 0) > 0 && progPct === 0)
       ) {
         crmHealth = 'AT_RISK';
-      } else if (progPct >= 50 || (heldCount > 0 && attPct >= 80)) {
-        crmHealth = 'TOP';
       }
 
       return {
@@ -180,11 +207,20 @@ export default function AdminBatchDetailsPage() {
         isFree,
         att,
         attPct,
+        liveAttPct,
+        hasHeldSessions,
         progPct,
+        assessmentObtainedMarks,
+        assessmentTotalMarks,
+        assessmentsAttempted,
+        assessmentScorePct,
+        isCompleted,
+        isTopPerformer,
+        combinedPerformancePct,
         crmHealth
       };
     });
-  }, [students, batch?.courseId, liveSessions, attendanceRecords]);
+  }, [students, batch?.courseId, liveSessions, attendanceRecords, batchAssessments]);
 
   // Compute breakdown counts across the batch
   const planCounts = useMemo(() => {
@@ -220,8 +256,15 @@ export default function AdminBatchDetailsPage() {
       ? Math.round(studentsWithVideos.reduce((sum, s) => sum + s.progPct, 0) / studentsWithVideos.length)
       : 0;
 
-    const completedCount = list.filter(s => s.crmHealth === 'COMPLETED').length;
-    const topPerformers = list.filter(s => s.crmHealth === 'TOP' || s.crmHealth === 'COMPLETED');
+    const completedCount = list.filter(s => s.isCompleted).length;
+    const topPerformers = list
+      .filter(s => s.isTopPerformer)
+      .sort((a, b) => (
+        (b.liveAttPct - a.liveAttPct) ||
+        (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
+        (b.assessmentScorePct - a.assessmentScorePct) ||
+        (b.progPct - a.progPct)
+      ));
     const atRiskStudents = list.filter(s => s.crmHealth === 'AT_RISK');
 
     // Progress Distribution Tiers
@@ -298,7 +341,7 @@ export default function AdminBatchDetailsPage() {
 
   // Filter students by selected purchase plan, CRM health, and search query
   const filteredStudents = useMemo(() => {
-    return (studentsWithPlan || []).filter(s => {
+    const filtered = (studentsWithPlan || []).filter(s => {
       if (filterPlan !== 'ALL') {
         if (filterPlan === 'FREE') {
           if (!s.isFree) return false;
@@ -308,8 +351,8 @@ export default function AdminBatchDetailsPage() {
       }
       if (filterHealth !== 'ALL') {
         if (filterHealth === 'AT_RISK' && s.crmHealth !== 'AT_RISK') return false;
-        if (filterHealth === 'TOP' && s.crmHealth !== 'TOP' && s.crmHealth !== 'COMPLETED') return false;
-        if (filterHealth === 'COMPLETED' && s.crmHealth !== 'COMPLETED') return false;
+        if (filterHealth === 'TOP' && !s.isTopPerformer) return false;
+        if (filterHealth === 'COMPLETED' && !s.isCompleted) return false;
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -319,6 +362,16 @@ export default function AdminBatchDetailsPage() {
       }
       return true;
     });
+
+    if (filterHealth === 'TOP') {
+      return [...filtered].sort((a, b) => (
+        (b.liveAttPct - a.liveAttPct) ||
+        (b.assessmentObtainedMarks - a.assessmentObtainedMarks) ||
+        (b.assessmentScorePct - a.assessmentScorePct) ||
+        (b.progPct - a.progPct)
+      ));
+    }
+    return filtered;
   }, [studentsWithPlan, filterPlan, filterHealth, searchQuery]);
 
   const pageSize = 20;
@@ -1010,9 +1063,12 @@ export default function AdminBatchDetailsPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               {/* Top Performers */}
               <div style={{ background: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '12px', padding: '12px' }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#059669', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#059669', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <i className="fa-solid fa-trophy"></i>
-                  <span>Top Engaged ({crmAnalytics.topPerformers.length})</span>
+                  <span>Top Performers ({crmAnalytics.topPerformers.length})</span>
+                </div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                  Ranked by Attendance % then Assessment Marks
                 </div>
                 {crmAnalytics.topPerformers.length === 0 ? (
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No standout students yet</div>
@@ -1025,12 +1081,16 @@ export default function AdminBatchDetailsPage() {
                         onClick={() => handleViewStudent(st)}
                         style={{
                           border: 'none', background: '#ffffff', borderRadius: '8px', padding: '7px 10px',
-                          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px',
                           cursor: 'pointer', textAlign: 'left', boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                         }}
                       >
                         <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{st.studentName}</span>
-                        <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#10b981', flexShrink: 0 }}>{st.progPct}%</span>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#059669', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                          {st.hasHeldSessions ? `${st.liveAttPct}% Att` : ''}
+                          {st.hasHeldSessions && st.assessmentsAttempted > 0 ? ' • ' : ''}
+                          {st.assessmentsAttempted > 0 ? `${st.assessmentObtainedMarks}/${st.assessmentTotalMarks} (${st.assessmentScorePct}%)` : ''}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1446,6 +1506,7 @@ export default function AdminBatchDetailsPage() {
                 <th style={{ minWidth: '170px' }}>Purchased Plan</th>
                 <th style={{ minWidth: '130px' }}>CRM Health</th>
                 <th style={{ minWidth: '180px' }}>Attendance</th>
+                <th style={{ minWidth: '150px' }}>Assessment Marks</th>
                 <th style={{ minWidth: '160px' }}>Course Progress</th>
                 <th style={{ textAlign: 'right', minWidth: '170px' }}>Actions</th>
               </tr>
@@ -1453,7 +1514,7 @@ export default function AdminBatchDetailsPage() {
             <tbody>
               {paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="table-empty" style={{ padding: '36px 16px', textAlign: 'center' }}>
+                  <td colSpan="10" className="table-empty" style={{ padding: '36px 16px', textAlign: 'center' }}>
                     <div style={{ color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                       <i className="fa-solid fa-filter-circle-xmark" style={{ fontSize: '2rem', color: '#cbd5e1' }}></i>
                       <span>
@@ -1678,6 +1739,49 @@ export default function AdminBatchDetailsPage() {
                           </div>
                         );
                       })()}
+                    </td>
+                    <td>
+                      {s.assessmentsAttempted > 0 ? (
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              background: s.assessmentScorePct >= 60 ? 'rgba(90, 112, 211, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+                              color: s.assessmentScorePct >= 60 ? '#5A70D3' : '#d97706',
+                              border: `1px solid ${s.assessmentScorePct >= 60 ? 'rgba(90, 112, 211, 0.25)' : 'rgba(245, 158, 11, 0.25)'}`,
+                              borderRadius: '9999px',
+                              padding: '4px 10px',
+                              fontSize: '0.78rem',
+                              fontWeight: 800,
+                              whiteSpace: 'nowrap'
+                            }}
+                            title={`Best attempts across ${s.assessmentsAttempted} assessment(s)`}
+                          >
+                            <i className="fa-solid fa-award"></i>
+                            <span>{s.assessmentObtainedMarks}/{s.assessmentTotalMarks} ({s.assessmentScorePct}%)</span>
+                          </span>
+                        </div>
+                      ) : (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            background: '#f1f5f9',
+                            color: '#64748b',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '9999px',
+                            padding: '4px 10px',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          <i className="fa-regular fa-file-lines"></i> No attempts
+                        </span>
+                      )}
                     </td>
                     <td>
                       {(s.totalContents || 0) === 0 ? (
