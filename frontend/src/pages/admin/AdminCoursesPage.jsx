@@ -318,24 +318,25 @@ export default function AdminCoursesPage() {
           <table className="modern-table">
             <thead>
               <tr>
-                <th style={{ width: '34%' }}>Course</th>
-                <th style={{ width: '16%', whiteSpace: 'nowrap' }}>Category</th>
-                <th style={{ width: '16%', minWidth: '135px', whiteSpace: 'nowrap' }}>Pricing</th>
-                <th style={{ width: '8%', whiteSpace: 'nowrap' }}>Version</th>
-                <th style={{ width: '12%', whiteSpace: 'nowrap' }}>Status</th>
+                <th style={{ width: '30%' }}>Course</th>
+                <th style={{ width: '13%', whiteSpace: 'nowrap' }}>Category</th>
+                <th style={{ width: '12%', whiteSpace: 'nowrap' }}>Type</th>
+                <th style={{ width: '14%', minWidth: '130px', whiteSpace: 'nowrap' }}>Pricing</th>
+                <th style={{ width: '7%', whiteSpace: 'nowrap' }}>Version</th>
+                <th style={{ width: '11%', whiteSpace: 'nowrap' }}>Status</th>
                 <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="table-empty">
+                  <td colSpan="7" className="table-empty">
                     Loading courses…
                   </td>
                 </tr>
               ) : filteredCourses.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="table-empty">
+                  <td colSpan="7" className="table-empty">
                     No courses found matching the criteria.
                   </td>
                 </tr>
@@ -391,6 +392,43 @@ export default function AdminCoursesPage() {
                       <span style={{ fontSize: '0.86rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
                         {c.categoryName || 'Uncategorized'}
                       </span>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {String(c.courseType || '').trim().toLowerCase() === 'video' ? (
+                        <span style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          color: '#059669',
+                          background: '#ecfdf5',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          border: '1px solid #a7f3d0',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          <i className="fa-solid fa-circle-play" style={{ fontSize: '0.72rem' }}></i>
+                          Video Course
+                        </span>
+                      ) : (
+                        <span style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          color: '#0284c7',
+                          background: '#f0f9ff',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          border: '1px solid #bae6fd',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          <i className="fa-solid fa-tower-broadcast" style={{ fontSize: '0.72rem' }}></i>
+                          Live Course
+                        </span>
+                      )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {(() => {
