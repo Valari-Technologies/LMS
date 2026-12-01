@@ -1,6 +1,7 @@
 package com.onetutor.contents.service;
 
 import com.onetutor.audit.service.AuditService;
+import com.onetutor.batches.service.TrainerScopeService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.contents.dto.*;
@@ -35,6 +36,7 @@ public class ContentService {
     private final CourseRepository courseRepository;
     private final AuditService auditService;
     private final com.onetutor.subtitles.service.SubtitleService subtitleService;
+    private final TrainerScopeService trainerScopeService;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -45,7 +47,8 @@ public class ContentService {
                            SectionRepository sectionRepository,
                            CourseRepository courseRepository,
                            AuditService auditService,
-                           @org.springframework.context.annotation.Lazy com.onetutor.subtitles.service.SubtitleService subtitleService) {
+                           @org.springframework.context.annotation.Lazy com.onetutor.subtitles.service.SubtitleService subtitleService,
+                           TrainerScopeService trainerScopeService) {
         this.contentRepository = contentRepository;
         this.resourceRepository = resourceRepository;
         this.contentResourceRepository = contentResourceRepository;
@@ -54,6 +57,12 @@ public class ContentService {
         this.courseRepository = courseRepository;
         this.auditService = auditService;
         this.subtitleService = subtitleService;
+        this.trainerScopeService = trainerScopeService;
+    }
+
+    private void assertActorOwnsSection(User actor, Section section) {
+        Long courseId = (section != null && section.getCourse() != null) ? section.getCourse().getId() : null;
+        trainerScopeService.assertOwnsCourse(actor, courseId);
     }
 
     public List<ContentResponse> listBySection(Long sectionId) {
@@ -65,6 +74,7 @@ public class ContentService {
     public ContentResponse create(Long sectionId, ContentRequest req, User actor) {
         Section section = sectionRepository.findById(sectionId)
                 .orElseThrow(() -> new NotFoundException("SECTION_NOT_FOUND", "Section not found"));
+        assertActorOwnsSection(actor, section);
 
         Content content = new Content();
         content.setSection(section);
@@ -94,6 +104,7 @@ public class ContentService {
     @Transactional
     public ContentResponse update(Long id, ContentRequest req, User actor) {
         Content content = findOrThrow(id);
+        assertActorOwnsSection(actor, content.getSection());
         applyRequest(content, req);
         if (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator) {
             content.setStatus(ContentStatus.pending_approval);
@@ -118,6 +129,7 @@ public class ContentService {
     @Transactional
     public void delete(Long id, boolean force, User actor) {
         Content content = findOrThrow(id);
+        assertActorOwnsSection(actor, content.getSection());
         if (force) {
             // Delete student progress referencing this content
             entityManager.createNativeQuery("DELETE FROM progress WHERE content_id = :id")
@@ -156,6 +168,7 @@ public class ContentService {
     @Transactional
     public void restore(Long id, User actor) {
         Content content = findOrThrow(id);
+        assertActorOwnsSection(actor, content.getSection());
         content.setStatus(ContentStatus.active);
         contentRepository.save(content);
 
@@ -170,6 +183,9 @@ public class ContentService {
 
     @Transactional
     public void reorder(Long sectionId, List<Long> orderedIds, User actor) {
+        Section targetSection = sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new NotFoundException("SECTION_NOT_FOUND", "Section not found"));
+        assertActorOwnsSection(actor, targetSection);
         List<Content> contents = contentRepository.findBySectionIdOrderByDisplayOrderAsc(sectionId);
         for (Content c : contents) {
             if (!orderedIds.contains(c.getId())) {
@@ -195,6 +211,7 @@ public class ContentService {
     @Transactional
     public ResourceResponse addResource(Long contentId, ResourceRequest req, User actor) {
         Content content = findOrThrow(contentId);
+        assertActorOwnsSection(actor, content.getSection());
         Resource resource = new Resource();
         resource.setContent(content);
         resource.setType(req.type());
@@ -230,6 +247,7 @@ public class ContentService {
     public ResourceResponse updateResource(Long resourceId, ResourceRequest req, User actor) {
         Resource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new NotFoundException("RESOURCE_NOT_FOUND", "Resource not found"));
+        assertActorOwnsSection(actor, resource.getContent() != null ? resource.getContent().getSection() : null);
 
         String oldName = resource.getName();
         String oldUrl = resource.getUrl();
@@ -262,6 +280,7 @@ public class ContentService {
     public void deleteResource(Long resourceId, User actor) {
         Resource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new NotFoundException("RESOURCE_NOT_FOUND", "Resource not found"));
+        assertActorOwnsSection(actor, resource.getContent() != null ? resource.getContent().getSection() : null);
 
         String name = resource.getName();
         String url = resource.getUrl();
@@ -291,6 +310,7 @@ public class ContentService {
     @Transactional
     public ContentResourceResponse addContentResource(Long contentId, ContentResourceRequest req, User actor) {
         Content content = findOrThrow(contentId);
+        assertActorOwnsSection(actor, content.getSection());
         ContentResource cr = new ContentResource();
         cr.setContent(content);
 
@@ -316,6 +336,7 @@ public class ContentService {
     public ContentResourceResponse updateContentResource(Long resourceId, ContentResourceRequest req, User actor) {
         ContentResource cr = contentResourceRepository.findById(resourceId)
                 .orElseThrow(() -> new NotFoundException("RESOURCE_NOT_FOUND", "Content resource not found"));
+        assertActorOwnsSection(actor, cr.getContent() != null ? cr.getContent().getSection() : null);
 
         if (req.mediaAssetId() != null) {
             MediaAsset asset = mediaAssetRepository.findById(req.mediaAssetId())
@@ -338,6 +359,7 @@ public class ContentService {
     public void deleteContentResource(Long resourceId, User actor) {
         ContentResource cr = contentResourceRepository.findById(resourceId)
                 .orElseThrow(() -> new NotFoundException("RESOURCE_NOT_FOUND", "Content resource not found"));
+        assertActorOwnsSection(actor, cr.getContent() != null ? cr.getContent().getSection() : null);
         contentResourceRepository.delete(cr);
         auditService.log(actor, "CONTENT_RESOURCE_DELETED", "content_resource", resourceId,
                 "Deleted content resource " + resourceId);

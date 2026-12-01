@@ -43,6 +43,19 @@ public class AssessmentService {
 
     @Transactional(readOnly = true)
     public Optional<AssessmentAdminResponse> getAdminAssessment(Long contentId) {
+        return getAdminAssessment(contentId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<AssessmentAdminResponse> getAdminAssessment(Long contentId, User actor) {
+        if (actor != null) {
+            Content content = contentRepository.findById(contentId)
+                    .orElseThrow(() -> new NotFoundException("CONTENT_NOT_FOUND", "Content not found"));
+            Long courseId = (content.getSection() != null && content.getSection().getCourse() != null)
+                    ? content.getSection().getCourse().getId()
+                    : null;
+            trainerScopeService.assertOwnsCourse(actor, courseId);
+        }
         return assessmentRepository.findByContentId(contentId)
                 .map(this::toAdminResponse);
     }
@@ -75,6 +88,10 @@ public class AssessmentService {
     public AssessmentAdminResponse saveAssessment(Long contentId, AssessmentSaveRequest req, User actor) {
         Content content = contentRepository.findById(contentId)
                 .orElseThrow(() -> new NotFoundException("CONTENT_NOT_FOUND", "Content not found"));
+        Long courseId = (content.getSection() != null && content.getSection().getCourse() != null)
+                ? content.getSection().getCourse().getId()
+                : null;
+        trainerScopeService.assertOwnsCourse(actor, courseId);
 
         Assessment assessment = assessmentRepository.findByContentId(contentId)
                 .orElseGet(() -> {
@@ -135,6 +152,10 @@ public class AssessmentService {
     public void deleteAssessment(Long contentId, User actor) {
         Assessment assessment = assessmentRepository.findByContentId(contentId)
                 .orElseThrow(() -> new NotFoundException("ASSESSMENT_NOT_FOUND", "No assessment found for this lesson"));
+        Long courseId = (assessment.getContent() != null && assessment.getContent().getSection() != null && assessment.getContent().getSection().getCourse() != null)
+                ? assessment.getContent().getSection().getCourse().getId()
+                : null;
+        trainerScopeService.assertOwnsCourse(actor, courseId);
 
         assessmentRepository.delete(assessment);
         auditService.log(actor, "ASSESSMENT_DELETED", "content", contentId, "Deleted assessment for lesson " + contentId);

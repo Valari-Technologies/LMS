@@ -2,6 +2,7 @@ package com.onetutor.contents.controller;
 
 import com.onetutor.contents.dto.*;
 import com.onetutor.contents.service.ContentService;
+import com.onetutor.batches.service.TrainerScopeService;
 import com.onetutor.common.ApiResponse;
 import com.onetutor.common.exceptions.ForbiddenException;
 import com.onetutor.common.exceptions.NotFoundException;
@@ -31,15 +32,18 @@ public class ContentController {
     private final SectionRepository sectionRepository;
     private final EnrollmentService enrollmentService;
     private final ProgressService progressService;
+    private final TrainerScopeService trainerScopeService;
 
     public ContentController(ContentService contentService,
                               SectionRepository sectionRepository,
                               EnrollmentService enrollmentService,
-                              ProgressService progressService) {
+                              ProgressService progressService,
+                              TrainerScopeService trainerScopeService) {
         this.contentService = contentService;
         this.sectionRepository = sectionRepository;
         this.enrollmentService = enrollmentService;
         this.progressService = progressService;
+        this.trainerScopeService = trainerScopeService;
     }
 
     @GetMapping("/api/v1/sections/{sectionId}/contents")
@@ -80,15 +84,19 @@ public class ContentController {
         if (caller == null) {
             throw new ForbiddenException("AUTHENTICATION_REQUIRED", "Please log in to view course content");
         }
-        if (caller.getRole() == UserRole.admin || caller.getRole() == UserRole.super_admin || caller.getRole() == UserRole.content_creator) return;
+        if (caller.getRole() == UserRole.admin || caller.getRole() == UserRole.super_admin || caller.getRole() == UserRole.content_creator || caller.getRole() == UserRole.readonly_admin) return;
         var section = sectionRepository.findById(sectionId)
                 .orElseThrow(() -> new NotFoundException("SECTION_NOT_FOUND", "Section not found"));
         var course = section.getCourse();
+        if (caller.getRole() == UserRole.trainer) {
+            trainerScopeService.assertOwnsCourse(caller, course.getId());
+            return;
+        }
         enrollmentService.assertActiveEnrollment(caller.getId(), course.getId());
     }
 
     @PostMapping("/api/v1/sections/{sectionId}/contents")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<ContentResponse> create(@PathVariable Long sectionId,
                                                 @Valid @RequestBody ContentRequest req,
                                                 @AuthenticationPrincipal User actor) {
@@ -96,7 +104,7 @@ public class ContentController {
     }
 
     @PutMapping("/api/v1/contents/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<ContentResponse> update(@PathVariable Long id,
                                                 @Valid @RequestBody ContentRequest req,
                                                 @AuthenticationPrincipal User actor) {
@@ -104,7 +112,7 @@ public class ContentController {
     }
 
     @DeleteMapping("/api/v1/contents/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> delete(@PathVariable Long id,
                                     @RequestParam(defaultValue = "false") boolean force,
                                     @AuthenticationPrincipal User actor) {
@@ -113,14 +121,14 @@ public class ContentController {
     }
 
     @PostMapping("/api/v1/contents/{id}/restore")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> restore(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         contentService.restore(id, actor);
         return ApiResponse.ok("Content restored successfully", null);
     }
 
     @PostMapping("/api/v1/sections/{sectionId}/contents/reorder")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> reorder(@PathVariable Long sectionId,
                                       @Valid @RequestBody ReorderRequest req,
                                       @AuthenticationPrincipal User actor) {
@@ -137,7 +145,7 @@ public class ContentController {
     }
 
     @PostMapping("/api/v1/contents/{id}/resources")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<ResourceResponse> addResource(@PathVariable Long id,
                                                        @Valid @RequestBody ResourceRequest req,
                                                        @AuthenticationPrincipal User actor) {
@@ -145,7 +153,7 @@ public class ContentController {
     }
 
     @PutMapping("/api/v1/contents/resources/{resourceId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<ResourceResponse> updateResource(@PathVariable Long resourceId,
                                                         @Valid @RequestBody ResourceRequest req,
                                                         @AuthenticationPrincipal User actor) {
@@ -153,7 +161,7 @@ public class ContentController {
     }
 
     @DeleteMapping("/api/v1/contents/resources/{resourceId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> deleteResource(@PathVariable Long resourceId,
                                             @AuthenticationPrincipal User actor) {
         contentService.deleteResource(resourceId, actor);
@@ -166,7 +174,9 @@ public class ContentController {
         if (caller == null) {
             throw new ForbiddenException("AUTHENTICATION_REQUIRED", "Please log in to view course resources");
         }
-        if (caller.getRole() != UserRole.admin && caller.getRole() != UserRole.super_admin && caller.getRole() != UserRole.content_creator) {
+        if (caller.getRole() == UserRole.trainer) {
+            trainerScopeService.assertOwnsCourse(caller, courseId);
+        } else if (caller.getRole() != UserRole.admin && caller.getRole() != UserRole.super_admin && caller.getRole() != UserRole.content_creator && caller.getRole() != UserRole.readonly_admin) {
             enrollmentService.assertActiveEnrollment(caller.getId(), courseId);
         }
         return ApiResponse.ok(contentService.listResourcesByCourse(courseId));
@@ -181,7 +191,7 @@ public class ContentController {
     }
 
     @PostMapping("/api/v1/contents/{id}/content-resources")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<ContentResourceResponse> addContentResource(@PathVariable Long id,
                                                                    @Valid @RequestBody ContentResourceRequest req,
                                                                    @AuthenticationPrincipal User actor) {
@@ -189,7 +199,7 @@ public class ContentController {
     }
 
     @PutMapping("/api/v1/contents/content-resources/{resourceId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<ContentResourceResponse> updateContentResource(@PathVariable Long resourceId,
                                                                       @Valid @RequestBody ContentResourceRequest req,
                                                                       @AuthenticationPrincipal User actor) {
@@ -197,7 +207,7 @@ public class ContentController {
     }
 
     @DeleteMapping("/api/v1/contents/content-resources/{resourceId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> deleteContentResource(@PathVariable Long resourceId,
                                                    @AuthenticationPrincipal User actor) {
         contentService.deleteContentResource(resourceId, actor);

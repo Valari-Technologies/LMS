@@ -27,15 +27,16 @@ public class AssessmentAdminController {
     }
 
     @GetMapping("/contents/{contentId}/assessment")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
-    public ApiResponse<AssessmentAdminResponse> get(@PathVariable Long contentId) {
-        return assessmentService.getAdminAssessment(contentId)
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
+    public ApiResponse<AssessmentAdminResponse> get(@PathVariable Long contentId,
+                                                     @AuthenticationPrincipal User actor) {
+        return assessmentService.getAdminAssessment(contentId, actor)
                 .map(ApiResponse::ok)
                 .orElseGet(() -> ApiResponse.ok(null));
     }
 
     @PostMapping("/contents/{contentId}/assessment")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<AssessmentAdminResponse> save(@PathVariable Long contentId,
                                                       @Valid @RequestBody AssessmentSaveRequest req,
                                                       @AuthenticationPrincipal User actor) {
@@ -43,7 +44,7 @@ public class AssessmentAdminController {
     }
 
     @DeleteMapping("/contents/{contentId}/assessment")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> delete(@PathVariable Long contentId,
                                     @AuthenticationPrincipal User actor) {
         assessmentService.deleteAssessment(contentId, actor);

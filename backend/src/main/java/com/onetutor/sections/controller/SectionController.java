@@ -1,5 +1,6 @@
 package com.onetutor.sections.controller;
 
+import com.onetutor.batches.service.TrainerScopeService;
 import com.onetutor.courses.entity.CourseStatus;
 import com.onetutor.courses.repository.CourseRepository;
 import com.onetutor.enrollment.service.EnrollmentService;
@@ -32,13 +33,16 @@ public class SectionController {
     private final SectionService sectionService;
     private final CourseRepository courseRepository;
     private final EnrollmentService enrollmentService;
+    private final TrainerScopeService trainerScopeService;
 
     public SectionController(SectionService sectionService,
                               CourseRepository courseRepository,
-                              EnrollmentService enrollmentService) {
+                              EnrollmentService enrollmentService,
+                              TrainerScopeService trainerScopeService) {
         this.sectionService = sectionService;
         this.courseRepository = courseRepository;
         this.enrollmentService = enrollmentService;
+        this.trainerScopeService = trainerScopeService;
     }
 
     @GetMapping("/api/v1/courses/{courseId}/sections")
@@ -58,7 +62,11 @@ public class SectionController {
     }
 
     private void assertCanView(Long courseId, User caller) {
-        if (caller != null && (caller.getRole() == UserRole.admin || caller.getRole() == UserRole.super_admin || caller.getRole() == UserRole.content_creator)) return;
+        if (caller != null && (caller.getRole() == UserRole.admin || caller.getRole() == UserRole.super_admin || caller.getRole() == UserRole.content_creator || caller.getRole() == UserRole.readonly_admin)) return;
+        if (caller != null && caller.getRole() == UserRole.trainer) {
+            trainerScopeService.assertOwnsCourse(caller, courseId);
+            return;
+        }
         var course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
         // Published course curriculum outline is visible to students and guests
@@ -71,7 +79,7 @@ public class SectionController {
     }
 
     @PostMapping("/api/v1/courses/{courseId}/sections")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<SectionResponse> create(@PathVariable Long courseId,
                                                 @Valid @RequestBody SectionRequest req,
                                                 @AuthenticationPrincipal User actor) {
@@ -79,7 +87,7 @@ public class SectionController {
     }
 
     @PutMapping("/api/v1/sections/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<SectionResponse> update(@PathVariable Long id,
                                                 @Valid @RequestBody SectionRequest req,
                                                 @AuthenticationPrincipal User actor) {
@@ -87,7 +95,7 @@ public class SectionController {
     }
 
     @DeleteMapping("/api/v1/sections/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> archive(@PathVariable Long id,
                                      @RequestParam(defaultValue = "false") boolean force,
                                      @AuthenticationPrincipal User actor) {
@@ -96,14 +104,14 @@ public class SectionController {
     }
 
     @PostMapping("/api/v1/sections/{id}/restore")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> restore(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         sectionService.restore(id, actor);
         return ApiResponse.ok("Section restored successfully", null);
     }
 
     @PostMapping("/api/v1/courses/{courseId}/sections/reorder")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
     public ApiResponse<Void> reorder(@PathVariable Long courseId,
                                       @Valid @RequestBody ReorderRequest req,
                                       @AuthenticationPrincipal User actor) {

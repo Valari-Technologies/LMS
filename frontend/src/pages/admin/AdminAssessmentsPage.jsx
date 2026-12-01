@@ -322,8 +322,8 @@ export default function AdminAssessmentsPage() {
       const selectedBatch = pickerBatches.find(b => String(b.id) === String(pickerBatchId));
       const batchName = selectedBatch ? selectedBatch.name : 'All Batches';
 
-      // 1. Get sections for course; find or create an "Assessments" section
-      const sections = await listSections(pickerCourseId);
+      // 1. Get sections for course (including pending); find or create an "Assessments" section
+      const sections = await listSections(pickerCourseId, true);
       let targetSection = (sections || []).find(s => s.title && s.title.toLowerCase().includes('assessment'));
       if (!targetSection) {
         try {
@@ -332,8 +332,8 @@ export default function AdminAssessmentsPage() {
             description: 'Evaluations and knowledge quizzes'
           });
         } catch (secErr) {
-          // If section creation fails or already exists, fallback to first available section
-          if (sections && sections.length > 0) {
+          // Only fall back to existing section for non-auth errors (e.g. duplicate section)
+          if (secErr?.response?.status !== 403 && sections && sections.length > 0) {
             targetSection = sections[0];
           } else {
             throw secErr;
@@ -342,7 +342,7 @@ export default function AdminAssessmentsPage() {
       }
 
       // 2. Find or create content for this assessment
-      const contents = await listContents(targetSection.id);
+      const contents = await listContents(targetSection.id, true);
       let targetContent = (contents || []).find(c =>
         c.title?.toLowerCase() === assessmentTitle.toLowerCase()
       );
@@ -364,7 +364,8 @@ export default function AdminAssessmentsPage() {
       });
     } catch (err) {
       console.error('Failed to prepare assessment for selected batch:', err);
-      toast.error('Failed to prepare assessment. Please try again.');
+      const errMsg = err?.response?.data?.message || err?.response?.data?.error?.message || 'Failed to prepare assessment. Please try again.';
+      toast.error(errMsg);
     } finally {
       setPickerSubmitting(false);
     }

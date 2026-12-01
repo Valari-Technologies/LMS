@@ -1,6 +1,7 @@
 package com.onetutor.sections.service;
 
 import com.onetutor.audit.service.AuditService;
+import com.onetutor.batches.service.TrainerScopeService;
 import com.onetutor.contents.repository.ContentRepository;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.NotFoundException;
@@ -25,17 +26,20 @@ public class SectionService {
     private final CourseRepository courseRepository;
     private final ContentRepository contentRepository;
     private final AuditService auditService;
+    private final TrainerScopeService trainerScopeService;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
     public SectionService(SectionRepository sectionRepository,
                            CourseRepository courseRepository,
                            ContentRepository contentRepository,
-                           AuditService auditService) {
+                           AuditService auditService,
+                           TrainerScopeService trainerScopeService) {
         this.sectionRepository = sectionRepository;
         this.courseRepository = courseRepository;
         this.contentRepository = contentRepository;
         this.auditService = auditService;
+        this.trainerScopeService = trainerScopeService;
     }
 
     public List<SectionResponse> listByCourse(Long courseId) {
@@ -45,6 +49,7 @@ public class SectionService {
 
     @Transactional
     public SectionResponse create(Long courseId, SectionRequest req, User actor) {
+        trainerScopeService.assertOwnsCourse(actor, courseId);
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
 
@@ -68,6 +73,7 @@ public class SectionService {
     @Transactional
     public SectionResponse update(Long id, SectionRequest req, User actor) {
         Section section = findOrThrow(id);
+        trainerScopeService.assertOwnsCourse(actor, section.getCourse() != null ? section.getCourse().getId() : null);
         section.setTitle(req.title());
         section.setDescription(req.description());
         if (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator) {
@@ -88,6 +94,7 @@ public class SectionService {
     @Transactional
     public void delete(Long id, boolean force, User actor) {
         Section section = findOrThrow(id);
+        trainerScopeService.assertOwnsCourse(actor, section.getCourse() != null ? section.getCourse().getId() : null);
         if (force) {
             // Nullify section reference on live sessions
             entityManager.createNativeQuery("UPDATE live_sessions SET section_id = NULL WHERE section_id = :id")
@@ -134,6 +141,7 @@ public class SectionService {
     @Transactional
     public void restore(Long id, User actor) {
         Section section = findOrThrow(id);
+        trainerScopeService.assertOwnsCourse(actor, section.getCourse() != null ? section.getCourse().getId() : null);
         section.setStatus(SectionStatus.active);
         sectionRepository.save(section);
 
@@ -148,6 +156,7 @@ public class SectionService {
 
     @Transactional
     public void reorder(Long courseId, List<Long> orderedIds, User actor) {
+        trainerScopeService.assertOwnsCourse(actor, courseId);
         List<Section> sections = sectionRepository.findByCourseIdOrderByDisplayOrderAsc(courseId);
         for (Section s : sections) {
             if (!orderedIds.contains(s.getId())) {
