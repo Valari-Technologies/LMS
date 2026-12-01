@@ -643,7 +643,7 @@ export default function AdminBatchDetailsPage() {
     exportToExcel({
       rows,
       sheetName: batch.code || batch.name || 'Batch Students',
-      fileName: `${batch.code || 'batch'}-students-crm.xlsx`
+      fileName: `${batch.code || 'batch'}-students-report.xlsx`
     });
     toast.success(`Exported ${filteredStudents.length} student records to Excel`);
   };
@@ -1028,7 +1028,7 @@ export default function AdminBatchDetailsPage() {
                 className={`crm-chart-tab ${velocityTab === 'pulse' ? 'active' : ''}`}
                 onClick={() => setVelocityTab('pulse')}
               >
-                CRM Pulse
+                Health Pulse
               </button>
             </div>
           </div>
@@ -1439,7 +1439,7 @@ export default function AdminBatchDetailsPage() {
           flexWrap: 'wrap'
         }}>
           <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <i className="fa-solid fa-heart-pulse" style={{ color: '#10b981' }}></i> CRM Health:
+            <i className="fa-solid fa-heart-pulse" style={{ color: '#10b981' }}></i> Performance:
           </span>
           {[
             { key: 'ALL', label: 'All Students', count: studentsWithPlan.length, color: '#475569' },
@@ -1497,7 +1497,7 @@ export default function AdminBatchDetailsPage() {
                 <th>Email</th>
                 <th>Enrolled Date</th>
                 <th style={{ minWidth: '170px' }}>Purchased Plan</th>
-                <th style={{ minWidth: '130px' }}>CRM Health</th>
+                <th style={{ minWidth: '140px' }}>Performance</th>
                 <th style={{ minWidth: '180px' }}>Attendance</th>
                 <th style={{ minWidth: '150px' }}>Assessment Marks</th>
                 <th style={{ textAlign: 'right', minWidth: '170px' }}>Actions</th>

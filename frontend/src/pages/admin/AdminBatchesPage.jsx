@@ -317,7 +317,7 @@ export default function AdminBatchesPage() {
                       key={b.id}
                       className="batch-crm-row"
                       onClick={() => navigate(`/admin/batches/${b.id}`)}
-                      title="Click to open batch CRM dashboard & student details"
+                      title="Click to open batch dashboard & student details"
                     >
                       <td>
                         <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -414,7 +414,7 @@ export default function AdminBatchesPage() {
                           <Link
                             to={`/admin/batches/${b.id}`}
                             className="btn btn-secondary btn-sm"
-                            title="Open Batch CRM & Students"
+                            title="Open Batch Dashboard & Students"
                           >
                             <i className="fa-solid fa-chart-pie" style={{ marginRight: '5px', color: '#5A70D3' }}></i> Dashboard
                           </Link>
