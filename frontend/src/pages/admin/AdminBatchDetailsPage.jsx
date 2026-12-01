@@ -96,7 +96,8 @@ function getResolvedLastSeen(student, detail, attSessions) {
 }
 
 export default function AdminBatchDetailsPage() {
-  const { isReadOnly } = usePermission();
+  const { isReadOnly, user } = usePermission();
+  const isTrainer = ['trainer', 'tutor'].includes((user?.role || '').toLowerCase());
   const { batchId } = useParams();
   const navigate = useNavigate();
 
@@ -2903,13 +2904,15 @@ export default function AdminBatchDetailsPage() {
                 )}
 
                 <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
-                  <Link
-                    to={`/admin/students?search=${encodeURIComponent(viewStudent.studentEmail)}`}
-                    className="btn btn-secondary btn-sm"
-                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <i className="fa-solid fa-arrow-up-right-from-square"></i> Full Profile
-                  </Link>
+                  {!isTrainer && (
+                    <Link
+                      to={`/admin/students?search=${encodeURIComponent(viewStudent.studentEmail)}`}
+                      className="btn btn-secondary btn-sm"
+                      style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <i className="fa-solid fa-arrow-up-right-from-square"></i> Full Profile
+                    </Link>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
