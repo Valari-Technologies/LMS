@@ -266,14 +266,16 @@ export default function AdminBatchDetailsPage() {
     const upcomingCount = liveSessions.filter(s => s.status !== 'completed' && s.status !== 'cancelled' && s.scheduledAt && new Date(s.scheduledAt) > nowTime).length;
 
     const sessionBars = held.slice(-7).map((ses, idx) => {
-      const sheet = getSessionAttendanceSheet(ses.id, liveEligible, attendanceRecords);
-      const presentCnt = sheet.filter(r => r.attendanceStatus === 'PRESENT').length;
-      const rate = liveEligible.length > 0 ? Math.round((presentCnt / liveEligible.length) * 100) : 0;
+      const sheet = getSessionAttendanceSheet(ses, liveEligible, attendanceRecords);
+      const rows = Array.isArray(sheet?.students) ? sheet.students : [];
+      const presentCnt = sheet?.summary?.present ?? rows.filter(r => r.status === 'PRESENT').length;
+      const denom = sheet?.summary?.total || liveEligible.length || 0;
+      const rate = denom > 0 ? Math.round((presentCnt / denom) * 100) : 0;
       return {
         label: ses.title?.length > 12 ? `${ses.title.slice(0, 11)}…` : (ses.title || `Class ${idx + 1}`),
         value: rate,
         color: rate >= 75 ? '#10b981' : rate >= 45 ? '#5A70D3' : '#f59e0b',
-        tooltip: `${ses.title || 'Live Session'}: ${presentCnt}/${liveEligible.length} present (${rate}%)`
+        tooltip: `${ses.title || 'Live Session'}: ${presentCnt}/${denom} present (${rate}%)`
       };
     });
 
@@ -366,7 +368,8 @@ export default function AdminBatchDetailsPage() {
         getAdminAssessments(batchData.courseId).catch(() => []),
       ]).then(([courseRes, assessmentsRes]) => {
         if (courseRes) setCourseInfo(courseRes);
-        setBatchAssessments(Array.isArray(assessmentsRes) ? assessmentsRes : []);
+        const assList = Array.isArray(assessmentsRes) ? assessmentsRes : (assessmentsRes?.content || []);
+        setBatchAssessments(assList);
       }).catch(() => {});
 
       // Load batch live sessions for calculating attendance
