@@ -681,29 +681,6 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                       )}
                     </div>
 
-                    {/* TOP RIGHT BADGE: Clean Batch Tag (Live Courses only) */}
-                    {batchText && (
-                      <div style={{ position: 'absolute', top: '12px', right: '12px', zIndex: 2 }}>
-                        <span
-                          style={{
-                            background: 'rgba(15, 23, 42, 0.78)',
-                            backdropFilter: 'blur(6px)',
-                            color: '#ffffff',
-                            borderRadius: '9999px',
-                            padding: '4px 12px',
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            border: '1px solid rgba(255, 255, 255, 0.15)',
-                          }}
-                        >
-                          <i className="fa-solid fa-users" style={{ fontSize: '0.7rem' }}></i>
-                          <span>{batchText}</span>
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   {/* CARD BODY CONTENT */}
@@ -808,6 +785,27 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                             </span>
                           )}
                         </div>
+                      </div>
+                    )}
+
+                    {/* BATCH INFO - Live Courses (fills the space the progress bar occupies on video courses) */}
+                    {!hasVideos && batchText && (
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '7px',
+                          alignSelf: 'flex-start',
+                          padding: '6px 12px',
+                          borderRadius: '9999px',
+                          background: 'rgba(90, 112, 211, 0.09)',
+                          color: '#5A70D3',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        <i className="fa-solid fa-users" style={{ fontSize: '0.74rem' }}></i>
+                        <span>{batchText}</span>
                       </div>
                     )}
 
