@@ -17,7 +17,6 @@ import {
   updateNote,
   deleteNote
 } from '../../api/notes';
-import { useAuth } from '../../auth/AuthContext';
 import { ChatPanel } from '../admin/AdminCommunityPage';
 import { getStudentCommunityOverview, markCommunityRead } from '../../api/community';
 import { recordCourseAccess } from '../../utils/courseHistory';
@@ -26,7 +25,6 @@ import { getAssessmentInfo } from '../../api/assessments';
 import { uploadUserMedia } from '../../api/media';
 import { VIDEO_QUALITY_OPTIONS, resolveMediaUrl } from '../../utils/mediaUtils';
 import { useSecureVideoPlayback } from '../../hooks/useSecureVideoPlayback';
-import DynamicVideoWatermark from '../../components/DynamicVideoWatermark';
 
 const SAVE_INTERVAL_MS = 8000; // persist every ~8s
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '');
@@ -214,7 +212,6 @@ export default function LearningPage() {
   const { courseId } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user } = useAuth();
   const [course, setCourse] = useState(null);
   const [sections, setSections] = useState([]);
   const [contentsBySection, setContentsBySection] = useState({});
@@ -709,7 +706,7 @@ export default function LearningPage() {
       !getYouTubeEmbedUrl(activeContent.mediaReference)
   );
 
-  const securePlayback = useSecureVideoPlayback({
+  useSecureVideoPlayback({
     videoRef,
     sourceRef: isActiveVideoLesson ? activeContent?.mediaReference : null,
     elementKey: activeContent?.id,
@@ -2216,9 +2213,6 @@ export default function LearningPage() {
                             </span>
                           </div>
                         )}
-
-                        {/* Dynamic Student Watermark */}
-                        <DynamicVideoWatermark user={user} watermarkText={securePlayback.watermarkText} />
 
                         {/* Top Header Bar Overlay: Back Arrow (Left), CC & Quality (Right) */}
                         <div
