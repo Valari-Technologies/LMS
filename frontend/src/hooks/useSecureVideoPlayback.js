@@ -186,6 +186,7 @@ export function useSecureVideoPlayback({
         enableWorker: true,
         lowLatencyMode: false,
         backBufferLength: 30,
+        manifestLoadingMaxRetry: 0,
       });
       hlsRef.current = hls;
 

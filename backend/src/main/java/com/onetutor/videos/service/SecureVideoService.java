@@ -40,6 +40,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
@@ -90,6 +93,9 @@ public class SecureVideoService {
     private final StorageService storageService;
     private final HttpClient httpClient;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
+
     public SecureVideoService(JwtProperties jwtProperties,
                               @Value("${app.video.playback-token-ttl-seconds:300}") long playbackTokenTtlSeconds,
                               ContentRepository contentRepository,
@@ -122,6 +128,7 @@ public class SecureVideoService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public SecureVideoAuthorizationResponse authorizeLessonVideo(Long contentId, Long expectedCourseId, User caller) {
         User user = requireAuthenticatedActiveUser(caller);
         Content content = contentRepository.findById(contentId)
@@ -141,6 +148,7 @@ public class SecureVideoService {
         return issuePlaybackResponse(user, "LESSON", contentId, backing.hasHls());
     }
 
+    @Transactional(readOnly = true)
     public SecureVideoAuthorizationResponse authorizeRecordingVideo(Long recordingId, Long expectedCourseId, User caller) {
         User user = requireAuthenticatedActiveUser(caller);
         SessionRecording recording = sessionRecordingRepository.findById(recordingId)
@@ -160,6 +168,7 @@ public class SecureVideoService {
         return issuePlaybackResponse(user, "RECORDING", recordingId, backing.hasHls());
     }
 
+    @Transactional(readOnly = true)
     public SecureVideoAuthorizationResponse authorizeMediaVideo(Long mediaAssetId, User caller) {
         User user = requireAuthenticatedActiveUser(caller);
         if (!isStaffRole(user.getRole())) {
@@ -207,7 +216,8 @@ public class SecureVideoService {
         if (upstream.statusCode() < 200 || upstream.statusCode() >= 300 || upstream.body() == null) {
             log.debug("[SecureVideo] HLS manifest status {} for publicId={}; caller can use /source fallback",
                     upstream.statusCode(), ctx.backing().cloudinaryPublicId());
-            response.sendError(HttpServletResponse.SC_NOT_FOUND, "HLS manifest not yet ready");
+            applyNoCacheSecurityHeaders(response);
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
@@ -341,7 +351,17 @@ public class SecureVideoService {
             throw new UnauthorizedException("INVALID_PLAYBACK_TOKEN", "Malformed playback authorization claims");
         }
 
-        User user = userRepository.findById(uidNum.longValue())
+        long resourceId = ridNum.longValue();
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setReadOnly(true);
+            return tx.execute(status -> authorizePlaybackResourceInTx(uidNum.longValue(), tokenSid, rtype, resourceId));
+        }
+        return authorizePlaybackResourceInTx(uidNum.longValue(), tokenSid, rtype, resourceId);
+    }
+
+    private PlaybackContext authorizePlaybackResourceInTx(Long userId, String tokenSid, String rtype, long resourceId) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UnauthorizedException("UNAUTHORIZED", "User account no longer active"));
         if (!user.isEnabled()) {
             throw new UnauthorizedException("UNAUTHORIZED", "Account disabled or suspended");
@@ -350,7 +370,6 @@ public class SecureVideoService {
             throw new UnauthorizedException("SESSION_INVALIDATED", "Session has been logged out or superseded");
         }
 
-        long resourceId = ridNum.longValue();
         ResolvedBacking backing;
         if ("LESSON".equals(rtype)) {
             Content content = contentRepository.findById(resourceId)

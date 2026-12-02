@@ -13,6 +13,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -46,6 +47,7 @@ public class VideoMigrationService {
     }
 
     @Async
+    @Transactional
     @EventListener(ApplicationReadyEvent.class)
     public void migrateOnStartup() {
         try {
@@ -61,6 +63,7 @@ public class VideoMigrationService {
         }
     }
 
+    @Transactional
     public Map<String, Integer> migrateAllVideos() {
         int mediaMigrated = 0;
         int contentsMigrated = 0;
