@@ -630,7 +630,16 @@ public class LiveSessionService {
         List<SessionRecordingResponse> recordingsWithRatings = List.of();
         if (s.getRecordings() != null && !s.getRecordings().isEmpty()) {
             boolean isStaff = includeAllRecordings || (student != null && (student.getRole() == UserRole.admin || student.getRole() == UserRole.super_admin || student.getRole() == UserRole.content_creator || student.getRole() == UserRole.readonly_admin));
-            recordingsWithRatings = s.getRecordings().stream()
+
+            boolean allowsRecordings = true;
+            if (!isStaff && student != null) {
+                allowsRecordings = enrollmentRepository.findByStudentIdAndCourseIdAndStatus(
+                        student.getId(), s.getCourse().getId(), EnrollmentStatus.active
+                ).map(e -> !"LIVE_ONLY".equals(e.getPlanType() != null ? e.getPlanType() : "FULL_ACCESS"))
+                 .orElse(true);
+            }
+
+            recordingsWithRatings = (!isStaff && !allowsRecordings) ? List.of() : s.getRecordings().stream()
                     .filter(r -> isStaff || r.getStatus() == null || "PUBLISHED".equalsIgnoreCase(r.getStatus()))
                     .map(r -> {
                 Double avg = null;
@@ -717,6 +726,12 @@ public class LiveSessionService {
                     EnrollmentStatus.active
             ).orElseThrow(() -> new ForbiddenException("ENROLLMENT_REQUIRED",
                     "Access restricted. You must be actively enrolled in " + session.getCourse().getName() + " to join this live classroom."));
+
+            String planType = enrollment.getPlanType() != null ? enrollment.getPlanType() : "FULL_ACCESS";
+            if ("RECORDED_ONLY".equals(planType)) {
+                throw new ForbiddenException("PLAN_RESTRICTED",
+                        "Your enrollment plan (Recording Videos Only) does not include live classroom access. Upgrade your plan to join live sessions.");
+            }
 
             if (session.getBatch() != null) {
                 if (enrollment.getBatch() == null || !enrollment.getBatch().getId().equals(session.getBatch().getId())) {
