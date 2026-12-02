@@ -12,6 +12,11 @@ import { toast, confirmDialog } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
 import AlertBanner from '../../components/AlertBanner';
 
+// Backend only accepts letters, digits, underscores and hyphens (3-50 chars) in a coupon code.
+function sanitizeCouponCode(value) {
+  return (value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+}
+
 export default function AdminCouponsPage() {
   const { isReadOnly } = usePermission();
 
@@ -151,7 +156,7 @@ export default function AdminCouponsPage() {
   function openEditModal(coupon) {
     if (isReadOnly) return;
     setEditingCoupon(coupon);
-    setFormCode(coupon.code || '');
+    setFormCode(sanitizeCouponCode(coupon.code));
     setFormType(coupon.discountType || 'PERCENTAGE');
     setFormValue(coupon.discountValue != null ? String(coupon.discountValue) : '');
     setFormScope(coupon.scope || 'ALL_COURSES');
@@ -190,9 +195,9 @@ export default function AdminCouponsPage() {
     if (isReadOnly) return;
     setModalError('');
 
-    const cleanCode = formCode.trim().toUpperCase();
-    if (!cleanCode) {
-      setModalError('Coupon code is required.');
+    const cleanCode = sanitizeCouponCode(formCode.trim());
+    if (!cleanCode || cleanCode.length < 3) {
+      setModalError('Coupon code must be at least 3 letters, digits, underscores or hyphens.');
       return;
     }
 
@@ -256,7 +261,11 @@ export default function AdminCouponsPage() {
       closeModal();
       loadCoupons();
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error?.message || 'Failed to save coupon.';
+      const data = err.response?.data;
+      const fieldErrors = data?.details && typeof data.details === 'object' ? Object.values(data.details).filter(Boolean) : [];
+      const msg = fieldErrors.length > 0
+        ? fieldErrors.join(' ')
+        : (data?.message || data?.error?.message || 'Failed to save coupon.');
       setModalError(msg);
       toast.error(msg);
     } finally {
@@ -860,7 +869,7 @@ export default function AdminCouponsPage() {
                     required
                     placeholder="e.g. REACT50, AI300, FESTIVE2026"
                     value={formCode}
-                    onChange={(e) => setFormCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                    onChange={(e) => setFormCode(sanitizeCouponCode(e.target.value))}
                     style={{
                       width: '100%',
                       padding: '10px 12px',
