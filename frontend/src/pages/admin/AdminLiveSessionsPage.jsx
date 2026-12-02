@@ -8,6 +8,7 @@ import {
   completeLiveSession,
   attachRecording,
   updateRecording,
+  uploadRecordingVideo,
   deleteRecording,
   verifyAndPublishRecording,
   rejectRecording,
@@ -332,7 +333,9 @@ export default function AdminLiveSessionsPage() {
     overview: '',
     url: '',
     duration: '',
-    mediaAssetId: null
+    mediaAssetId: null,
+    cloudinaryPublicId: null,
+    cloudinaryFormat: null
   });
 
   // Recording Modal states
@@ -758,7 +761,9 @@ export default function AdminLiveSessionsPage() {
       overview: session.description || '',
       url: '',
       duration: '',
-      mediaAssetId: null
+      mediaAssetId: null,
+      cloudinaryPublicId: null,
+      cloudinaryFormat: null
     });
     setNewRecordingResources([]);
     setShowAddResourceLink(false);
@@ -864,11 +869,16 @@ export default function AdminLiveSessionsPage() {
     setUploadProgress(0);
     setUploadFileName(file.name);
     try {
-      const uploaded = await uploadMedia(file, (pct) => setUploadProgress(pct));
-      const url = getDirectMediaUrl(uploaded);
-      setRecordingForm(prev => ({ ...prev, url, mediaAssetId: uploaded.id }));
-      setSelectedMediaAsset(uploaded);
-      toast.success('Video uploaded to Cloudinary media library!');
+      const uploaded = await uploadRecordingVideo(file, (pct) => setUploadProgress(pct));
+      setRecordingForm(prev => ({
+        ...prev,
+        url: uploaded.url,
+        mediaAssetId: null,
+        cloudinaryPublicId: uploaded.public_id,
+        cloudinaryFormat: uploaded.format
+      }));
+      setSelectedMediaAsset({ filename: file.name, originalName: file.name });
+      toast.success('Video uploaded securely — not publicly accessible outside the app!');
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to upload video';
       toast.error(msg);
@@ -880,7 +890,7 @@ export default function AdminLiveSessionsPage() {
 
   function handleSelectRecordingMediaAsset(asset) {
     const url = getDirectMediaUrl(asset);
-    setRecordingForm(prev => ({ ...prev, url, mediaAssetId: asset.id }));
+    setRecordingForm(prev => ({ ...prev, url, mediaAssetId: asset.id, cloudinaryPublicId: null, cloudinaryFormat: null }));
     setSelectedMediaAsset(asset);
     setRecordingTab('url'); // switch to URL tab to show/confirm the selected URL
   }
@@ -899,6 +909,8 @@ export default function AdminLiveSessionsPage() {
         url: finalUrl,
         mediaAssetId: selectedMediaAsset?.id || recordingForm.mediaAssetId || null,
         duration: recordingForm.duration ? Number(recordingForm.duration) : null,
+        cloudinaryPublicId: recordingForm.cloudinaryPublicId || null,
+        cloudinaryFormat: recordingForm.cloudinaryFormat || null,
       });
 
       // Save recording title and rich overview to persistent storage
@@ -931,7 +943,7 @@ export default function AdminLiveSessionsPage() {
       );
 
       setShowRecordingModal(null);
-      setRecordingForm({ title: '', overview: '', url: '', duration: '', mediaAssetId: null });
+      setRecordingForm({ title: '', overview: '', url: '', duration: '', mediaAssetId: null, cloudinaryPublicId: null, cloudinaryFormat: null });
       setNewRecordingResources([]);
       setSelectedMediaAsset(null);
       if (isContentCreator) {
@@ -2488,7 +2500,7 @@ export default function AdminLiveSessionsPage() {
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={(e) => { e.stopPropagation(); setSelectedMediaAsset(null); setRecordingForm(f => ({ ...f, url: '', mediaAssetId: null })); }}
+                          onClick={(e) => { e.stopPropagation(); setSelectedMediaAsset(null); setRecordingForm(f => ({ ...f, url: '', mediaAssetId: null, cloudinaryPublicId: null, cloudinaryFormat: null })); }}
                         >
                           Replace Video
                         </button>
@@ -2600,7 +2612,7 @@ export default function AdminLiveSessionsPage() {
                     className="form-control"
                     placeholder="https://www.youtube.com/watch?v=... or https://cdn.example.com/recording.mp4"
                     value={recordingForm.url}
-                    onChange={(e) => { setRecordingForm({ ...recordingForm, url: e.target.value }); setSelectedMediaAsset(null); }}
+                    onChange={(e) => { setRecordingForm({ ...recordingForm, url: e.target.value, cloudinaryPublicId: null, cloudinaryFormat: null }); setSelectedMediaAsset(null); }}
                   />
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                     Supports YouTube links, direct video URLs, or media library paths.

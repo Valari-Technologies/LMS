@@ -87,6 +87,21 @@ export async function completeLiveSession(id) {
   return res.data.data;
 }
 
+export async function uploadRecordingVideo(file, onProgress) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await api.post('/admin/live-sessions/recordings/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    onUploadProgress: onProgress ? (progressEvent) => {
+      if (progressEvent.total) {
+        const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        onProgress(percent);
+      }
+    } : undefined
+  });
+  return res.data.data;
+}
+
 export async function attachRecording(id, data) {
   const res = await api.post(`/admin/live-sessions/${id}/recording`, data);
   emitSyncEvent(SYNC_EVENTS.LIVE_SESSIONS_CHANGED);

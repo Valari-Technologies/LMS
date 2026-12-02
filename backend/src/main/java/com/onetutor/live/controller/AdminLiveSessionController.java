@@ -4,12 +4,17 @@ import com.onetutor.common.ApiResponse;
 import com.onetutor.common.PageResponse;
 import com.onetutor.live.dto.*;
 import com.onetutor.live.service.LiveSessionService;
+import com.onetutor.media.service.CloudinaryService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/admin/live-sessions")
@@ -17,9 +22,22 @@ import org.springframework.web.bind.annotation.*;
 public class AdminLiveSessionController {
 
     private final LiveSessionService liveSessionService;
+    private final CloudinaryService cloudinaryService;
 
-    public AdminLiveSessionController(LiveSessionService liveSessionService) {
+    public AdminLiveSessionController(LiveSessionService liveSessionService, CloudinaryService cloudinaryService) {
         this.liveSessionService = liveSessionService;
+        this.cloudinaryService = cloudinaryService;
+    }
+
+    /**
+     * Uploads a live-class recording video under Cloudinary's "authenticated" delivery type,
+     * so the returned public_id/url can't be played or downloaded standalone — only the
+     * short-lived signed URL the API serves per request (see LiveSessionService) works.
+     * The caller attaches the returned publicId/format via attachRecording().
+     */
+    @PostMapping("/recordings/upload")
+    public ApiResponse<Map<String, Object>> uploadRecordingVideo(@RequestParam("file") MultipartFile file) throws IOException {
+        return ApiResponse.ok("Recording uploaded successfully", cloudinaryService.uploadAuthenticatedVideo(file, "recordings"));
     }
 
     @GetMapping

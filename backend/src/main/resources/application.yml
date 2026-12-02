@@ -58,6 +58,11 @@ app:
     cloud-name: ${CLOUDINARY_CLOUD_NAME:q9yidryy}
     api-key: ${CLOUDINARY_API_KEY:148762832864723}
     api-secret: ${CLOUDINARY_API_SECRET:KprNV5T5a7TKDMDFjmO_tQIWvX4}
+    # Optional: Cloudinary "Token-based Authentication" key (Settings -> Security in the
+    # Cloudinary dashboard). When set, signed recording URLs also carry a real expiry.
+    # Left blank, recording URLs are still signature-gated but do not expire by time.
+    auth-token-key: ${CLOUDINARY_AUTH_TOKEN_KEY:}
+    signed-url-ttl-seconds: ${CLOUDINARY_SIGNED_URL_TTL_SECONDS:14400}
   google:
     client-id: ${GOOGLE_CLIENT_ID:}
   firebase:

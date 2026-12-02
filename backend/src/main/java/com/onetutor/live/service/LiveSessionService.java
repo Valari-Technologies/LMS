@@ -68,6 +68,11 @@ public class LiveSessionService {
     private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
     private final com.onetutor.assessments.repository.AssessmentAttemptRepository assessmentAttemptRepository;
 
+    // Field-injected (rather than added to the constructors above) to avoid touching the
+    // several telescoping legacy constructors already in this class.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.onetutor.media.service.CloudinaryService cloudinaryService;
+
     @org.springframework.beans.factory.annotation.Autowired
     public LiveSessionService(LiveSessionRepository liveSessionRepository,
                               SessionRecordingRepository sessionRecordingRepository,
@@ -350,6 +355,11 @@ public class LiveSessionService {
             throw new BadRequestException("INVALID_RECORDING", "Either url or mediaAssetId must be provided");
         }
         recording.setUrl(effectiveUrl);
+        if (req.cloudinaryPublicId() != null && !req.cloudinaryPublicId().isBlank()) {
+            recording.setCloudinaryPublicId(req.cloudinaryPublicId().trim());
+            recording.setCloudinaryFormat(req.cloudinaryFormat() != null ? req.cloudinaryFormat().trim() : null);
+            recording.setAccessMode("authenticated");
+        }
 
         recording.setDuration(req.duration());
         sessionRecordingRepository.save(recording);
@@ -385,7 +395,7 @@ public class LiveSessionService {
         auditService.log(actor, "ATTACH_RECORDING", "LiveSession", session.getId(),
                 "Attached recording to live session: " + session.getTitle());
 
-        return SessionRecordingResponse.from(recording);
+        return SessionRecordingResponse.from(recording, resolvePlaybackUrl(recording), null, 0, null, null);
     }
 
     @Transactional
@@ -415,6 +425,16 @@ public class LiveSessionService {
         if (effectiveUrl != null && !effectiveUrl.isBlank() && !effectiveUrl.equals(recording.getUrl())) {
             recording.setUrl(effectiveUrl);
             urlChanged = true;
+        }
+        if (req.cloudinaryPublicId() != null && !req.cloudinaryPublicId().isBlank()) {
+            recording.setCloudinaryPublicId(req.cloudinaryPublicId().trim());
+            recording.setCloudinaryFormat(req.cloudinaryFormat() != null ? req.cloudinaryFormat().trim() : null);
+            recording.setAccessMode("authenticated");
+        } else if (urlChanged) {
+            // Replaced with a plain URL/media asset instead of a freshly uploaded authenticated video
+            recording.setCloudinaryPublicId(null);
+            recording.setCloudinaryFormat(null);
+            recording.setAccessMode("public");
         }
 
         if (req.duration() != null) {
@@ -455,7 +475,7 @@ public class LiveSessionService {
         auditService.log(actor, "UPDATE_RECORDING", "LiveSession", session.getId(),
                 "Updated recording on live session: " + session.getTitle());
 
-        return SessionRecordingResponse.from(recording);
+        return SessionRecordingResponse.from(recording, resolvePlaybackUrl(recording), null, 0, null, null);
     }
 
     @Transactional
@@ -466,7 +486,7 @@ public class LiveSessionService {
         if (subtitleService != null) {
             subtitleService.triggerSessionRecordingSubtitles(recording.getId());
         }
-        return SessionRecordingResponse.from(recording);
+        return SessionRecordingResponse.from(recording, resolvePlaybackUrl(recording), null, 0, null, null);
     }
 
     @Transactional
@@ -626,6 +646,18 @@ public class LiveSessionService {
         return toSessionResponseWithRatings(s, joinUrl, enrolled, student, false);
     }
 
+    /**
+     * Resolves a working playback URL for a recording uploaded under Cloudinary's
+     * "authenticated" delivery type by freshly signing it; returns null for plain/public
+     * recordings so SessionRecordingResponse.from falls back to the stored URL unchanged.
+     */
+    private String resolvePlaybackUrl(SessionRecording r) {
+        if ("authenticated".equalsIgnoreCase(r.getAccessMode()) && r.getCloudinaryPublicId() != null && cloudinaryService != null) {
+            return cloudinaryService.generateSignedVideoUrl(r.getCloudinaryPublicId(), r.getCloudinaryFormat(), cloudinaryService.getSignedUrlTtlSeconds());
+        }
+        return null;
+    }
+
     public LiveSessionResponse toSessionResponseWithRatings(LiveSession s, String joinUrl, Boolean enrolled, User student, boolean includeAllRecordings) {
         List<SessionRecordingResponse> recordingsWithRatings = List.of();
         if (s.getRecordings() != null && !s.getRecordings().isEmpty()) {
@@ -662,7 +694,7 @@ public class LiveSessionService {
                         }
                     } catch (Exception ignored) {}
                 }
-                return SessionRecordingResponse.from(r, avg, (int) count, userRating, userComment);
+                return SessionRecordingResponse.from(r, resolvePlaybackUrl(r), avg, (int) count, userRating, userComment);
             }).toList();
         }
 
@@ -1372,7 +1404,7 @@ public class LiveSessionService {
             }
         }
 
-        return SessionRecordingResponse.from(recording);
+        return SessionRecordingResponse.from(recording, resolvePlaybackUrl(recording), null, 0, null, null);
     }
 
     @Transactional

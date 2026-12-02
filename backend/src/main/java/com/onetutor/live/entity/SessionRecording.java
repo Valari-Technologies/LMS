@@ -46,6 +46,15 @@ public class SessionRecording {
     @Column(name = "subtitle_progress")
     private Integer subtitleProgress = 0;
 
+    @Column(name = "cloudinary_public_id", length = 500)
+    private String cloudinaryPublicId;
+
+    @Column(name = "cloudinary_format", length = 20)
+    private String cloudinaryFormat;
+
+    @Column(name = "access_mode", nullable = false, length = 20)
+    private String accessMode = "public";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -84,6 +93,12 @@ public class SessionRecording {
     public void setSubtitleLanguage(String subtitleLanguage) { this.subtitleLanguage = subtitleLanguage; }
     public Integer getSubtitleProgress() { return subtitleProgress; }
     public void setSubtitleProgress(Integer subtitleProgress) { this.subtitleProgress = subtitleProgress; }
+    public String getCloudinaryPublicId() { return cloudinaryPublicId; }
+    public void setCloudinaryPublicId(String cloudinaryPublicId) { this.cloudinaryPublicId = cloudinaryPublicId; }
+    public String getCloudinaryFormat() { return cloudinaryFormat; }
+    public void setCloudinaryFormat(String cloudinaryFormat) { this.cloudinaryFormat = cloudinaryFormat; }
+    public String getAccessMode() { return accessMode; }
+    public void setAccessMode(String accessMode) { this.accessMode = accessMode; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
