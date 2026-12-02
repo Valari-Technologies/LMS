@@ -75,9 +75,16 @@ public interface CommunityMessageRepository extends JpaRepository<CommunityMessa
     @Query(value = "SELECT m.course_id, COUNT(m.id) " +
                    "FROM community_messages m " +
                    "LEFT JOIN community_read_status r ON r.course_id = m.course_id AND r.user_id = :userId " +
+                   "JOIN (" +
+                   "    SELECT course_id, MIN(enrolled_at) AS enrolled_at " +
+                   "    FROM enrollments " +
+                   "    WHERE student_id = :userId AND course_id IN (:courseIds) " +
+                   "    GROUP BY course_id" +
+                   ") e ON e.course_id = m.course_id " +
                    "WHERE m.deleted = false " +
                    "  AND m.course_id IN (:courseIds) " +
                    "  AND m.id > COALESCE(r.last_read_message_id, 0) " +
+                   "  AND m.created_at >= e.enrolled_at " +
                    "  AND NOT EXISTS (" +
                    "      SELECT 1 FROM community_disabled_intervals i " +
                    "      WHERE i.course_id = m.course_id " +
@@ -99,13 +106,20 @@ public interface CommunityMessageRepository extends JpaRepository<CommunityMessa
            nativeQuery = true)
     List<Object[]> countAllUnreadByCourses(@Param("userId") Long userId);
 
-    /** Count distinct courses with unread messages for student (excluding disabled intervals). */
+    /** Count distinct courses with unread messages for student: only from their enrollment date onward, excluding disabled intervals. */
     @Query(value = "SELECT COUNT(DISTINCT m.course_id) " +
                    "FROM community_messages m " +
                    "LEFT JOIN community_read_status r ON r.course_id = m.course_id AND r.user_id = :userId " +
+                   "JOIN (" +
+                   "    SELECT course_id, MIN(enrolled_at) AS enrolled_at " +
+                   "    FROM enrollments " +
+                   "    WHERE student_id = :userId AND course_id IN (:courseIds) " +
+                   "    GROUP BY course_id" +
+                   ") e ON e.course_id = m.course_id " +
                    "WHERE m.deleted = false " +
                    "  AND m.course_id IN (:courseIds) " +
                    "  AND m.id > COALESCE(r.last_read_message_id, 0) " +
+                   "  AND m.created_at >= e.enrolled_at " +
                    "  AND NOT EXISTS (" +
                    "      SELECT 1 FROM community_disabled_intervals i " +
                    "      WHERE i.course_id = m.course_id " +
@@ -127,11 +141,18 @@ public interface CommunityMessageRepository extends JpaRepository<CommunityMessa
 
     long countByCourseIdAndDeletedFalse(Long courseId);
 
-    /** Filtered message counts per course for student excluding disabled intervals. */
+    /** Filtered message counts per course for student: only from their enrollment date onward, excluding disabled intervals. */
     @Query(value = "SELECT m.course_id, COUNT(m.id) " +
                    "FROM community_messages m " +
+                   "JOIN (" +
+                   "    SELECT course_id, MIN(enrolled_at) AS enrolled_at " +
+                   "    FROM enrollments " +
+                   "    WHERE student_id = :userId AND course_id IN (:courseIds) " +
+                   "    GROUP BY course_id" +
+                   ") e ON e.course_id = m.course_id " +
                    "WHERE m.deleted = false " +
                    "  AND m.course_id IN (:courseIds) " +
+                   "  AND m.created_at >= e.enrolled_at " +
                    "  AND NOT EXISTS (" +
                    "      SELECT 1 FROM community_disabled_intervals i " +
                    "      WHERE i.course_id = m.course_id " +
@@ -155,13 +176,21 @@ public interface CommunityMessageRepository extends JpaRepository<CommunityMessa
            nativeQuery = true)
     List<Object[]> findLatestMessagesForAllCourses();
 
-    /** Find latest message per course for given course IDs (used in student overview, excluding disabled intervals). */
+    /** Find latest message per course for given course IDs (used in student overview): only from the
+     *  student's enrollment date onward (matching getMessages/pollMessages), excluding disabled intervals. */
     @Query(value = "SELECT m.course_id, m.content, m.message_type " +
                    "FROM community_messages m " +
                    "INNER JOIN (" +
                    "    SELECT m2.course_id, MAX(m2.id) AS max_id " +
                    "    FROM community_messages m2 " +
+                   "    JOIN (" +
+                   "        SELECT course_id, MIN(enrolled_at) AS enrolled_at " +
+                   "        FROM enrollments " +
+                   "        WHERE student_id = :userId AND course_id IN (:courseIds) " +
+                   "        GROUP BY course_id" +
+                   "    ) e ON e.course_id = m2.course_id " +
                    "    WHERE m2.deleted = false AND m2.course_id IN (:courseIds) " +
+                   "      AND m2.created_at >= e.enrolled_at " +
                    "      AND NOT EXISTS (" +
                    "          SELECT 1 FROM community_disabled_intervals i " +
                    "          WHERE i.course_id = m2.course_id " +
