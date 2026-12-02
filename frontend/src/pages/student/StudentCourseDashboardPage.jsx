@@ -354,6 +354,10 @@ export default function StudentCourseDashboardPage() {
     return getStudentEnrolledPlan(courseId, user?.id || user?.email, enrollment);
   }, [courseId, user, enrollment]);
 
+  // Recordings-only enrollees have no live obligations, so the course space should behave
+  // like a plain self-paced video course instead of showing live attendance telemetry.
+  const showLiveAttendanceDashboard = course?.courseType !== 'video' && enrolledPlan?.allowsLive !== false;
+
   // Real student reviews for the active player recording
   const [recordingReviews, setRecordingReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
@@ -2901,7 +2905,7 @@ export default function StudentCourseDashboardPage() {
             Course Progress, Attendance Standing, Attendance Breakdown Bar, Curriculum & Attendance Log.
             Scoped strictly to this separate course only!
             =================================================================== */}
-          {activeTab === 'dashboard' && course?.courseType !== 'video' && (
+          {activeTab === 'dashboard' && showLiveAttendanceDashboard && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
 
               {/* Dashboard Sub-Header */}
@@ -3443,7 +3447,7 @@ export default function StudentCourseDashboardPage() {
           {/* ===================================================================
             TAB 1b: DASHBOARD (VIDEO COURSE) — progress tracking + Resume Learning
             =================================================================== */}
-          {activeTab === 'dashboard' && course?.courseType === 'video' && (
+          {activeTab === 'dashboard' && !showLiveAttendanceDashboard && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
 
               <div>
