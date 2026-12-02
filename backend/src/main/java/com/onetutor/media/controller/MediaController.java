@@ -108,7 +108,16 @@ public class MediaController {
                           HttpServletResponse response) throws IOException {
         MediaAsset asset = mediaService.findOrThrow(id);
 
-        // Ensure asset is on Cloudinary & redirect immediately
+        boolean isVideo = "video".equalsIgnoreCase(asset.getFileType())
+                || (asset.getMimeType() != null && asset.getMimeType().toLowerCase().startsWith("video/"));
+        if (isVideo) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"success\":false,\"error\":{\"code\":\"VIDEO_STREAM_AUTH_REQUIRED\",\"message\":\"Video files require authorized playback streaming.\"}}");
+            return;
+        }
+
+        // Ensure non-video asset is on Cloudinary & redirect immediately
         String cloudUrl = mediaService.ensureCloudinaryStorage(asset);
         if (cloudUrl != null && (cloudUrl.startsWith("http://") || cloudUrl.startsWith("https://"))) {
             response.sendRedirect(cloudUrl);
@@ -170,7 +179,19 @@ public class MediaController {
             return;
         }
 
-        // Instant CDN redirect for assets hosted on Cloudinary
+        String lowerPath = storagePath.toLowerCase();
+        if (lowerPath.startsWith("cloudinary://") || lowerPath.startsWith("secure-video://")
+                || lowerPath.endsWith(".mp4") || lowerPath.endsWith(".webm")
+                || lowerPath.endsWith(".mov") || lowerPath.endsWith(".mkv")
+                || lowerPath.endsWith(".m4v") || lowerPath.endsWith(".m3u8")
+                || lowerPath.contains("/video/")) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"success\":false,\"error\":{\"code\":\"VIDEO_STREAM_AUTH_REQUIRED\",\"message\":\"Video files require authorized playback streaming.\"}}");
+            return;
+        }
+
+        // Instant CDN redirect for non-video assets hosted on Cloudinary
         if (storagePath.startsWith("http://") || storagePath.startsWith("https://")) {
             response.sendRedirect(storagePath);
             return;

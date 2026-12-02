@@ -37,6 +37,8 @@ public class SubtitleService {
     private final ContentService contentService;
     private final com.onetutor.media.service.MediaService mediaService;
     private final com.onetutor.live.repository.SessionRecordingRepository sessionRecordingRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.onetutor.media.service.CloudinaryService cloudinaryService;
 
     public SubtitleService(ContentRepository contentRepository,
                            StorageService storageService,
@@ -70,6 +72,12 @@ public class SubtitleService {
         }
 
         String mediaRef = content.getMediaReference();
+        if (content.getCloudinaryPublicId() != null && !content.getCloudinaryPublicId().isBlank() && cloudinaryService != null) {
+            String signed = cloudinaryService.generateSignedVideoUrl(content.getCloudinaryPublicId(), content.getCloudinaryFormat(), 900);
+            if (signed != null && !signed.isBlank()) {
+                mediaRef = signed;
+            }
+        }
         boolean isVideo = content.getContentType() == ContentType.VIDEO || isVideoMedia(mediaRef);
         if (!isVideo || mediaRef == null || mediaRef.isBlank()) {
             log.info("[SubtitleService] Content #{} is not a video lesson. Skipping subtitle generation.", contentId);
@@ -207,6 +215,12 @@ public class SubtitleService {
         }
 
         String mediaRef = rec.getUrl();
+        if (rec.getCloudinaryPublicId() != null && !rec.getCloudinaryPublicId().isBlank() && cloudinaryService != null) {
+            String signed = cloudinaryService.generateSignedVideoUrl(rec.getCloudinaryPublicId(), rec.getCloudinaryFormat(), 900);
+            if (signed != null && !signed.isBlank()) {
+                mediaRef = signed;
+            }
+        }
         if ((mediaRef == null || mediaRef.isBlank()) && rec.getMediaAsset() != null) {
             mediaRef = "/api/v1/media/files/" + rec.getMediaAsset().getId();
         }
@@ -327,17 +341,37 @@ public class SubtitleService {
             cleanPath = java.net.URLDecoder.decode(cleanPath, StandardCharsets.UTF_8);
         } catch (Exception ignored) {}
 
-        // Case 0: Resolve via MediaService if reference points to /media/files/{id}
-        if (cleanPath.contains("media/files/")) {
+        // Case 0: Cloudinary URI scheme -> sign dynamically on backend
+        if (cleanPath.startsWith("cloudinary://") && cloudinaryService != null) {
+            String withoutScheme = cleanPath.substring("cloudinary://".length());
+            int slash = withoutScheme.indexOf('/');
+            String publicId = slash > 0 ? withoutScheme.substring(slash + 1) : withoutScheme;
+            String signed = cloudinaryService.generateSignedVideoUrl(publicId, null, 900);
+            if (signed != null && !signed.isBlank()) {
+                cleanPath = signed;
+                mediaReference = signed;
+            }
+        }
+
+        // Case 0b: Resolve via MediaService if reference points to /media/files/{id} or secure-video://media/{id}
+        if (cleanPath.contains("media/files/") || cleanPath.startsWith("secure-video://media/")) {
             try {
-                String idStr = cleanPath.substring(cleanPath.indexOf("media/files/") + 12);
+                String marker = cleanPath.contains("media/files/") ? "media/files/" : "secure-video://media/";
+                String idStr = cleanPath.substring(cleanPath.indexOf(marker) + marker.length());
                 if (idStr.contains("?")) idStr = idStr.substring(0, idStr.indexOf("?"));
                 if (idStr.contains("/")) idStr = idStr.substring(0, idStr.indexOf("/"));
                 Long mediaId = Long.parseLong(idStr);
                 log.info("[SubtitleService] Extracted media asset ID #{} from reference '{}'", mediaId, cleanPath);
 
                 com.onetutor.media.entity.MediaAsset asset = mediaService.findOrThrow(mediaId);
-                if (asset != null && asset.getStoragePath() != null) {
+                if (asset != null && asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank() && cloudinaryService != null) {
+                    String signed = cloudinaryService.generateSignedVideoUrl(asset.getCloudinaryPublicId(), asset.getCloudinaryFormat(), 900);
+                    if (signed != null && !signed.isBlank()) {
+                        cleanPath = signed;
+                        mediaReference = signed;
+                    }
+                }
+                if (asset != null && asset.getStoragePath() != null && !cleanPath.startsWith("http")) {
                     File directFile = Paths.get("./uploads", asset.getStoragePath()).toFile();
                     if (directFile.exists()) {
                         log.info("[SubtitleService] Resolved real video file at: {} ({} bytes)", directFile.getAbsolutePath(), directFile.length());

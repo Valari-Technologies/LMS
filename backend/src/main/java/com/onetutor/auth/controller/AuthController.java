@@ -44,8 +44,11 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<Void>> logout(@Valid @RequestBody RefreshRequest req) {
-        authService.logout(req.refreshToken());
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @RequestBody(required = false) RefreshRequest req,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.onetutor.users.entity.User caller) {
+        String refreshToken = req != null ? req.refreshToken() : null;
+        authService.logout(refreshToken, caller);
         return ResponseEntity.ok(ApiResponse.ok("Logged out", null));
     }
 

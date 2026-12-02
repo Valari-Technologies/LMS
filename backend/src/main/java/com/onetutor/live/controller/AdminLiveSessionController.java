@@ -23,20 +23,43 @@ public class AdminLiveSessionController {
 
     private final LiveSessionService liveSessionService;
     private final CloudinaryService cloudinaryService;
+    private final com.onetutor.media.service.MediaService mediaService;
 
-    public AdminLiveSessionController(LiveSessionService liveSessionService, CloudinaryService cloudinaryService) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public AdminLiveSessionController(LiveSessionService liveSessionService,
+                                      CloudinaryService cloudinaryService,
+                                      com.onetutor.media.service.MediaService mediaService) {
         this.liveSessionService = liveSessionService;
         this.cloudinaryService = cloudinaryService;
+        this.mediaService = mediaService;
+    }
+
+    public AdminLiveSessionController(LiveSessionService liveSessionService, CloudinaryService cloudinaryService) {
+        this(liveSessionService, cloudinaryService, null);
     }
 
     /**
      * Uploads a live-class recording video under Cloudinary's "authenticated" delivery type,
-     * so the returned public_id/url can't be played or downloaded standalone — only the
-     * short-lived signed URL the API serves per request (see LiveSessionService) works.
-     * The caller attaches the returned publicId/format via attachRecording().
+     * persisting a protected MediaAsset record so preview and playback use secure-video://
+     * authorization without exposing any permanent Cloudinary CDN URL.
      */
     @PostMapping("/recordings/upload")
-    public ApiResponse<Map<String, Object>> uploadRecordingVideo(@RequestParam("file") MultipartFile file) throws IOException {
+    public ApiResponse<Map<String, Object>> uploadRecordingVideo(
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal User actor) throws IOException {
+        if (mediaService != null) {
+            com.onetutor.media.entity.MediaAsset asset = mediaService.uploadEntity(file, "recordings", actor);
+            Map<String, Object> payload = new java.util.HashMap<>();
+            payload.put("id", asset.getId());
+            payload.put("mediaAssetId", asset.getId());
+            payload.put("public_id", asset.getCloudinaryPublicId());
+            payload.put("format", asset.getCloudinaryFormat());
+            payload.put("access_mode", asset.getAccessMode() != null ? asset.getAccessMode() : "authenticated");
+            payload.put("bytes", asset.getFileSize());
+            payload.put("original_filename", asset.getOriginalName());
+            payload.put("url", "secure-video://media/" + asset.getId());
+            return ApiResponse.ok("Recording uploaded successfully", payload);
+        }
         return ApiResponse.ok("Recording uploaded successfully", cloudinaryService.uploadAuthenticatedVideo(file, "recordings"));
     }
 

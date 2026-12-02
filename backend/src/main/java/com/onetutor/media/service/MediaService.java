@@ -45,21 +45,38 @@ public class MediaService {
      */
     @Transactional
     public MediaAssetResponse upload(MultipartFile file, User actor) {
+        return MediaAssetResponse.from(uploadEntity(file, "media", actor));
+    }
+
+    @Transactional
+    public MediaAsset uploadEntity(MultipartFile file, String subfolder, User actor) {
         String rawOriginalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "file";
         String mimeType = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
         String lowerName = rawOriginalName.toLowerCase();
+        String targetFolder = (subfolder != null && !subfolder.isBlank()) ? subfolder : "media";
 
         String fileType = detectFileType(mimeType, lowerName);
         String storagePath = null;
         String thumbnailPath = null;
+        String cloudinaryPublicId = null;
+        String cloudinaryFormat = null;
+        String accessMode = "public";
 
         // Upload directly to Cloudinary
         if (cloudinaryService.isConfigured()) {
             try {
-                Map<String, Object> cRes = cloudinaryService.uploadFile(file, "media");
-                storagePath = (String) cRes.get("url");
-                thumbnailPath = (String) cRes.get("public_id");
-                log.info("[MediaService] File stored on Cloudinary CDN: {}", storagePath);
+                Map<String, Object> cRes = cloudinaryService.uploadFile(file, targetFolder);
+                cloudinaryPublicId = (String) cRes.get("public_id");
+                cloudinaryFormat = cRes.get("format") != null ? String.valueOf(cRes.get("format")) : null;
+                thumbnailPath = cloudinaryPublicId;
+                if ("authenticated".equalsIgnoreCase(String.valueOf(cRes.get("access_mode"))) || "video".equals(fileType)) {
+                    accessMode = "authenticated";
+                    // Never store or leak a permanent public Cloudinary video URL
+                    storagePath = cloudinaryPublicId != null ? ("cloudinary://authenticated/" + cloudinaryPublicId) : null;
+                } else {
+                    storagePath = (String) cRes.get("url");
+                }
+                log.info("[MediaService] File stored on Cloudinary (mode={}): {}", accessMode, storagePath);
             } catch (Exception e) {
                 log.warn("[MediaService] Cloudinary upload failed ({}), routing to primary storage provider.", e.getMessage());
             }
@@ -67,7 +84,7 @@ public class MediaService {
 
         // Storage provider fallback
         if (storagePath == null) {
-            storagePath = storageService.upload(file, "media");
+            storagePath = storageService.upload(file, targetFolder);
         }
 
         MediaAsset asset = new MediaAsset();
@@ -78,6 +95,9 @@ public class MediaService {
         asset.setFileSize(file.getSize());
         asset.setStoragePath(storagePath);
         asset.setThumbnailPath(thumbnailPath);
+        asset.setCloudinaryPublicId(cloudinaryPublicId);
+        asset.setCloudinaryFormat(cloudinaryFormat);
+        asset.setAccessMode(accessMode);
         asset.setStatus("active");
         asset.setUploadedBy(actor);
 
@@ -86,7 +106,7 @@ public class MediaService {
         auditService.log(actor, "UPLOAD_MEDIA", "MediaAsset", asset.getId(),
                 "Uploaded media: " + asset.getFileName() + " (" + asset.getFileSize() + " bytes)");
 
-        return MediaAssetResponse.from(asset);
+        return asset;
     }
 
     /**
@@ -166,7 +186,7 @@ public class MediaService {
     public String ensureCloudinaryStorage(MediaAsset asset) {
         if (asset == null) return null;
         String path = asset.getStoragePath();
-        if (path != null && (path.startsWith("http://") || path.startsWith("https://"))) {
+        if (path != null && (path.startsWith("cloudinary://") || path.startsWith("http://") || path.startsWith("https://"))) {
             return path;
         }
         if (cloudinaryService.isConfigured()) {
@@ -179,13 +199,22 @@ public class MediaService {
                     }
                     if (bytes.length > 0) {
                         Map<String, Object> cRes = cloudinaryService.uploadBytes(bytes, asset.getOriginalName(), asset.getMimeType(), "media");
-                        String secureUrl = (String) cRes.get("url");
                         String publicId = (String) cRes.get("public_id");
+                        String format = cRes.get("format") != null ? String.valueOf(cRes.get("format")) : null;
+                        boolean isAuthVideo = "authenticated".equalsIgnoreCase(String.valueOf(cRes.get("access_mode")))
+                                || "video".equalsIgnoreCase(asset.getFileType());
+                        String secureUrl = isAuthVideo && publicId != null
+                                ? "cloudinary://authenticated/" + publicId
+                                : (String) cRes.get("url");
                         if (secureUrl != null && !secureUrl.isBlank()) {
                             asset.setStoragePath(secureUrl);
                             asset.setThumbnailPath(publicId);
+                            asset.setCloudinaryPublicId(publicId);
+                            asset.setCloudinaryFormat(format);
+                            asset.setAccessMode(isAuthVideo ? "authenticated" : "public");
                             mediaAssetRepository.save(asset);
-                            log.info("[MediaService] Auto-migrated local asset #{} ({}) to Cloudinary: {}", asset.getId(), asset.getFileName(), secureUrl);
+                            log.info("[MediaService] Auto-migrated local asset #{} ({}) to Cloudinary (mode={}): {}",
+                                    asset.getId(), asset.getFileName(), asset.getAccessMode(), secureUrl);
                             return secureUrl;
                         }
                     }
@@ -215,7 +244,11 @@ public class MediaService {
             String fileType = detectFileType(mimeType, lowerName);
 
             // Delete old asset from Cloudinary
-            if (asset.getThumbnailPath() != null && !asset.getThumbnailPath().startsWith("local_")) {
+            if (asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank()) {
+                cloudinaryService.deleteFile(asset.getCloudinaryPublicId(), determineResourceTypeForAsset(asset));
+            }
+            if (asset.getThumbnailPath() != null && !asset.getThumbnailPath().startsWith("local_")
+                    && !asset.getThumbnailPath().equals(asset.getCloudinaryPublicId())) {
                 String resourceType = determineResourceTypeForAsset(asset);
                 cloudinaryService.deleteFile(asset.getThumbnailPath(), resourceType);
             }
@@ -225,12 +258,20 @@ public class MediaService {
 
             String newStoragePath = null;
             String newPublicId = null;
+            String newFormat = null;
+            String newAccessMode = "public";
 
             if (cloudinaryService.isConfigured()) {
                 try {
                     Map<String, Object> cRes = cloudinaryService.uploadFile(newFile, "media");
-                    newStoragePath = (String) cRes.get("url");
                     newPublicId = (String) cRes.get("public_id");
+                    newFormat = cRes.get("format") != null ? String.valueOf(cRes.get("format")) : null;
+                    if ("authenticated".equalsIgnoreCase(String.valueOf(cRes.get("access_mode"))) || "video".equals(fileType)) {
+                        newAccessMode = "authenticated";
+                        newStoragePath = newPublicId != null ? ("cloudinary://authenticated/" + newPublicId) : null;
+                    } else {
+                        newStoragePath = (String) cRes.get("url");
+                    }
                 } catch (Exception e) {
                     log.warn("[MediaService] Cloudinary update upload failed, using storage provider fallback: {}", e.getMessage());
                 }
@@ -245,6 +286,9 @@ public class MediaService {
             asset.setFileSize(newFile.getSize());
             asset.setStoragePath(newStoragePath);
             asset.setThumbnailPath(newPublicId);
+            asset.setCloudinaryPublicId(newPublicId);
+            asset.setCloudinaryFormat(newFormat);
+            asset.setAccessMode(newAccessMode);
         }
 
         mediaAssetRepository.save(asset);
@@ -263,7 +307,11 @@ public class MediaService {
         MediaAsset asset = findOrThrow(id);
 
         // Delete from Cloudinary by public_id
-        if (asset.getThumbnailPath() != null && !asset.getThumbnailPath().startsWith("local_")) {
+        if (asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank()) {
+            cloudinaryService.deleteFile(asset.getCloudinaryPublicId(), determineResourceTypeForAsset(asset));
+        }
+        if (asset.getThumbnailPath() != null && !asset.getThumbnailPath().startsWith("local_")
+                && !asset.getThumbnailPath().equals(asset.getCloudinaryPublicId())) {
             String resourceType = determineResourceTypeForAsset(asset);
             cloudinaryService.deleteFile(asset.getThumbnailPath(), resourceType);
         }

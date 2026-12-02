@@ -169,11 +169,31 @@ public class AuthService {
     }
 
     @Transactional
+    public void logout(String rawRefreshToken, User caller) {
+        User targetUser = caller;
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            var tokenOpt = refreshTokenRepository.findByToken(rawRefreshToken);
+            if (tokenOpt.isPresent()) {
+                RefreshToken rt = tokenOpt.get();
+                rt.setRevoked(true);
+                refreshTokenRepository.save(rt);
+                if (targetUser == null) {
+                    targetUser = rt.getUser();
+                }
+            }
+        }
+        if (targetUser != null && targetUser.getId() != null) {
+            userRepository.findById(targetUser.getId()).ifPresent(u -> {
+                // Rotate activeSessionId so all active JWTs and playback tokens are immediately invalidated
+                u.setActiveSessionId(java.util.UUID.randomUUID().toString());
+                userRepository.save(u);
+            });
+        }
+    }
+
+    @Transactional
     public void logout(String rawRefreshToken) {
-        refreshTokenRepository.findByToken(rawRefreshToken).ifPresent(rt -> {
-            rt.setRevoked(true);
-            refreshTokenRepository.save(rt);
-        });
+        logout(rawRefreshToken, null);
     }
 
     @Transactional

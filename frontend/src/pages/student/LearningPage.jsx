@@ -24,7 +24,9 @@ import { recordCourseAccess } from '../../utils/courseHistory';
 import AssessmentPlayer from '../../components/assessments/AssessmentPlayer';
 import { getAssessmentInfo } from '../../api/assessments';
 import { uploadUserMedia } from '../../api/media';
-import { VIDEO_QUALITY_OPTIONS, getQualityVideoUrl, resolveMediaUrl } from '../../utils/mediaUtils';
+import { VIDEO_QUALITY_OPTIONS, resolveMediaUrl } from '../../utils/mediaUtils';
+import { useSecureVideoPlayback } from '../../hooks/useSecureVideoPlayback';
+import DynamicVideoWatermark from '../../components/DynamicVideoWatermark';
 
 const SAVE_INTERVAL_MS = 8000; // persist every ~8s
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '');
@@ -170,7 +172,17 @@ function getYouTubeEmbedUrl(url) {
 function isDirectVideoUrl(url) {
   if (!url) return false;
   const clean = String(url).split('?')[0].toLowerCase();
-  return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.ogg') || clean.endsWith('.mkv') || clean.endsWith('.mov') || clean.includes('/media/files/');
+  return (
+    clean.startsWith('secure-video://') ||
+    clean.startsWith('cloudinary://') ||
+    clean.endsWith('.mp4') ||
+    clean.endsWith('.webm') ||
+    clean.endsWith('.ogg') ||
+    clean.endsWith('.mkv') ||
+    clean.endsWith('.mov') ||
+    clean.endsWith('.m3u8') ||
+    clean.includes('/media/files/')
+  );
 }
 
 function extractContentResources(content, apiResources = []) {
@@ -690,6 +702,25 @@ export default function LearningPage() {
   const activeContentRef = useRef(activeContent);
   activeContentRef.current = activeContent;
 
+  const isActiveVideoLesson = Boolean(
+    activeContent &&
+      (String(activeContent.contentType).toUpperCase() === 'VIDEO' ||
+        isDirectVideoUrl(activeContent.mediaReference)) &&
+      !getYouTubeEmbedUrl(activeContent.mediaReference)
+  );
+
+  const securePlayback = useSecureVideoPlayback({
+    videoRef,
+    sourceRef: isActiveVideoLesson ? activeContent?.mediaReference : null,
+    elementKey: activeContent?.id,
+    courseId,
+    quality: videoQuality,
+    pendingRestoreRef: pendingQualityRestoreRef,
+    onStreamError: (msg) => {
+      if (msg) triggerToast(msg);
+    },
+  });
+
   const refreshCourseProgress = useCallback(() => {
     getCourseProgress(courseId).then(setCourseProgress).catch(() => {});
   }, [courseId]);
@@ -787,6 +818,7 @@ export default function LearningPage() {
       }
 
       try {
+        if (String(lecture.mediaReference).startsWith('secure-video://') || String(lecture.mediaReference).startsWith('cloudinary://')) return;
         const mediaUrl = resolveMediaUrl(lecture.mediaReference);
         if (!mediaUrl || mediaUrl.includes('youtube.com') || mediaUrl.includes('youtu.be')) return;
 
@@ -870,65 +902,9 @@ export default function LearningPage() {
     }
   };
 
-  const handleTogglePiP = async () => {
-    if (!videoRef.current) return;
-    try {
-      if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
-      } else if (videoRef.current.requestPictureInPicture) {
-        await videoRef.current.requestPictureInPicture();
-      }
-    } catch (err) {
-      console.log('PiP not supported or failed', err);
-    }
-  };
-
-  // Picture-in-Picture event tracking & "Back to tab" page restoration
+  // Picture-in-Picture is intentionally disabled for secure course streaming
   useEffect(() => {
-    const videoEl = videoRef.current;
-    if (!videoEl) return;
-
-    // Check for pending restore when player mounts/changes
-    const pipRestore = getPipRestoreData();
-    if (pipRestore && pipRestore.currentTime > 0) {
-      console.log('[LearningPage] Restoring playback from PiP at second:', pipRestore.currentTime);
-      seekAndContinuePlayback(videoEl, pipRestore.currentTime);
-      clearPipRestoreData();
-    }
-
-    const unregister = registerPiPElement(videoEl, {
-      originUrl: `/student/learn/${courseId}${activeContent?.id ? `?contentId=${activeContent.id}` : ''}`,
-      courseId,
-      contentId: activeContent?.id,
-      title: activeContent?.title,
-      onRestore: (payload) => {
-        if (videoRef.current) {
-          try {
-            videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } catch (e) {}
-          if (payload?.currentTime) {
-            seekAndContinuePlayback(videoRef.current, payload.currentTime);
-          }
-        }
-      }
-    });
-
-    return unregister;
-  }, [courseId, activeContent?.id, activeContent?.title]);
-
-  useEffect(() => {
-    const handlePipLeave = (e) => {
-      if (videoRef.current) {
-        try {
-          videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } catch (e) {}
-        if (e.detail?.currentTime) {
-          seekAndContinuePlayback(videoRef.current, e.detail.currentTime);
-        }
-      }
-    };
-    window.addEventListener('onetutor:pip:leave', handlePipLeave);
-    return () => window.removeEventListener('onetutor:pip:leave', handlePipLeave);
+    clearPipRestoreData();
   }, []);
 
   const handleMuteToggle = () => {
@@ -2030,6 +2006,7 @@ export default function LearningPage() {
             {/* Video Viewport Card */}
             <div
               className={`ot-video-card ${!showControls && isVideoPlaying ? 'controls-hidden' : ''}`}
+              onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
               onMouseMove={showVideoControls}
               onMouseEnter={showVideoControls}
               onMouseLeave={() => {
@@ -2081,13 +2058,15 @@ export default function LearningPage() {
                         <video
                           key={activeContent.id}
                           ref={videoRef}
-                          src={getQualityVideoUrl(resolveMediaUrl(activeContent.mediaReference), videoQuality)}
                           playsInline
                           preload="auto"
                           className="ot-video-player"
-                          controlsList="nodownload"
-                          disablePictureInPicture={false}
-                          onContextMenu={(e) => e.preventDefault()}
+                          controlsList="nodownload noplaybackrate"
+                          disablePictureInPicture={true}
+                          disableRemotePlayback={true}
+                          draggable={false}
+                          onDragStart={(e) => { e.preventDefault(); return false; }}
+                          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
                           onSeeking={(e) => {
                             updateActiveSubtitle(e.target.currentTime);
                             handleSeeking(e);
@@ -2237,6 +2216,9 @@ export default function LearningPage() {
                             </span>
                           </div>
                         )}
+
+                        {/* Dynamic Student Watermark */}
+                        <DynamicVideoWatermark user={user} watermarkText={securePlayback.watermarkText} />
 
                         {/* Top Header Bar Overlay: Back Arrow (Left), CC & Quality (Right) */}
                         <div
@@ -2469,14 +2451,6 @@ export default function LearningPage() {
                                 onChange={handleVolumeChange}
                                 title="Volume"
                               />
-                              <button
-                                type="button"
-                                className="ot-ctrl-btn ot-ctrl-pip"
-                                onClick={handleTogglePiP}
-                                title="Picture in Picture"
-                              >
-                                <i className="fa-regular fa-window-restore"></i>
-                              </button>
                               <button
                                 type="button"
                                 className={`ot-ctrl-btn ${autoPlayNext ? 'ot-ctrl-btn--active' : ''}`}

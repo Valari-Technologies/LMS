@@ -61,7 +61,7 @@ import {
 const getDirectMediaUrl = (asset) => {
   if (!asset) return '';
   if (typeof asset === 'string') return asset;
-  if (asset.url && (asset.url.startsWith('http://') || asset.url.startsWith('https://'))) {
+  if (asset.url && (asset.url.startsWith('secure-video://') || asset.url.startsWith('http://') || asset.url.startsWith('https://'))) {
     return asset.url;
   }
   if (asset.storagePath && (asset.storagePath.startsWith('http://') || asset.storagePath.startsWith('https://'))) {
@@ -873,7 +873,7 @@ export default function AdminLiveSessionsPage() {
       setRecordingForm(prev => ({
         ...prev,
         url: uploaded.url,
-        mediaAssetId: null,
+        mediaAssetId: uploaded.mediaAssetId || uploaded.id || null,
         cloudinaryPublicId: uploaded.public_id,
         cloudinaryFormat: uploaded.format
       }));

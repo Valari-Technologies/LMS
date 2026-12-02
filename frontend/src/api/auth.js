@@ -13,9 +13,10 @@ export async function login({ email, password }) {
 
 export async function logout() {
   const refreshToken = localStorage.getItem('refreshToken');
+  const accessToken = localStorage.getItem('accessToken');
   try {
-    if (refreshToken) {
-      await api.post('/auth/logout', { refreshToken });
+    if (refreshToken || accessToken) {
+      await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
     }
   } finally {
     clearTokens();

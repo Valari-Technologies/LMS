@@ -344,22 +344,42 @@ public class LiveSessionService {
             com.onetutor.media.entity.MediaAsset asset = mediaAssetRepository.findById(req.mediaAssetId())
                     .orElseThrow(() -> new NotFoundException("MEDIA_NOT_FOUND", "Media asset not found"));
             recording.setMediaAsset(asset);
-            if (asset.getStoragePath() != null && (asset.getStoragePath().startsWith("http://") || asset.getStoragePath().startsWith("https://"))) {
+            if (asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank()) {
+                recording.setCloudinaryPublicId(asset.getCloudinaryPublicId());
+                recording.setCloudinaryFormat(asset.getCloudinaryFormat());
+                recording.setAccessMode(asset.getAccessMode() != null ? asset.getAccessMode() : "authenticated");
+                effectiveUrl = "cloudinary://" + recording.getAccessMode() + "/" + asset.getCloudinaryPublicId();
+            } else if (asset.getStoragePath() != null && !asset.getStoragePath().isBlank()) {
                 effectiveUrl = asset.getStoragePath();
             } else if (effectiveUrl == null || effectiveUrl.isBlank()) {
                 effectiveUrl = "/api/v1/media/files/" + asset.getId();
             }
         }
         effectiveUrl = resolveCloudinaryUrl(effectiveUrl);
+        if (req.cloudinaryPublicId() != null && !req.cloudinaryPublicId().isBlank()) {
+            String pubId = req.cloudinaryPublicId().trim();
+            recording.setCloudinaryPublicId(pubId);
+            recording.setCloudinaryFormat(req.cloudinaryFormat() != null ? req.cloudinaryFormat().trim() : null);
+            recording.setAccessMode("authenticated");
+            effectiveUrl = "cloudinary://authenticated/" + pubId;
+        } else if (effectiveUrl != null && effectiveUrl.contains("cloudinary.com/") && cloudinaryService != null) {
+            var parsed = cloudinaryService.parseCloudinaryUrl(effectiveUrl);
+            if (parsed != null && parsed.get("public_id") != null && !parsed.get("public_id").isBlank()) {
+                String pubId = parsed.get("public_id");
+                String deliveryType = parsed.getOrDefault("delivery_type", "upload");
+                if ("upload".equalsIgnoreCase(deliveryType) && cloudinaryService.migrateVideoToAuthenticated(pubId)) {
+                    deliveryType = "authenticated";
+                }
+                recording.setCloudinaryPublicId(pubId);
+                recording.setCloudinaryFormat(parsed.get("format"));
+                recording.setAccessMode(deliveryType);
+                effectiveUrl = "cloudinary://" + deliveryType + "/" + pubId;
+            }
+        }
         if (effectiveUrl == null || effectiveUrl.isBlank()) {
             throw new BadRequestException("INVALID_RECORDING", "Either url or mediaAssetId must be provided");
         }
         recording.setUrl(effectiveUrl);
-        if (req.cloudinaryPublicId() != null && !req.cloudinaryPublicId().isBlank()) {
-            recording.setCloudinaryPublicId(req.cloudinaryPublicId().trim());
-            recording.setCloudinaryFormat(req.cloudinaryFormat() != null ? req.cloudinaryFormat().trim() : null);
-            recording.setAccessMode("authenticated");
-        }
 
         recording.setDuration(req.duration());
         sessionRecordingRepository.save(recording);
@@ -411,27 +431,54 @@ public class LiveSessionService {
 
         boolean urlChanged = false;
         String effectiveUrl = req.url() != null && !req.url().isBlank() ? req.url().trim() : null;
+        if (effectiveUrl != null && effectiveUrl.startsWith("secure-video://recording/")) {
+            effectiveUrl = recording.getUrl();
+        }
+        boolean matchedAssetFromRequest = false;
         if (req.mediaAssetId() != null) {
             com.onetutor.media.entity.MediaAsset asset = mediaAssetRepository.findById(req.mediaAssetId())
                     .orElseThrow(() -> new NotFoundException("MEDIA_NOT_FOUND", "Media asset not found"));
             recording.setMediaAsset(asset);
-            if (asset.getStoragePath() != null && (asset.getStoragePath().startsWith("http://") || asset.getStoragePath().startsWith("https://"))) {
+            if (asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank()) {
+                recording.setCloudinaryPublicId(asset.getCloudinaryPublicId());
+                recording.setCloudinaryFormat(asset.getCloudinaryFormat());
+                recording.setAccessMode(asset.getAccessMode() != null ? asset.getAccessMode() : "authenticated");
+                effectiveUrl = "cloudinary://" + recording.getAccessMode() + "/" + asset.getCloudinaryPublicId();
+                matchedAssetFromRequest = true;
+            } else if (asset.getStoragePath() != null && !asset.getStoragePath().isBlank()) {
                 effectiveUrl = asset.getStoragePath();
             } else if (effectiveUrl == null || effectiveUrl.isBlank()) {
                 effectiveUrl = "/api/v1/media/files/" + asset.getId();
             }
         }
         effectiveUrl = resolveCloudinaryUrl(effectiveUrl);
+        if (req.cloudinaryPublicId() != null && !req.cloudinaryPublicId().isBlank()) {
+            String pubId = req.cloudinaryPublicId().trim();
+            recording.setCloudinaryPublicId(pubId);
+            recording.setCloudinaryFormat(req.cloudinaryFormat() != null ? req.cloudinaryFormat().trim() : null);
+            recording.setAccessMode("authenticated");
+            effectiveUrl = "cloudinary://authenticated/" + pubId;
+        } else if (effectiveUrl != null && effectiveUrl.contains("cloudinary.com/") && cloudinaryService != null) {
+            var parsed = cloudinaryService.parseCloudinaryUrl(effectiveUrl);
+            if (parsed != null && parsed.get("public_id") != null && !parsed.get("public_id").isBlank()) {
+                String pubId = parsed.get("public_id");
+                String deliveryType = parsed.getOrDefault("delivery_type", "upload");
+                if ("upload".equalsIgnoreCase(deliveryType) && cloudinaryService.migrateVideoToAuthenticated(pubId)) {
+                    deliveryType = "authenticated";
+                }
+                recording.setCloudinaryPublicId(pubId);
+                recording.setCloudinaryFormat(parsed.get("format"));
+                recording.setAccessMode(deliveryType);
+                effectiveUrl = "cloudinary://" + deliveryType + "/" + pubId;
+            }
+        }
         if (effectiveUrl != null && !effectiveUrl.isBlank() && !effectiveUrl.equals(recording.getUrl())) {
             recording.setUrl(effectiveUrl);
             urlChanged = true;
         }
-        if (req.cloudinaryPublicId() != null && !req.cloudinaryPublicId().isBlank()) {
-            recording.setCloudinaryPublicId(req.cloudinaryPublicId().trim());
-            recording.setCloudinaryFormat(req.cloudinaryFormat() != null ? req.cloudinaryFormat().trim() : null);
-            recording.setAccessMode("authenticated");
-        } else if (urlChanged) {
-            // Replaced with a plain URL/media asset instead of a freshly uploaded authenticated video
+        if (urlChanged && !matchedAssetFromRequest && (req.cloudinaryPublicId() == null || req.cloudinaryPublicId().isBlank())
+                && (effectiveUrl == null || !effectiveUrl.startsWith("cloudinary://"))) {
+            // Replaced with a plain external URL/media asset instead of Cloudinary video
             recording.setCloudinaryPublicId(null);
             recording.setCloudinaryFormat(null);
             recording.setAccessMode("public");
@@ -647,13 +694,21 @@ public class LiveSessionService {
     }
 
     /**
-     * Resolves a working playback URL for a recording uploaded under Cloudinary's
-     * "authenticated" delivery type by freshly signing it; returns null for plain/public
-     * recordings so SessionRecordingResponse.from falls back to the stored URL unchanged.
+     * Resolves an internal secure-video descriptor for recordings hosted on Cloudinary/Media
+     * instead of exposing permanent CDN URLs in API payloads; external non-Cloudinary URLs
+     * (e.g. YouTube) pass through via SessionRecordingResponse fallback.
      */
     private String resolvePlaybackUrl(SessionRecording r) {
-        if ("authenticated".equalsIgnoreCase(r.getAccessMode()) && r.getCloudinaryPublicId() != null && cloudinaryService != null) {
-            return cloudinaryService.generateSignedVideoUrl(r.getCloudinaryPublicId(), r.getCloudinaryFormat(), cloudinaryService.getSignedUrlTtlSeconds());
+        if (r == null || r.getId() == null) {
+            return null;
+        }
+        String raw = r.getUrl();
+        boolean hasCloudinary = (r.getCloudinaryPublicId() != null && !r.getCloudinaryPublicId().isBlank())
+                || "authenticated".equalsIgnoreCase(r.getAccessMode())
+                || (raw != null && (raw.contains("cloudinary.com/") || raw.startsWith("cloudinary://")
+                || raw.contains("/media/files/") || raw.startsWith("secure-video://")));
+        if (hasCloudinary || r.getMediaAsset() != null) {
+            return "secure-video://recording/" + r.getId();
         }
         return null;
     }

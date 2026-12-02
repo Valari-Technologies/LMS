@@ -415,6 +415,9 @@ public class CourseService {
                 newContent.setDescription(c.getDescription());
                 newContent.setContentType(c.getContentType());
                 newContent.setMediaReference(c.getMediaReference());
+                newContent.setCloudinaryPublicId(c.getCloudinaryPublicId());
+                newContent.setCloudinaryFormat(c.getCloudinaryFormat());
+                newContent.setAccessMode(c.getAccessMode() != null ? c.getAccessMode() : "public");
                 newContent.setDisplayOrder(c.getDisplayOrder());
                 newContent.setCompletionRule(c.getCompletionRule());
                 contentRepository.save(newContent);

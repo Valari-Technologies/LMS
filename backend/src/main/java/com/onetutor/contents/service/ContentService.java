@@ -39,6 +39,8 @@ public class ContentService {
     private final TrainerScopeService trainerScopeService;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.onetutor.media.service.CloudinaryService cloudinaryService;
 
     public ContentService(ContentRepository contentRepository,
                            ResourceRepository resourceRepository,
@@ -376,8 +378,118 @@ public class ContentService {
         content.setTitle(req.title());
         content.setDescription(req.description());
         content.setContentType(type);
-        content.setMediaReference(type == ContentType.NIL ? null : resolveCloudinaryUrl(req.mediaReference()));
+        if (type == ContentType.NIL) {
+            content.setMediaReference(null);
+            content.setCloudinaryPublicId(null);
+            content.setCloudinaryFormat(null);
+            content.setAccessMode("public");
+        } else {
+            applyMediaReference(content, req.mediaReference());
+        }
         content.setCompletionRule(req.completionRule() != null ? req.completionRule() : "DEFAULT");
+    }
+
+    private void applyMediaReference(Content content, String rawRef) {
+        if (rawRef == null || rawRef.isBlank()) {
+            content.setMediaReference(null);
+            content.setCloudinaryPublicId(null);
+            content.setCloudinaryFormat(null);
+            content.setAccessMode("public");
+            return;
+        }
+        String trimmed = rawRef.trim();
+        // Preserve existing internal video backing when editing an existing lesson
+        if (trimmed.startsWith("secure-video://lesson/")) {
+            return;
+        }
+        if (isYouTubeUrl(trimmed)) {
+            content.setMediaReference(trimmed);
+            content.setCloudinaryPublicId(null);
+            content.setCloudinaryFormat(null);
+            content.setAccessMode("public");
+            return;
+        }
+        Long assetId = extractMediaAssetId(trimmed);
+        if (assetId != null) {
+            var assetOpt = mediaAssetRepository.findById(assetId);
+            if (assetOpt.isPresent()) {
+                MediaAsset asset = assetOpt.get();
+                if (asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank()) {
+                    content.setCloudinaryPublicId(asset.getCloudinaryPublicId());
+                    content.setCloudinaryFormat(asset.getCloudinaryFormat());
+                    content.setAccessMode(asset.getAccessMode() != null ? asset.getAccessMode() : "authenticated");
+                    content.setMediaReference("cloudinary://" + content.getAccessMode() + "/" + asset.getCloudinaryPublicId());
+                    return;
+                }
+                String assetPath = asset.getStoragePath();
+                if (assetPath != null && assetPath.contains("cloudinary.com/") && assetPath.contains("/video/") && cloudinaryService != null) {
+                    bindCloudinaryVideoRef(content, assetPath);
+                    return;
+                }
+                content.setMediaReference(assetPath != null && !assetPath.isBlank() ? assetPath : "/api/v1/media/files/" + assetId);
+                content.setCloudinaryPublicId(null);
+                content.setCloudinaryFormat(null);
+                content.setAccessMode("public");
+                return;
+            }
+        }
+        if (trimmed.startsWith("cloudinary://")) {
+            String withoutScheme = trimmed.substring("cloudinary://".length());
+            int slash = withoutScheme.indexOf('/');
+            String mode = slash > 0 ? withoutScheme.substring(0, slash) : "authenticated";
+            String publicId = slash > 0 ? withoutScheme.substring(slash + 1) : withoutScheme;
+            content.setCloudinaryPublicId(publicId);
+            content.setAccessMode(mode);
+            content.setMediaReference(trimmed);
+            return;
+        }
+        if (trimmed.contains("cloudinary.com/") && trimmed.contains("/video/") && cloudinaryService != null) {
+            bindCloudinaryVideoRef(content, trimmed);
+            return;
+        }
+        content.setMediaReference(trimmed);
+        content.setCloudinaryPublicId(null);
+        content.setCloudinaryFormat(null);
+        content.setAccessMode("public");
+    }
+
+    private void bindCloudinaryVideoRef(Content content, String url) {
+        var parsed = cloudinaryService.parseCloudinaryUrl(url);
+        if (parsed != null && parsed.get("public_id") != null && !parsed.get("public_id").isBlank()) {
+            String publicId = parsed.get("public_id");
+            String format = parsed.get("format");
+            String deliveryType = parsed.getOrDefault("delivery_type", "upload");
+            if ("upload".equalsIgnoreCase(deliveryType)) {
+                if (cloudinaryService.migrateVideoToAuthenticated(publicId)) {
+                    deliveryType = "authenticated";
+                }
+            }
+            content.setCloudinaryPublicId(publicId);
+            content.setCloudinaryFormat(format);
+            content.setAccessMode(deliveryType);
+            content.setMediaReference("cloudinary://" + deliveryType + "/" + publicId);
+            return;
+        }
+        content.setMediaReference(url);
+    }
+
+    private Long extractMediaAssetId(String ref) {
+        if (ref == null) return null;
+        java.util.regex.Matcher secureMatcher = java.util.regex.Pattern.compile("secure-video://media/(\\d+)").matcher(ref);
+        if (secureMatcher.find()) {
+            return Long.parseLong(secureMatcher.group(1));
+        }
+        java.util.regex.Matcher fileMatcher = java.util.regex.Pattern.compile("/media/files/(\\d+)").matcher(ref);
+        if (fileMatcher.find()) {
+            return Long.parseLong(fileMatcher.group(1));
+        }
+        return null;
+    }
+
+    private boolean isYouTubeUrl(String ref) {
+        if (ref == null) return false;
+        String lower = ref.toLowerCase();
+        return lower.contains("youtube.com") || lower.contains("youtu.be");
     }
 
     public Content findOrThrow(Long id) {
@@ -391,7 +503,7 @@ public class ContentService {
         List<ContentResourceResponse> contentResources = contentResourceRepository.findByContentIdOrderByDisplayOrderAsc(c.getId())
                 .stream().map(ContentResourceResponse::from).toList();
 
-        String mediaRef = resolveCloudinaryUrl(c.getMediaReference());
+        String mediaRef = resolveExposedMediaReference(c);
 
         return new ContentResponse(
                 c.getId(), c.getSection().getId(), c.getTitle(), c.getDescription(),
@@ -407,6 +519,16 @@ public class ContentService {
         );
     }
 
+    private String resolveExposedMediaReference(Content c) {
+        String raw = c.getMediaReference();
+        if (c.getContentType() == ContentType.VIDEO && !isYouTubeUrl(raw)) {
+            if ((raw != null && !raw.isBlank()) || (c.getCloudinaryPublicId() != null && !c.getCloudinaryPublicId().isBlank())) {
+                return "secure-video://lesson/" + c.getId();
+            }
+        }
+        return resolveCloudinaryUrl(raw);
+    }
+
     private String resolveCloudinaryUrl(String mediaRef) {
         if (mediaRef == null || !mediaRef.contains("/media/files/")) {
             return mediaRef;
@@ -417,7 +539,11 @@ public class ContentService {
                 Long assetId = Long.parseLong(m.group(1));
                 var assetOpt = mediaAssetRepository.findById(assetId);
                 if (assetOpt.isPresent()) {
-                    String cloud = assetOpt.get().getStoragePath();
+                    MediaAsset asset = assetOpt.get();
+                    if ("video".equalsIgnoreCase(asset.getFileType())) {
+                        return "secure-video://media/" + asset.getId();
+                    }
+                    String cloud = asset.getStoragePath();
                     if (cloud != null && (cloud.startsWith("http://") || cloud.startsWith("https://"))) {
                         return cloud;
                     }
@@ -434,6 +560,7 @@ public class ContentService {
     private boolean isVideoMedia(String ref) {
         if (ref == null) return false;
         String lower = ref.toLowerCase();
-        return lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".mkv") || lower.contains("/media/files/");
+        return lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".mkv")
+                || lower.contains("/media/files/") || lower.startsWith("cloudinary://") || lower.startsWith("secure-video://");
     }
 }

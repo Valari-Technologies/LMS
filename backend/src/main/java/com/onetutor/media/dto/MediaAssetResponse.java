@@ -26,9 +26,18 @@ public record MediaAssetResponse(
         Instant updatedAt
 ) {
     public static MediaAssetResponse from(MediaAsset asset) {
-        String url = (asset.getStoragePath() != null && asset.getStoragePath().startsWith("http"))
-                ? asset.getStoragePath()
-                : "/api/v1/media/files/" + asset.getId();
+        boolean isVideo = "video".equalsIgnoreCase(asset.getFileType())
+                || (asset.getMimeType() != null && asset.getMimeType().toLowerCase().startsWith("video/"));
+        String url;
+        if (isVideo) {
+            url = "secure-video://media/" + asset.getId();
+        } else {
+            url = (asset.getStoragePath() != null && asset.getStoragePath().startsWith("http"))
+                    ? asset.getStoragePath()
+                    : "/api/v1/media/files/" + asset.getId();
+        }
+        String exposedStoragePath = isVideo ? url : asset.getStoragePath();
+        String exposedThumbnailPath = isVideo ? null : asset.getThumbnailPath();
         String uploadedByEmail = null;
         String uploaderRole = "super_admin";
         String uploaderSource = "ONETUTOR";
@@ -60,8 +69,8 @@ public record MediaAssetResponse(
                 asset.getFileType(),
                 asset.getMimeType(),
                 asset.getFileSize(),
-                asset.getStoragePath(),
-                asset.getThumbnailPath(),
+                exposedStoragePath,
+                exposedThumbnailPath,
                 asset.getStatus(),
                 url,
                 uploadedByEmail,

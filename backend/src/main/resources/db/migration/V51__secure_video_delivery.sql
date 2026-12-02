@@ -1,0 +1,7 @@
+ALTER TABLE contents ADD COLUMN IF NOT EXISTS cloudinary_public_id VARCHAR(500);
+ALTER TABLE contents ADD COLUMN IF NOT EXISTS cloudinary_format VARCHAR(20);
+ALTER TABLE contents ADD COLUMN IF NOT EXISTS access_mode VARCHAR(20) NOT NULL DEFAULT 'public';
+
+ALTER TABLE media_assets ADD COLUMN IF NOT EXISTS cloudinary_public_id VARCHAR(500);
+ALTER TABLE media_assets ADD COLUMN IF NOT EXISTS cloudinary_format VARCHAR(20);
+ALTER TABLE media_assets ADD COLUMN IF NOT EXISTS access_mode VARCHAR(20) NOT NULL DEFAULT 'public';

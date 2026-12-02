@@ -128,7 +128,9 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/categories/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")
                 .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/categories/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/categories/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")
-                // General authenticated endpoints
+                // Student live classes, notifications, secure video playback
+                .requestMatchers("/api/v1/videos/stream/**").permitAll()
+                .requestMatchers("/api/v1/videos/**").authenticated()
                 .requestMatchers("/api/v1/live-sessions/**").authenticated()
                 .requestMatchers("/api/v1/notifications/**").authenticated()
                 .requestMatchers("/api/v1/users/**").authenticated()

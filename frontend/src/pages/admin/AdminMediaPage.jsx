@@ -3,6 +3,7 @@ import { listMedia, uploadMedia, updateMedia, deleteMedia } from '../../api/medi
 import { useNotification } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
+import RecordingVideoPlayer from '../../components/RecordingVideoPlayer';
 
 export default function AdminMediaPage() {
   const { isReadOnly } = usePermission();
@@ -593,7 +594,16 @@ export default function AdminMediaPage() {
                 const previewSrc = resolveMediaUrl(selectedAsset.url);
 
                 if (cat === 'video') {
-                  return <video src={previewSrc} controls style={{ maxWidth: '100%', maxHeight: '420px', borderRadius: '8px' }} />;
+                  return (
+                    <div style={{ width: '100%' }}>
+                      <RecordingVideoPlayer
+                        key={selectedAsset.id || selectedAsset.url}
+                        url={selectedAsset.url}
+                        title={fileName}
+                        autoPlay={false}
+                      />
+                    </div>
+                  );
                 }
                 if (cat === 'image') {
                   return <img src={previewSrc} alt={fileName} style={{ maxWidth: '100%', maxHeight: '420px', objectFit: 'contain' }} />;

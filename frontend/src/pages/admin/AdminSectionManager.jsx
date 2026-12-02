@@ -33,7 +33,7 @@ import { resolveMediaUrl } from '../../utils/mediaUtils';
 const getDirectMediaUrl = (asset) => {
   if (!asset) return '';
   if (typeof asset === 'string') return asset;
-  if (asset.url && (asset.url.startsWith('http://') || asset.url.startsWith('https://'))) {
+  if (asset.url && (asset.url.startsWith('secure-video://') || asset.url.startsWith('http://') || asset.url.startsWith('https://'))) {
     return asset.url;
   }
   if (asset.storagePath && (asset.storagePath.startsWith('http://') || asset.storagePath.startsWith('https://'))) {
@@ -2237,7 +2237,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
             <div style={{ borderRadius: '12px', overflow: 'hidden', background: '#000000', minHeight: '360px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {String(previewLessonModal.contentType || '').toUpperCase() === 'VIDEO' ||
                 /\.(mp4|webm|mov|mkv|m4v)(\?.*)?$/i.test(previewLessonModal.mediaReference || '') ||
-                (previewLessonModal.mediaReference && (previewLessonModal.mediaReference.includes('youtube.com') || previewLessonModal.mediaReference.includes('youtu.be') || previewLessonModal.mediaReference.includes('/video/upload') || previewLessonModal.mediaReference.includes('/media/files/'))) ? (
+                (previewLessonModal.mediaReference && (previewLessonModal.mediaReference.startsWith('secure-video://') || previewLessonModal.mediaReference.includes('youtube.com') || previewLessonModal.mediaReference.includes('youtu.be') || previewLessonModal.mediaReference.includes('/video/upload') || previewLessonModal.mediaReference.includes('/media/files/'))) ? (
                 <RecordingVideoPlayer
                   key={previewLessonModal.id || previewLessonModal.mediaReference}
                   url={previewLessonModal.mediaReference}

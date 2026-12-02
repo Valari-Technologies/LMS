@@ -1228,7 +1228,7 @@ export default function AdminCoursePreviewPage() {
                         </div>
                       ) : activeContent.contentType === 'VIDEO' ||
                       /\.(mp4|webm|mov|mkv|m4v)(\?.*)?$/i.test(activeContent.mediaReference || '') ||
-                      (activeContent.mediaReference && (activeContent.mediaReference.includes('youtube.com') || activeContent.mediaReference.includes('youtu.be') || activeContent.mediaReference.includes('/video/upload') || activeContent.mediaReference.includes('/media/files/'))) ? (
+                      (activeContent.mediaReference && (activeContent.mediaReference.startsWith('secure-video://') || activeContent.mediaReference.includes('youtube.com') || activeContent.mediaReference.includes('youtu.be') || activeContent.mediaReference.includes('/video/upload') || activeContent.mediaReference.includes('/media/files/'))) ? (
                         activeContent.mediaReference ? (
                           <RecordingVideoPlayer
                             key={activeContent.id || activeContent.mediaReference}

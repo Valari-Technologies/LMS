@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { resolveMediaUrl, VIDEO_QUALITY_OPTIONS, getQualityVideoUrl } from '../utils/mediaUtils';
-import { registerPiPElement, seekAndContinuePlayback, getPipRestoreData, clearPipRestoreData } from '../utils/pipManager';
+import { resolveMediaUrl, VIDEO_QUALITY_OPTIONS } from '../utils/mediaUtils';
+import { clearPipRestoreData } from '../utils/pipManager';
+import { useSecureVideoPlayback } from '../hooks/useSecureVideoPlayback';
+import DynamicVideoWatermark from './DynamicVideoWatermark';
 
 function getYouTubeEmbedUrl(url) {
   if (!url) return null;
@@ -158,6 +160,24 @@ export default function RecordingVideoPlayer({
     toastTimerRef.current = setTimeout(() => setToastNotice(null), 2400);
   }, []);
 
+  const securePlayback = useSecureVideoPlayback({
+    videoRef,
+    sourceRef: ytEmbedUrl ? null : url,
+    elementKey: url,
+    courseId,
+    quality: videoQuality,
+    pendingRestoreRef: pendingQualityRestoreRef,
+    onStreamError: (msg) => {
+      if (msg) {
+        triggerToast({
+          message: msg,
+          icon: 'fa-solid fa-lock',
+          type: 'error',
+        });
+      }
+    },
+  });
+
   // Controls auto-hide: shows on user activity, auto-hides after 2.5s during playback
   const showVideoControls = useCallback(() => {
     setShowControls(true);
@@ -182,41 +202,10 @@ export default function RecordingVideoPlayer({
     return () => clearTimeout(controlsHideTimer.current);
   }, [isVideoPlaying]);
 
-  // Picture-in-Picture event tracking & "Back to tab" page restoration
+  // Picture-in-Picture is disabled for protected video playback
   useEffect(() => {
-    const videoEl = videoRef.current;
-    if (!videoEl) return;
-
-    // Check for pending restore when player mounts/changes
-    const pipRestore = getPipRestoreData();
-    if (pipRestore && pipRestore.currentTime > 0) {
-      console.log('[RecordingVideoPlayer] Restoring playback from PiP at second:', pipRestore.currentTime);
-      seekAndContinuePlayback(videoEl, pipRestore.currentTime);
-      clearPipRestoreData();
-    }
-
-    const unregister = registerPiPElement(videoEl, {
-      originUrl: originUrl || (window.location.pathname + window.location.search),
-      title: title || '',
-      courseId,
-      recordingData,
-      onRestore: (payload) => {
-        if (videoRef.current) {
-          try {
-            videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } catch (e) {}
-          if (payload?.currentTime) {
-            seekAndContinuePlayback(videoRef.current, payload.currentTime);
-          }
-        }
-        if (typeof onRestore === 'function') {
-          onRestore(payload);
-        }
-      }
-    });
-
-    return unregister;
-  }, [originUrl, title, courseId, recordingData, onRestore]);
+    clearPipRestoreData();
+  }, []);
 
   // Load and parse VTT subtitles if available
   useEffect(() => {
@@ -301,20 +290,6 @@ export default function RecordingVideoPlayer({
       setIsVideoPlaying(false);
     }
   }, []);
-
-  // PiP toggle
-  const handleTogglePiP = async () => {
-    if (!videoRef.current) return;
-    try {
-      if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
-      } else if (videoRef.current.requestPictureInPicture) {
-        await videoRef.current.requestPictureInPicture();
-      }
-    } catch (err) {
-      console.log('PiP not supported or failed', err);
-    }
-  };
 
   // Mute toggle
   const handleMuteToggle = () => {
@@ -605,8 +580,6 @@ export default function RecordingVideoPlayer({
     );
   }
 
-  const resolvedVideoSrc = getQualityVideoUrl(resolveMediaUrl(url), videoQuality);
-
   return (
     <div
       ref={cardRef}
@@ -656,15 +629,14 @@ export default function RecordingVideoPlayer({
       {/* Main HTML5 Video Player */}
       <video
         ref={videoRef}
-        src={resolvedVideoSrc}
         playsInline
         autoPlay={autoPlay}
         preload="auto"
         className="ot-video-player"
         // Strict Anti-Download Protection attributes
         controlsList="nodownload noplaybackrate"
-        disablePictureInPicture={false}
-        disableRemotePlayback
+        disablePictureInPicture={true}
+        disableRemotePlayback={true}
         draggable={false}
         onDragStart={(e) => { e.preventDefault(); return false; }}
         onContextMenu={(e) => {
@@ -803,6 +775,9 @@ export default function RecordingVideoPlayer({
           </span>
         </div>
       )}
+
+      {/* Dynamic Student Watermark */}
+      <DynamicVideoWatermark watermarkText={securePlayback.watermarkText} />
 
       {/* Top Header Bar Overlay: Title (Left), Close Button / Back, CC & Quality (Right) */}
       <div
@@ -1069,20 +1044,6 @@ export default function RecordingVideoPlayer({
               title="Volume (↑ / ↓)"
               aria-label="Volume slider"
             />
-
-            {/* Picture in Picture */}
-            <button
-              type="button"
-              className="ot-ctrl-btn ot-ctrl-pip"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleTogglePiP();
-              }}
-              title="Picture in Picture"
-              aria-label="Picture in Picture"
-            >
-              <i className="fa-regular fa-window-restore"></i>
-            </button>
 
             {/* Auto-play Next Button */}
             <button

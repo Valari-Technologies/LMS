@@ -38,6 +38,15 @@ public class Content {
     @Column(name = "media_reference", length = 1000)
     private String mediaReference;
 
+    @Column(name = "cloudinary_public_id", length = 500)
+    private String cloudinaryPublicId;
+
+    @Column(name = "cloudinary_format", length = 20)
+    private String cloudinaryFormat;
+
+    @Column(name = "access_mode", nullable = false, length = 20)
+    private String accessMode = "public";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ContentStatus status = ContentStatus.active;
@@ -110,6 +119,13 @@ public class Content {
     public void setSubtitleError(String subtitleError) { this.subtitleError = subtitleError; }
     public int getSubtitleProgress() { return subtitleProgress; }
     public void setSubtitleProgress(int subtitleProgress) { this.subtitleProgress = subtitleProgress; }
+
+    public String getCloudinaryPublicId() { return cloudinaryPublicId; }
+    public void setCloudinaryPublicId(String cloudinaryPublicId) { this.cloudinaryPublicId = cloudinaryPublicId; }
+    public String getCloudinaryFormat() { return cloudinaryFormat; }
+    public void setCloudinaryFormat(String cloudinaryFormat) { this.cloudinaryFormat = cloudinaryFormat; }
+    public String getAccessMode() { return accessMode; }
+    public void setAccessMode(String accessMode) { this.accessMode = accessMode; }
 
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

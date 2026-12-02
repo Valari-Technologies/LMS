@@ -63,6 +63,8 @@ app:
     # Left blank, recording URLs are still signature-gated but do not expire by time.
     auth-token-key: ${CLOUDINARY_AUTH_TOKEN_KEY:}
     signed-url-ttl-seconds: ${CLOUDINARY_SIGNED_URL_TTL_SECONDS:14400}
+  video:
+    playback-token-ttl-seconds: ${VIDEO_PLAYBACK_TOKEN_TTL_SECONDS:300}
   google:
     client-id: ${GOOGLE_CLIENT_ID:}
   firebase:

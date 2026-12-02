@@ -37,6 +37,15 @@ public class MediaAsset {
     @Column(nullable = false, length = 20)
     private String status = "active";
 
+    @Column(name = "cloudinary_public_id", length = 500)
+    private String cloudinaryPublicId;
+
+    @Column(name = "cloudinary_format", length = 20)
+    private String cloudinaryFormat;
+
+    @Column(name = "access_mode", nullable = false, length = 20)
+    private String accessMode = "public";
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "uploaded_by")
     private User uploadedBy;
@@ -77,6 +86,12 @@ public class MediaAsset {
     public void setThumbnailPath(String thumbnailPath) { this.thumbnailPath = thumbnailPath; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getCloudinaryPublicId() { return cloudinaryPublicId; }
+    public void setCloudinaryPublicId(String cloudinaryPublicId) { this.cloudinaryPublicId = cloudinaryPublicId; }
+    public String getCloudinaryFormat() { return cloudinaryFormat; }
+    public void setCloudinaryFormat(String cloudinaryFormat) { this.cloudinaryFormat = cloudinaryFormat; }
+    public String getAccessMode() { return accessMode; }
+    public void setAccessMode(String accessMode) { this.accessMode = accessMode; }
     public User getUploadedBy() { return uploadedBy; }
     public void setUploadedBy(User uploadedBy) { this.uploadedBy = uploadedBy; }
     public Instant getCreatedAt() { return createdAt; }
