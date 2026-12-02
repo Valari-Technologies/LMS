@@ -194,7 +194,7 @@ public class SecureVideoService {
         }
 
         int signTtl = (int) Math.max(playbackTokenTtlSeconds, 300);
-        String hlsUrl = cloudinaryService.generateSignedHlsUrl(ctx.backing().cloudinaryPublicId(), signTtl);
+        String hlsUrl = cloudinaryService.generateSignedHlsUrl(ctx.backing().cloudinaryPublicId(), ctx.backing().deliveryType(), signTtl);
         if (hlsUrl == null || hlsUrl.isBlank()) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "HLS manifest unavailable");
             return;
@@ -294,7 +294,7 @@ public class SecureVideoService {
             String effectiveQuality = (quality != null && !quality.isBlank()) ? quality : "high";
             int signTtl = (int) Math.max(playbackTokenTtlSeconds, 300);
             String signedUrl = cloudinaryService.generateSignedVideoUrl(
-                    backing.cloudinaryPublicId(), backing.cloudinaryFormat(), effectiveQuality, signTtl);
+                    backing.cloudinaryPublicId(), backing.cloudinaryFormat(), effectiveQuality, backing.deliveryType(), signTtl);
             if (signedUrl == null || signedUrl.isBlank()) {
                 response.sendError(HttpServletResponse.SC_BAD_GATEWAY, "Failed to sign upstream video stream");
                 return;
@@ -546,16 +546,28 @@ public class SecureVideoService {
         return null;
     }
 
+    /**
+     * Maps the entity-level "access_mode" ("public"/"authenticated") to the Cloudinary
+     * delivery "type" used when signing URLs ("upload"/"authenticated"). Un-migrated legacy
+     * videos are still physically stored under Cloudinary's "upload" type, so signing them
+     * as "authenticated" would target a resource variant that doesn't exist upstream.
+     */
+    private String deliveryTypeFromAccessMode(String accessMode) {
+        return "authenticated".equalsIgnoreCase(accessMode) ? "authenticated" : "upload";
+    }
+
     private ResolvedBacking resolveContentBacking(Content content) {
         if (content.getCloudinaryPublicId() != null && !content.getCloudinaryPublicId().isBlank()) {
-            return new ResolvedBacking(content.getCloudinaryPublicId(), content.getCloudinaryFormat(), null, null, null);
+            return new ResolvedBacking(content.getCloudinaryPublicId(), content.getCloudinaryFormat(), null, null, null,
+                    deliveryTypeFromAccessMode(content.getAccessMode()));
         }
         return resolveRawBacking(content.getMediaReference(), null);
     }
 
     private ResolvedBacking resolveRecordingBacking(SessionRecording rec) {
         if (rec.getCloudinaryPublicId() != null && !rec.getCloudinaryPublicId().isBlank()) {
-            return new ResolvedBacking(rec.getCloudinaryPublicId(), rec.getCloudinaryFormat(), null, null, null);
+            return new ResolvedBacking(rec.getCloudinaryPublicId(), rec.getCloudinaryFormat(), null, null, null,
+                    deliveryTypeFromAccessMode(rec.getAccessMode()));
         }
         if (rec.getMediaAsset() != null) {
             ResolvedBacking fromAsset = resolveAssetBacking(rec.getMediaAsset());
@@ -568,26 +580,29 @@ public class SecureVideoService {
 
     private ResolvedBacking resolveAssetBacking(MediaAsset asset) {
         if (asset.getCloudinaryPublicId() != null && !asset.getCloudinaryPublicId().isBlank()) {
-            return new ResolvedBacking(asset.getCloudinaryPublicId(), asset.getCloudinaryFormat(), asset.getId(), null, null);
+            return new ResolvedBacking(asset.getCloudinaryPublicId(), asset.getCloudinaryFormat(), asset.getId(), null, null,
+                    deliveryTypeFromAccessMode(asset.getAccessMode()));
         }
         return resolveRawBacking(asset.getStoragePath(), asset.getId());
     }
 
     private ResolvedBacking resolveRawBacking(String ref, Long fallbackAssetId) {
         if (ref == null || ref.isBlank()) {
-            return fallbackAssetId != null ? new ResolvedBacking(null, null, fallbackAssetId, null, null) : null;
+            return fallbackAssetId != null ? new ResolvedBacking(null, null, fallbackAssetId, null, null, "upload") : null;
         }
         String trimmed = ref.trim();
         if (trimmed.startsWith("cloudinary://")) {
             String withoutScheme = trimmed.substring("cloudinary://".length());
             int slash = withoutScheme.indexOf('/');
+            String mode = slash > 0 ? withoutScheme.substring(0, slash) : "authenticated";
             String publicId = slash > 0 ? withoutScheme.substring(slash + 1) : withoutScheme;
-            return new ResolvedBacking(publicId, null, fallbackAssetId, null, null);
+            return new ResolvedBacking(publicId, null, fallbackAssetId, null, null, deliveryTypeFromAccessMode(mode));
         }
         if (trimmed.contains("cloudinary.com/") && cloudinaryService.isConfigured()) {
             var parsed = cloudinaryService.parseCloudinaryUrl(trimmed);
             if (parsed != null && parsed.get("public_id") != null && !parsed.get("public_id").isBlank()) {
-                return new ResolvedBacking(parsed.get("public_id"), parsed.get("format"), fallbackAssetId, null, trimmed);
+                return new ResolvedBacking(parsed.get("public_id"), parsed.get("format"), fallbackAssetId, null, trimmed,
+                        deliveryTypeFromAccessMode(parsed.getOrDefault("delivery_type", "upload")));
             }
         }
         Matcher assetMatcher = MEDIA_ASSET_REF_PATTERN.matcher(trimmed);
@@ -599,9 +614,9 @@ public class SecureVideoService {
             }
         }
         if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            return new ResolvedBacking(null, null, fallbackAssetId, null, trimmed);
+            return new ResolvedBacking(null, null, fallbackAssetId, null, trimmed, "upload");
         }
-        return new ResolvedBacking(null, null, fallbackAssetId, trimmed, null);
+        return new ResolvedBacking(null, null, fallbackAssetId, trimmed, null, "upload");
     }
 
     private String rewriteHlsPlaylist(String manifestBody, String baseUrl, String playbackToken) {
@@ -801,7 +816,8 @@ public class SecureVideoService {
             String cloudinaryFormat,
             Long mediaAssetId,
             String localPath,
-            String httpUrl
+            String httpUrl,
+            String deliveryType
     ) {
         public boolean isEmpty() {
             return (cloudinaryPublicId == null || cloudinaryPublicId.isBlank())

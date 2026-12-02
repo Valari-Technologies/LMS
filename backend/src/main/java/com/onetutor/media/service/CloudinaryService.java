@@ -321,7 +321,7 @@ public class CloudinaryService {
      * it, the URL is still signature-gated (unsigned copies 401) but does not expire by time.
      */
     public String generateSignedVideoUrl(String publicId, String format, int ttlSeconds) {
-        return generateSignedVideoUrl(publicId, format, "high", ttlSeconds);
+        return generateSignedVideoUrl(publicId, format, "high", "authenticated", ttlSeconds);
     }
 
     /**
@@ -329,13 +329,24 @@ public class CloudinaryService {
      * applying adaptive quality transformation or HLS delivery.
      */
     public String generateSignedVideoUrl(String publicId, String format, String quality, int ttlSeconds) {
+        return generateSignedVideoUrl(publicId, format, quality, "authenticated", ttlSeconds);
+    }
+
+    /**
+     * Generates a freshly-signed Cloudinary URL for a video resource, using the Cloudinary
+     * delivery "type" that actually matches how the resource was stored ("upload" for
+     * legacy/un-migrated public videos, "authenticated" for videos uploaded or migrated under
+     * the new secure delivery type). Signing a resource under the wrong type targets a
+     * variant that doesn't exist upstream and fails.
+     */
+    public String generateSignedVideoUrl(String publicId, String format, String quality, String deliveryType, int ttlSeconds) {
         if (!isConfigured || publicId == null || publicId.isBlank()) {
             return null;
         }
         try {
             com.cloudinary.Url urlBuilder = cloudinary.url()
                     .resourceType("video")
-                    .type("authenticated")
+                    .type(normalizeDeliveryType(deliveryType))
                     .signed(true)
                     .secure(true);
             if ("low".equalsIgnoreCase(quality)) {
@@ -361,13 +372,22 @@ public class CloudinaryService {
      * Generates a freshly-signed HLS (.m3u8) streaming manifest URL for an authenticated Cloudinary video.
      */
     public String generateSignedHlsUrl(String publicId, int ttlSeconds) {
+        return generateSignedHlsUrl(publicId, "authenticated", ttlSeconds);
+    }
+
+    /**
+     * Generates a freshly-signed HLS (.m3u8) streaming manifest URL using the Cloudinary
+     * delivery "type" that actually matches how the resource was stored (see
+     * {@link #generateSignedVideoUrl(String, String, String, String, int)}).
+     */
+    public String generateSignedHlsUrl(String publicId, String deliveryType, int ttlSeconds) {
         if (!isConfigured || publicId == null || publicId.isBlank()) {
             return null;
         }
         try {
             com.cloudinary.Url urlBuilder = cloudinary.url()
                     .resourceType("video")
-                    .type("authenticated")
+                    .type(normalizeDeliveryType(deliveryType))
                     .transformation(new com.cloudinary.Transformation().streamingProfile("auto"))
                     .format("m3u8")
                     .signed(true)
@@ -462,6 +482,19 @@ public class CloudinaryService {
             log.warn("[Cloudinary] Video migration skipped/failed for {}: {}", publicId, e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Maps a loosely-specified delivery/access mode to a valid Cloudinary delivery "type".
+     * Accepts "public" as a synonym for "upload" since entity-level access_mode columns use
+     * "public"/"authenticated" while Cloudinary's own type parameter uses "upload"/"authenticated".
+     */
+    private String normalizeDeliveryType(String deliveryType) {
+        if (deliveryType == null) return "authenticated";
+        String t = deliveryType.trim().toLowerCase();
+        if ("public".equals(t) || "upload".equals(t)) return "upload";
+        if ("private".equals(t)) return "private";
+        return "authenticated";
     }
 
     private boolean isAudioFile(String mimeType, String lowerFilename) {
