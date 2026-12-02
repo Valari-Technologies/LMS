@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { getDashboardStats } from '../../api/admin';
 
 import ContentCreatorDashboard from './ContentCreatorDashboard';
+import TutorDashboard from './TutorDashboard';
 
 function AnimatedNumber({ value, duration = 1000, suffix = '', prefix = '' }) {
   const [displayValue, setDisplayValue] = useState(0);
@@ -257,6 +258,11 @@ export default function AdminDashboard() {
   const isCreator = user?.role === 'content_creator' || user?.role === 'creator';
   if (isCreator) {
     return <ContentCreatorDashboard />;
+  }
+
+  const isTrainer = user?.role === 'trainer';
+  if (isTrainer) {
+    return <TutorDashboard />;
   }
 
   const [stats, setStats] = useState(null);
