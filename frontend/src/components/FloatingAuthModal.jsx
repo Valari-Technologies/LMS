@@ -78,12 +78,20 @@ export default function FloatingAuthModal() {
   const regOtpRef = useRef(null);
   const forgotOtpRef = useRef(null);
 
-  // Reset errors when switching tab
+  // Reset transient alerts when switching tab
   useEffect(() => {
     setError('');
     setSuccessMsg('');
-    setPendingGoogle(null);
   }, [activeTab]);
+
+  // Reset Google completion & alerts when modal closes
+  useEffect(() => {
+    if (!authModalOpen) {
+      setPendingGoogle(null);
+      setError('');
+      setSuccessMsg('');
+    }
+  }, [authModalOpen]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -185,6 +193,7 @@ export default function FloatingAuthModal() {
           navigate('/admin');
         }
       } else {
+        setAuthModalTab('register');
         setPendingGoogle({
           idToken: googlePayload.idToken,
           email: prep?.email || googlePayload.email,
@@ -397,14 +406,16 @@ export default function FloatingAuthModal() {
         <div className="ot-auth-header">
           <img src={oneTutorBrandImg} alt="OneTutor" className="ot-auth-logo" />
           <h2 className="ot-auth-title">
-            {activeTab === 'login' && 'Welcome Back'}
-            {activeTab === 'register' && 'Create Your Account'}
-            {activeTab === 'forgot' && 'Reset Password'}
+            {pendingGoogle && 'Complete Sign Up'}
+            {!pendingGoogle && activeTab === 'login' && 'Welcome Back'}
+            {!pendingGoogle && activeTab === 'register' && 'Create Your Account'}
+            {!pendingGoogle && activeTab === 'forgot' && 'Reset Password'}
           </h2>
           <p className="ot-auth-subtitle">
-            {activeTab === 'login' && 'Sign in to access your courses, progress, and certificates'}
-            {activeTab === 'register' && 'Join thousands of learners on OneTutor today'}
-            {activeTab === 'forgot' && 'Follow the steps to securely recover your account'}
+            {pendingGoogle && 'Confirm your Google profile and add your student details'}
+            {!pendingGoogle && activeTab === 'login' && 'Sign in to access your courses, progress, and certificates'}
+            {!pendingGoogle && activeTab === 'register' && 'Join thousands of learners on OneTutor today'}
+            {!pendingGoogle && activeTab === 'forgot' && 'Follow the steps to securely recover your account'}
           </p>
         </div>
 
@@ -413,16 +424,16 @@ export default function FloatingAuthModal() {
           <div className="ot-auth-tabs">
             <button
               type="button"
-              className={`ot-auth-tab-btn ${activeTab === 'login' ? 'active' : ''}`}
-              onClick={() => { setAuthModalTab('login'); setError(''); }}
+              className={`ot-auth-tab-btn ${!pendingGoogle && activeTab === 'login' ? 'active' : ''}`}
+              onClick={() => { setPendingGoogle(null); setAuthModalTab('login'); setError(''); }}
             >
               <i className="fa-solid fa-arrow-right-to-bracket"></i>
               <span>Sign In</span>
             </button>
             <button
               type="button"
-              className={`ot-auth-tab-btn ${activeTab === 'register' ? 'active' : ''}`}
-              onClick={() => { setAuthModalTab('register'); setError(''); }}
+              className={`ot-auth-tab-btn ${(pendingGoogle || activeTab === 'register') ? 'active' : ''}`}
+              onClick={() => { setPendingGoogle(null); setAuthModalTab('register'); setError(''); }}
             >
               <i className="fa-solid fa-user-plus"></i>
               <span>Sign Up</span>
