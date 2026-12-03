@@ -98,22 +98,29 @@ export default function GoogleAuthButton({ mode = 'signup', onAuthSuccess, onErr
     let intervalId;
     let attempts = 0;
 
+    if (window.__otGsiInitialized) {
+      window.__otGsiCallback = handleCredentialResponse;
+    }
+
     const setupGsi = () => {
       attempts++;
       if (window.google?.accounts?.id && googleBtnRef.current) {
-        if (!initializedRef.current) {
+        window.__otGsiCallback = handleCredentialResponse;
+        if (window.__otGsiInitializedClientId !== googleClientId) {
           try {
             window.google.accounts.id.initialize({
               client_id: googleClientId,
-              callback: handleCredentialResponse,
+              callback: (resp) => window.__otGsiCallback?.(resp),
               auto_select: false,
               cancel_on_tap_outside: true,
             });
-            initializedRef.current = true;
+            window.__otGsiInitializedClientId = googleClientId;
+            window.__otGsiInitialized = true;
           } catch {
             // Ignored
           }
         }
+        initializedRef.current = true;
 
         renderGsiButton();
 
@@ -306,7 +313,7 @@ export default function GoogleAuthButton({ mode = 'signup', onAuthSuccess, onErr
               <ol style={{ margin: '8px 0 0 16px', padding: 0 }}>
                 <li>Go to <strong style={{ color: 'var(--text-primary)' }}>Google Cloud Console &rarr; Credentials</strong>.</li>
                 <li>Create an <strong style={{ color: 'var(--text-primary)' }}>OAuth 2.0 Web Client ID</strong>.</li>
-                <li>Add <code style={{ color: 'var(--accent-primary)' }}>http://localhost:5173</code> to Authorized JavaScript origins.</li>
+                <li>Add <code style={{ color: 'var(--accent-primary)' }}>{typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'}</code> to Authorized JavaScript origins.</li>
                 <li>Set <code style={{ color: 'var(--accent-primary)' }}>VITE_GOOGLE_CLIENT_ID</code> in <code style={{ color: 'var(--text-primary)' }}>.env</code>.</li>
               </ol>
             </div>

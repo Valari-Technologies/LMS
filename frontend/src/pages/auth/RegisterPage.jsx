@@ -238,7 +238,7 @@ export default function RegisterPage() {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px' }}>
                     <div className="form-group">
                       <label className="form-label">Date of Birth</label>
                       <input

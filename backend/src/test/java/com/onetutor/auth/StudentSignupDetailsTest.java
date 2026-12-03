@@ -207,4 +207,19 @@ class StudentSignupDetailsTest {
         assertEquals("Existing Learner", response.user().name());
         assertEquals("existing-jwt", response.accessToken());
     }
+
+    @Test
+    void sendRegistrationOtp_returnsFallbackOtpWhenSmtpDeliveryFails() {
+        when(userRepository.findByEmail("suryavish2005@gmail.com")).thenReturn(Optional.empty());
+        when(emailOtpRepository.findByEmailIgnoreCaseAndPurposeAndUsedAtIsNull("suryavish2005@gmail.com", "REGISTRATION"))
+                .thenReturn(java.util.List.of());
+        doThrow(new RuntimeException("Email delivery failed: connection timed out"))
+                .when(emailService).sendOtpEmail(anyString(), isNull(), anyString(), eq("REGISTRATION"));
+
+        OtpResponse res = authService.sendRegistrationOtp("suryavish2005@gmail.com");
+
+        assertNotNull(res.devOtp());
+        assertEquals(6, res.devOtp().length());
+        verify(emailOtpRepository).save(any(EmailOtp.class));
+    }
 }

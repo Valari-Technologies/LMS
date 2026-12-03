@@ -633,7 +633,7 @@ export default function FloatingAuthModal() {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
                     <div className="ot-auth-form-group">
                       <label className="ot-auth-label">Date of Birth</label>
                       <input

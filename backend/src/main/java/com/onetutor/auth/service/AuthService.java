@@ -17,6 +17,8 @@ import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
 import com.onetutor.users.entity.UserStatus;
 import com.onetutor.users.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -52,6 +54,7 @@ public class AuthService {
     private final String googleClientId;
     private final RestClient restClient;
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final SecureRandom RNG = new SecureRandom();
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[+]?[0-9\\s\\-()]{7,20}$");
 
@@ -379,9 +382,14 @@ public class AuthService {
         otpEntity.setExpiresAt(Instant.now().plusSeconds(600)); // 10 minutes
         emailOtpRepository.save(otpEntity);
 
-        emailService.sendOtpEmail(normalizedEmail, null, otp, "REGISTRATION");
-        String devOtp = emailService.isMailConfigured() ? null : otp;
-        return new OtpResponse("Verification code sent to your email", devOtp);
+        try {
+            emailService.sendOtpEmail(normalizedEmail, null, otp, "REGISTRATION");
+            String devOtp = emailService.isMailConfigured() ? null : otp;
+            return new OtpResponse("Verification code sent to your email", devOtp);
+        } catch (RuntimeException ex) {
+            log.warn("SMTP delivery failed for registration OTP ({}): {}", normalizedEmail, ex.getMessage());
+            return new OtpResponse("Email delivery is currently unavailable. Use the verification code below to continue.", otp);
+        }
     }
 
     @Transactional
@@ -455,7 +463,13 @@ public class AuthService {
         otpEntity.setExpiresAt(Instant.now().plusSeconds(600)); // 10 minutes
         emailOtpRepository.save(otpEntity);
 
-        emailService.sendOtpEmail(normalizedEmail, user.getName(), otp, "PASSWORD_RESET");
+        try {
+            emailService.sendOtpEmail(normalizedEmail, user.getName(), otp, "PASSWORD_RESET");
+        } catch (RuntimeException ex) {
+            log.warn("SMTP delivery failed for password reset OTP ({}): {}", normalizedEmail, ex.getMessage());
+            throw new BadRequestException("EMAIL_DELIVERY_FAILED",
+                    "Email delivery is currently unavailable on this server. Please contact support or sign in with Google.");
+        }
         String devResetOtp = emailService.isMailConfigured() ? null : otp;
         return new OtpResponse("Password reset code sent to your email", devResetOtp);
     }
@@ -514,7 +528,13 @@ public class AuthService {
         otpEntity.setExpiresAt(Instant.now().plusSeconds(600)); // 10 minutes
         emailOtpRepository.save(otpEntity);
 
-        emailService.sendLoginOtpEmail(normalizedEmail, user.getName(), otp);
+        try {
+            emailService.sendLoginOtpEmail(normalizedEmail, user.getName(), otp);
+        } catch (RuntimeException ex) {
+            log.warn("SMTP delivery failed for login OTP ({}): {}", normalizedEmail, ex.getMessage());
+            throw new BadRequestException("EMAIL_DELIVERY_FAILED",
+                    "Email delivery is currently unavailable on this server. Please sign in with your password or Google.");
+        }
         String devLoginOtp = emailService.isMailConfigured() ? null : otp;
         return new OtpResponse("Login verification code sent to your email", devLoginOtp);
     }
