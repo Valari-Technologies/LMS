@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { getAdminBatches, createBatch, updateBatch, updateBatchStatus } from '../../api/batches';
 import { listAdminCourses } from '../../api/courses';
@@ -21,6 +21,8 @@ export default function AdminBatchesPage() {
   const [selectedCourseId, setSelectedCourseId] = useState(initialCourseId);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const latestRequestRef = useRef(0);
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -48,33 +50,39 @@ export default function AdminBatchesPage() {
   }, []);
 
   useEffect(() => {
-    loadBatches();
-  }, [selectedCourseId, statusFilter, page]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  async function loadBatches() {
+  useEffect(() => {
+    loadBatches(debouncedSearch);
+  }, [selectedCourseId, statusFilter, page, debouncedSearch]);
+
+  async function loadBatches(searchQuery = debouncedSearch) {
+    const reqId = ++latestRequestRef.current;
     setLoading(true);
     try {
       const data = await getAdminBatches({
         courseId: selectedCourseId || undefined,
         status: statusFilter,
-        search: search || undefined,
+        search: searchQuery || undefined,
         page,
         size: 15,
       });
+      if (reqId !== latestRequestRef.current) return;
       setBatches(data?.content || []);
       setTotalElements(data?.totalElements || 0);
     } catch (err) {
+      if (reqId !== latestRequestRef.current) return;
       console.error(err);
       toast.error('Failed to load batches');
     } finally {
-      setLoading(false);
+      if (reqId === latestRequestRef.current) {
+        setLoading(false);
+      }
     }
-  }
-
-  function handleSearchSubmit(e) {
-    e.preventDefault();
-    setPage(0);
-    loadBatches();
   }
 
   function handleCourseChange(cId) {
@@ -256,19 +264,18 @@ export default function AdminBatchesPage() {
               ))}
             </select>
 
-            <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '6px' }}>
-              <input
-                type="search"
-                className="form-control"
-                style={{ width: '180px', padding: '6px 12px', fontSize: '0.85rem' }}
-                placeholder="Search batch…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <button type="submit" className="btn btn-secondary btn-sm" title="Search">
-                <i className="fa-solid fa-magnifying-glass"></i>
-              </button>
-            </form>
+            <input
+              type="search"
+              className="form-control"
+              style={{ width: '300px', maxWidth: '100%', padding: '7px 14px', fontSize: '0.88rem' }}
+              placeholder="Search batch…"
+              aria-label="Search batch"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+            />
           </div>
         </div>
 
