@@ -35,6 +35,8 @@ import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 @Service
@@ -383,11 +385,13 @@ public class AuthService {
         emailOtpRepository.save(otpEntity);
 
         try {
-            emailService.sendOtpEmail(normalizedEmail, null, otp, "REGISTRATION");
+            CompletableFuture.runAsync(() -> emailService.sendOtpEmail(normalizedEmail, null, otp, "REGISTRATION"))
+                    .get(2500, TimeUnit.MILLISECONDS);
             String devOtp = emailService.isMailConfigured() ? null : otp;
             return new OtpResponse("Verification code sent to your email", devOtp);
-        } catch (RuntimeException ex) {
-            log.warn("SMTP delivery failed for registration OTP ({}): {}", normalizedEmail, ex.getMessage());
+        } catch (Exception ex) {
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+            log.warn("SMTP delivery failed or timed out for registration OTP ({}): {}", normalizedEmail, cause.getMessage());
             return new OtpResponse("Email delivery is currently unavailable. Use the verification code below to continue.", otp);
         }
     }

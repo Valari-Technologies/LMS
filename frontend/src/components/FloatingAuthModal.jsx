@@ -243,14 +243,19 @@ export default function FloatingAuthModal() {
     setSubmitting(true);
     try {
       const res = await sendRegisterOtp(regEmail);
-      if (res?.devOtp) setRegDevOtp(res.devOtp);
+      if (res?.devOtp) {
+        setRegDevOtp(res.devOtp);
+        setSuccessMsg(res.message || 'Use the verification code shown below to complete signup.');
+      } else {
+        setRegDevOtp('');
+      }
       setRegStep(2);
       setRegCountdown(60);
       setRegCanResend(false);
     } catch (err) {
       const details = err.response?.data?.details;
-      const msg = details ? Object.values(details)[0] : err.response?.data?.message;
-      setError(msg || 'Failed to dispatch verification code. Please check your email.');
+      const msg = details ? Object.values(details)[0] : null;
+      setError(msg || resolveAuthErrorMessage(err, 'Failed to dispatch verification code. Please check your email.'));
     } finally {
       setSubmitting(false);
     }
@@ -262,11 +267,16 @@ export default function FloatingAuthModal() {
     setSubmitting(true);
     try {
       const res = await sendRegisterOtp(regEmail);
-      if (res?.devOtp) setRegDevOtp(res.devOtp);
+      if (res?.devOtp) {
+        setRegDevOtp(res.devOtp);
+        setSuccessMsg(res.message || 'Use the verification code shown below to complete signup.');
+      } else {
+        setRegDevOtp('');
+      }
       setRegCountdown(60);
       setRegCanResend(false);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to resend code.');
+      setError(resolveAuthErrorMessage(err, 'Failed to resend code.'));
     } finally {
       setSubmitting(false);
     }
@@ -298,8 +308,8 @@ export default function FloatingAuthModal() {
       }
     } catch (err) {
       const details = err.response?.data?.details;
-      const msg = details ? Object.values(details)[0] : err.response?.data?.message;
-      setError(msg || 'Invalid or expired verification code.');
+      const msg = details ? Object.values(details)[0] : null;
+      setError(msg || resolveAuthErrorMessage(err, 'Invalid or expired verification code.'));
     } finally {
       setSubmitting(false);
     }
@@ -685,6 +695,30 @@ export default function FloatingAuthModal() {
                     <span>{submitting ? 'Sending Code…' : 'Continue with Email'}</span>
                     {submitting ? <i className="fa-solid fa-circle-notch fa-spin"></i> : <i className="fa-solid fa-arrow-right"></i>}
                   </button>
+
+                  {submitting && submittingSeconds >= 3 && (
+                    <div style={{
+                      marginTop: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      background: 'rgba(90, 112, 211, 0.08)',
+                      border: '1px solid rgba(90, 112, 211, 0.22)',
+                      color: '#5A70D3',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      textAlign: 'left'
+                    }}>
+                      <i className="fa-solid fa-circle-notch fa-spin" style={{ flexShrink: 0 }} />
+                      <span>
+                        {submittingSeconds >= 7
+                          ? 'Waking up cloud server from idle (Render cold start, ~30s)… please wait'
+                          : 'Connecting to server & generating verification code…'}
+                      </span>
+                    </div>
+                  )}
                 </form>
               </>
             ) : (
@@ -705,14 +739,14 @@ export default function FloatingAuthModal() {
                 </div>
 
                 {regDevOtp && (
-                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '10px', padding: '8px 12px', color: '#92400e', fontSize: '0.8rem', textAlign: 'center', marginBottom: '16px' }}>
-                    ⚡ Dev Code: <strong>{regDevOtp}</strong>{' '}
+                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '10px', padding: '10px 12px', color: '#92400e', fontSize: '0.82rem', textAlign: 'center', marginBottom: '16px' }}>
+                    Verification Code: <strong>{regDevOtp}</strong>{' '}
                     <button
                       type="button"
                       onClick={() => setRegOtp(regDevOtp)}
-                      style={{ background: '#f59e0b', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '2px 8px', fontWeight: 700, cursor: 'pointer', marginLeft: '6px' }}
+                      style={{ background: '#f59e0b', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '2px 10px', fontWeight: 700, cursor: 'pointer', marginLeft: '6px' }}
                     >
-                      Fill
+                      Auto-Fill
                     </button>
                   </div>
                 )}

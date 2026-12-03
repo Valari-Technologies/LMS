@@ -340,7 +340,14 @@ export default function RegisterPage() {
                 textAlign: 'center'
               }}>
                 <span style={{ fontWeight: 700 }}>Verification Code: </span>
-                <code style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-primary)' }}>{devOtpHint}</code>
+                <code style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-primary)' }}>{devOtpHint}</code>{' '}
+                <button
+                  type="button"
+                  onClick={() => setOtp(devOtpHint)}
+                  style={{ background: 'var(--accent-primary)', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '2px 10px', fontWeight: 700, cursor: 'pointer', marginLeft: '6px' }}
+                >
+                  Auto-Fill
+                </button>
               </div>
             )}
 
