@@ -130,6 +130,30 @@ function formatLastSeen(timestamp) {
   return { primary: formattedDateTime, secondary: null, isOnline: false };
 }
 
+function PasswordInput({ value, onChange, placeholder = '••••••••', required = true }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-input-wrap">
+      <input
+        type={visible ? 'text' : 'password'}
+        required={required}
+        className="form-control"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+      <button
+        type="button"
+        className="password-toggle-btn"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+      >
+        <i className={`fa-solid ${visible ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+      </button>
+    </div>
+  );
+}
+
 export default function AdminAdminsPage() {
   const { user: currentUser, refreshUser } = useAuth();
   const { toast, confirm } = useNotification();
@@ -736,25 +760,17 @@ export default function AdminAdminsPage() {
 
                 <div className="form-group">
                   <label className="form-label">Password * (minimum 8 characters)</label>
-                  <input
-                    type="password"
-                    required
-                    className="form-control"
+                  <PasswordInput
                     value={createForm.password}
                     onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-                    placeholder="••••••••"
                   />
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">Confirm Password *</label>
-                  <input
-                    type="password"
-                    required
-                    className="form-control"
+                  <PasswordInput
                     value={createForm.confirmPassword}
                     onChange={(e) => setCreateForm({ ...createForm, confirmPassword: e.target.value })}
-                    placeholder="••••••••"
                   />
                 </div>
 
@@ -870,25 +886,17 @@ export default function AdminAdminsPage() {
 
                 <div className="form-group">
                   <label className="form-label">New Password * (minimum 8 characters)</label>
-                  <input
-                    type="password"
-                    required
-                    className="form-control"
+                  <PasswordInput
                     value={resetForm.password}
                     onChange={(e) => setResetForm({ ...resetForm, password: e.target.value })}
-                    placeholder="••••••••"
                   />
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">Confirm New Password *</label>
-                  <input
-                    type="password"
-                    required
-                    className="form-control"
+                  <PasswordInput
                     value={resetForm.confirmPassword}
                     onChange={(e) => setResetForm({ ...resetForm, confirmPassword: e.target.value })}
-                    placeholder="••••••••"
                   />
                 </div>
               </div>
