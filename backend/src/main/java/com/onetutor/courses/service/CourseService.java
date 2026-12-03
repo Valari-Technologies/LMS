@@ -163,12 +163,13 @@ public class CourseService {
         Course course = findOrThrow(id);
         Category category = categoryService.assertSelectable(req.categoryId());
 
-        boolean isCreator = actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator;
+        boolean requiresApproval = actor != null && (
+                actor.getRole() == UserRole.content_creator ||
+                (actor.getRole() == UserRole.admin && course.getStatus() == CourseStatus.published)
+        );
 
-        if (isCreator) {
-            // When Content Creator edits ANY course:
-            // Keep the live course 100% untouched for students!
-            // Store proposed edits as JSON in pending_edits column and mark pendingApproval = true.
+        if (requiresApproval) {
+            // Keep the live course untouched for students until Super Admin approves & publishes
             try {
                 String jsonPayload = objectMapper.writeValueAsString(req);
                 course.setPendingEdits(jsonPayload);
@@ -179,7 +180,7 @@ public class CourseService {
             }
             courseRepository.save(course);
             auditService.log(actor, "COURSE_EDIT_SUBMITTED", "course", course.getId(),
-                    "Content Creator submitted edits for course '" + course.getName() + "' pending One Tutor approval");
+                    "Submitted edits for course '" + course.getName() + "' pending Super Admin approval");
             return toDetail(course);
         }
 
@@ -217,8 +218,8 @@ public class CourseService {
 
     @Transactional
     public CourseDetailResponse approveEdits(Long id, User actor) {
-        if (actor != null && actor.getRole() == UserRole.content_creator) {
-            throw new ForbiddenException("APPROVE_RESTRICTED", "Content Creators cannot approve edits. Only One Tutor administrators can approve course edits.");
+        if (actor != null && actor.getRole() != UserRole.super_admin) {
+            throw new ForbiddenException("APPROVE_RESTRICTED", "Only Super Admin can approve and publish course edits.");
         }
         Course course = findOrThrow(id);
         if (course.getPendingEdits() != null && !course.getPendingEdits().isBlank()) {
@@ -272,8 +273,8 @@ public class CourseService {
 
     @Transactional
     public CourseDetailResponse rejectEdits(Long id, User actor) {
-        if (actor != null && actor.getRole() == UserRole.content_creator) {
-            throw new ForbiddenException("REJECT_RESTRICTED", "Content Creators cannot reject edits.");
+        if (actor != null && actor.getRole() != UserRole.super_admin) {
+            throw new ForbiddenException("REJECT_RESTRICTED", "Only Super Admin can reject pending edits.");
         }
         Course course = findOrThrow(id);
 
@@ -296,8 +297,8 @@ public class CourseService {
 
     @Transactional
     public CourseDetailResponse publish(Long id, User actor) {
-        if (actor != null && actor.getRole() == UserRole.content_creator) {
-            throw new ForbiddenException("PUBLISH_RESTRICTED", "Content Creators cannot publish courses directly. Edits require One Tutor approval.");
+        if (actor != null && actor.getRole() != UserRole.super_admin) {
+            throw new ForbiddenException("PUBLISH_RESTRICTED", "Only Super Admin can publish courses live.");
         }
         Course course = findOrThrow(id);
         if (sectionRepository.countByCourseId(id) == 0) {
@@ -336,8 +337,8 @@ public class CourseService {
 
     @Transactional
     public CourseDetailResponse unpublish(Long id, User actor) {
-        if (actor != null && actor.getRole() == UserRole.content_creator) {
-            throw new ForbiddenException("UNPUBLISH_RESTRICTED", "Content Creators cannot unpublish courses. Only One Tutor administrators can publish or unpublish courses.");
+        if (actor != null && actor.getRole() != UserRole.super_admin) {
+            throw new ForbiddenException("UNPUBLISH_RESTRICTED", "Only Super Admin can unpublish courses.");
         }
         Course course = findOrThrow(id);
         course.setStatus(CourseStatus.draft);

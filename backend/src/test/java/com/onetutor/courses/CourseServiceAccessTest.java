@@ -154,4 +154,26 @@ class CourseServiceAccessTest {
         assertNotNull(res);
         assertEquals("Published Course", res.name());
     }
+
+    @Test
+    @DisplayName("Administrator role cannot publish, unpublish, approve, or reject courses; only Super Admin can")
+    void admin_cannotPublishOrUnpublish_onlySuperAdminCan() {
+        User superAdmin = new User();
+        ReflectionTestUtils.setField(superAdmin, "id", 2L);
+        superAdmin.setRole(UserRole.super_admin);
+
+        assertThrows(com.onetutor.common.exceptions.ForbiddenException.class,
+                () -> courseService.publish(101L, admin));
+        assertThrows(com.onetutor.common.exceptions.ForbiddenException.class,
+                () -> courseService.unpublish(103L, admin));
+        assertThrows(com.onetutor.common.exceptions.ForbiddenException.class,
+                () -> courseService.approveEdits(101L, admin));
+        assertThrows(com.onetutor.common.exceptions.ForbiddenException.class,
+                () -> courseService.rejectEdits(101L, admin));
+
+        when(courseRepository.findById(101L)).thenReturn(Optional.of(draftCourse));
+        when(sectionRepository.countByCourseId(101L)).thenReturn(1L);
+        CourseDetailResponse published = courseService.publish(101L, superAdmin);
+        assertEquals("published", published.status().toLowerCase());
+    }
 }

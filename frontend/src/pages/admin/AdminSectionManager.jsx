@@ -72,6 +72,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
   const isReadOnly = propIsReadOnly || hookIsReadOnly;
   const { user } = useAuth();
   const isContentCreator = user?.role === 'content_creator' || user?.role === 'creator';
+  const isNonPublisherAdmin = isContentCreator || user?.role === 'admin';
   const { toast, confirm } = useNotification();
   const [sections, setSections] = useState([]);
   const [contentsBySection, setContentsBySection] = useState({});
@@ -821,7 +822,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
       <AlertBanner type="success" message={actionSuccess} onClose={() => setActionSuccess(null)} />
       <AlertBanner type="error" message={actionError} onClose={() => setActionError(null)} />
 
-      {isContentCreator && (
+      {isNonPublisherAdmin && (
         <div style={{
           background: 'rgba(234, 179, 8, 0.12)',
           color: '#854d0e',
@@ -836,7 +837,11 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
           gap: '10px'
         }}>
           <i className="fa-solid fa-clock-rotate-left" style={{ fontSize: '1rem', color: '#ca8a04' }}></i>
-          <span>Curriculum updates made by Content Creators will move the course to Draft status until One Tutor approves and publishes the changes to student pages.</span>
+          <span>
+            {isContentCreator
+              ? 'Curriculum updates made by Content Creators require Super Admin approval before publishing to student pages.'
+              : 'Live course curriculum edits by Administrators require Super Admin approval before publishing to students.'}
+          </span>
         </div>
       )}
 

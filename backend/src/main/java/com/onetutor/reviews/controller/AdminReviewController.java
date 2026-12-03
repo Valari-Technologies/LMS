@@ -47,7 +47,7 @@ public class AdminReviewController {
     }
 
     @PatchMapping("/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @Operation(summary = "Publish or unpublish a student review")
     public ApiResponse<ReviewResponse> togglePublish(
             @PathVariable Long id,
@@ -91,7 +91,7 @@ public class AdminReviewController {
     }
 
     @PatchMapping("/recordings/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @Operation(summary = "Publish or unpublish a student recorded video review")
     public ApiResponse<SessionRecordingRatingResponse> togglePublishRecordingReview(
             @PathVariable Long id,

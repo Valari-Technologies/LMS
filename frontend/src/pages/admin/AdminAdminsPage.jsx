@@ -705,8 +705,8 @@ export default function AdminAdminsPage() {
                     <option value="content_creator">Content Creator (Course &amp; Category CRUD, restricted from publish)</option>
                     <option value="readonly_admin">Read-Only Super Admin (View-Only access to Super Admin portal)</option>
                     <option value="trainer">Tutor (View-only access to their allocated courses, batches &amp; assessments)</option>
-                    <option value="super_admin">Super Admin (Full Administrative Privileges)</option>
-                    <option value="admin">Administrator</option>
+                    <option value="super_admin">Super Admin (Full Administrative &amp; Publish Privileges)</option>
+                    <option value="admin">Administrator (All Pages Editable, restricted from publish)</option>
                   </select>
                 </div>
 
@@ -819,7 +819,7 @@ export default function AdminAdminsPage() {
                     <option value="readonly_admin">Read-Only Super Admin</option>
                     <option value="trainer">Tutor</option>
                     <option value="super_admin">Super Admin</option>
-                    <option value="admin">Administrator</option>
+                    <option value="admin">Administrator (No Publish Rights)</option>
                   </select>
                 </div>
 

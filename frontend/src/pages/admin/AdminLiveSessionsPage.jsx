@@ -134,7 +134,8 @@ export default function AdminLiveSessionsPage() {
   const { user } = useAuth();
   const isContentCreator = (user?.role || '').toLowerCase() === 'content_creator';
   const isTrainer = (user?.role || '').toLowerCase() === 'trainer';
-  const isAdminOrSuperAdmin = (user?.role || '').toLowerCase() === 'admin' || (user?.role || '').toLowerCase() === 'super_admin';
+  const isSuperAdmin = ['super_admin', 'superadmin'].includes((user?.role || '').toLowerCase());
+  const isAdminOrSuperAdmin = (user?.role || '').toLowerCase() === 'admin' || isSuperAdmin;
   const [searchParams] = useSearchParams();
   const [sessions, setSessions] = useState([]);
   const [courses, setCourses] = useState([]);
@@ -2631,7 +2632,7 @@ export default function AdminLiveSessionsPage() {
               </div>
             )}
 
-            {isContentCreator && (
+            {!isSuperAdmin && (
               <div style={{
                 padding: '10px 14px',
                 background: '#eff6ff',
@@ -2646,7 +2647,7 @@ export default function AdminLiveSessionsPage() {
               }}>
                 <i className="fa-solid fa-circle-info" style={{ fontSize: '1.05rem', color: '#3b82f6' }}></i>
                 <div>
-                  <strong>Content Creator Notice:</strong> Your uploaded recording will be submitted for Admin Verification. Once an administrator reviews and clicks <strong>Verify & Publish</strong>, it will become live for enrolled students.
+                  <strong>Super Admin Verification Required:</strong> Your uploaded recording will be submitted for Super Admin review. Only Super Admin can verify and publish it live to students.
                 </div>
               </div>
             )}
@@ -2689,9 +2690,9 @@ export default function AdminLiveSessionsPage() {
                   className="btn btn-primary"
                   disabled={submitting || !recordingForm.url || uploadingVideo}
                   onClick={handleAttachRecording}
-                  style={isContentCreator ? { background: '#5A70D3', borderColor: '#5A70D3' } : undefined}
+                  style={!isSuperAdmin ? { background: '#5A70D3', borderColor: '#5A70D3' } : undefined}
                 >
-                  {isContentCreator
+                  {!isSuperAdmin
                     ? (submitting ? 'Submitting for Verification…' : 'Submit for Verification')
                     : (submitting ? 'Saving…' : 'Save & Publish Live')}
                 </button>
@@ -3000,8 +3001,8 @@ export default function AdminLiveSessionsPage() {
                       </div>
 
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                        {/* Verify & Publish / Reject Actions for Admins */}
-                        {r.status === 'PENDING_APPROVAL' && !isContentCreator && !isTrainer && !isReadOnly && (
+                        {/* Verify & Publish / Reject Actions restricted to Super Admin only */}
+                        {r.status === 'PENDING_APPROVAL' && isSuperAdmin && !isReadOnly && (
                           <>
                             <button
                               type="button"
@@ -3104,8 +3105,8 @@ export default function AdminLiveSessionsPage() {
                       </div>
                     </div>
 
-                    {/* Content Creator Pending Review Notice Banner */}
-                    {r.status === 'PENDING_APPROVAL' && isContentCreator && (
+                    {/* Pending Super Admin Review Notice Banner */}
+                    {r.status === 'PENDING_APPROVAL' && !isSuperAdmin && (
                       <div style={{
                         padding: '10px 16px',
                         background: '#fffbeb',
@@ -3118,7 +3119,7 @@ export default function AdminLiveSessionsPage() {
                       }}>
                         <i className="fa-solid fa-shield-halved" style={{ fontSize: '1.1rem', color: '#f59e0b' }}></i>
                         <div>
-                          <strong>Awaiting Administrator Verification:</strong> Your uploaded video recording has been submitted. Once an administrator verifies and clicks <strong>Verify & Publish Live</strong>, this recording will reach enrolled students on their course learning dashboard.
+                          <strong>Awaiting Super Admin Verification:</strong> This video recording has been submitted. Only a Super Admin can click <strong>Verify & Publish Live</strong> to release it to students.
                         </div>
                       </div>
                     )}
@@ -3394,9 +3395,9 @@ export default function AdminLiveSessionsPage() {
                                       {review.createdAt ? new Date(review.createdAt).toLocaleDateString() : ''}
                                     </span>
 
-                                    {/* Action buttons: Publish/Unpublish, Delete */}
+                                    {/* Action buttons: Publish/Unpublish (Super Admin only), Delete */}
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '6px' }}>
-                                      {review.comment && (
+                                      {review.comment && isSuperAdmin && (
                                         review.status === 'published' ? (
                                           <button
                                             type="button"

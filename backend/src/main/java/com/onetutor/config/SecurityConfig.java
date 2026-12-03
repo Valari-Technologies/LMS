@@ -111,9 +111,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/notes", "/api/v1/notes/**").authenticated()
                 // Student course ratings & reviews
                 .requestMatchers("/api/v1/courses/*/reviews", "/api/v1/courses/*/reviews/**").authenticated()
-                // Admin-only namespace & administrative mutations
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/publish").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/unpublish").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                // Super Admin-only course publish / unpublish & administrative routes
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/publish").hasRole("SUPER_ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/unpublish").hasRole("SUPER_ADMIN")
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR", "READONLY_ADMIN", "TRAINER")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/sections", "/api/v1/courses/*/sections/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR", "TRAINER")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")

@@ -332,8 +332,8 @@ public class LiveSessionService {
         SessionRecording recording = new SessionRecording();
         recording.setSession(session);
         recording.setUploadedBy(actor);
-        boolean isCreator = actor != null && (actor.getRole() == UserRole.content_creator || actor.getRole() == UserRole.trainer);
-        if (isCreator) {
+        boolean requiresSuperAdminApproval = actor != null && actor.getRole() != UserRole.super_admin;
+        if (requiresSuperAdminApproval) {
             recording.setStatus("PENDING_APPROVAL");
         } else {
             recording.setStatus("PUBLISHED");
@@ -389,17 +389,17 @@ public class LiveSessionService {
             liveSessionRepository.save(session);
         }
 
-        // If uploaded by content creator, notify all administrators that a recording awaits verification
-        if (isCreator) {
+        // If uploaded by non-super_admin, notify Super Admins that a recording awaits verification & publish
+        if (requiresSuperAdminApproval) {
             try {
-                List<User> admins = userRepository.findByRoleIn(List.of(UserRole.admin, UserRole.super_admin));
-                String creatorName = actor.getName() != null ? actor.getName() : "Content Creator";
+                List<User> superAdmins = userRepository.findByRoleIn(List.of(UserRole.super_admin));
+                String creatorName = actor.getName() != null ? actor.getName() : "Staff Member";
                 String courseName = session.getCourse() != null ? session.getCourse().getName() : "Course";
                 String title = "New Recording Pending Verification";
                 String msg = creatorName + " uploaded a video recording for session '" + session.getTitle() + "' in '" + courseName + "'. Please review and publish.";
-                notificationService.notifyUsers(admins, title, msg, com.onetutor.notifications.entity.NotificationType.LIVE_CLASS, null, "/admin/live-sessions");
+                notificationService.notifyUsers(superAdmins, title, msg, com.onetutor.notifications.entity.NotificationType.LIVE_CLASS, null, "/admin/live-sessions");
             } catch (Exception ex) {
-                log.warn("[LiveSessionService] Failed to notify admins of pending recording: {}", ex.getMessage());
+                log.warn("[LiveSessionService] Failed to notify super admins of pending recording: {}", ex.getMessage());
             }
         }
 
@@ -488,24 +488,24 @@ public class LiveSessionService {
             recording.setDuration(req.duration());
         }
 
-        boolean isCreatorUpdate = actor != null && (actor.getRole() == UserRole.content_creator || actor.getRole() == UserRole.trainer);
-        if (isCreatorUpdate) {
+        boolean requiresApprovalUpdate = actor != null && actor.getRole() != UserRole.super_admin;
+        if (requiresApprovalUpdate) {
             recording.setStatus("PENDING_APPROVAL");
             recording.setUploadedBy(actor);
         }
 
         sessionRecordingRepository.save(recording);
 
-        if (isCreatorUpdate) {
+        if (requiresApprovalUpdate) {
             try {
-                List<User> admins = userRepository.findByRoleIn(List.of(UserRole.admin, UserRole.super_admin));
-                String creatorName = actor.getName() != null ? actor.getName() : "Content Creator";
+                List<User> superAdmins = userRepository.findByRoleIn(List.of(UserRole.super_admin));
+                String creatorName = actor.getName() != null ? actor.getName() : "Staff Member";
                 String courseName = session.getCourse() != null ? session.getCourse().getName() : "Course";
                 String title = "Recording Update Pending Verification";
                 String msg = creatorName + " updated a recording for session '" + session.getTitle() + "' in '" + courseName + "'. Please review and publish.";
-                notificationService.notifyUsers(admins, title, msg, com.onetutor.notifications.entity.NotificationType.LIVE_CLASS, null, "/admin/live-sessions");
+                notificationService.notifyUsers(superAdmins, title, msg, com.onetutor.notifications.entity.NotificationType.LIVE_CLASS, null, "/admin/live-sessions");
             } catch (Exception ex) {
-                log.warn("[LiveSessionService] Failed to notify admins of updated recording: {}", ex.getMessage());
+                log.warn("[LiveSessionService] Failed to notify super admins of updated recording: {}", ex.getMessage());
             }
         }
 

@@ -72,13 +72,13 @@ public class CourseController {
     }
 
     @PostMapping("/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<CourseDetailResponse> publish(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         return ApiResponse.ok("Course published successfully", courseService.publish(id, actor));
     }
 
     @PostMapping("/{id}/unpublish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<CourseDetailResponse> unpublish(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         return ApiResponse.ok("Course unpublished successfully", courseService.unpublish(id, actor));
     }
@@ -102,13 +102,13 @@ public class CourseController {
     }
 
     @PostMapping("/{id}/approve-edits")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<CourseDetailResponse> approveEdits(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         return ApiResponse.ok("Course edits approved and published successfully", courseService.approveEdits(id, actor));
     }
 
     @PostMapping("/{id}/reject-edits")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<CourseDetailResponse> rejectEdits(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         return ApiResponse.ok("Course edits rejected successfully", courseService.rejectEdits(id, actor));
     }

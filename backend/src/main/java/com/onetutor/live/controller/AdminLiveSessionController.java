@@ -128,7 +128,7 @@ public class AdminLiveSessionController {
     }
 
     @PatchMapping("/{sessionId}/recordings/{recordingId}/verify-publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<SessionRecordingResponse> verifyAndPublishRecording(
             @PathVariable Long sessionId,
             @PathVariable Long recordingId,
@@ -138,7 +138,7 @@ public class AdminLiveSessionController {
     }
 
     @DeleteMapping("/{sessionId}/recordings/{recordingId}/reject")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<Void> rejectRecording(
             @PathVariable Long sessionId,
             @PathVariable Long recordingId,
@@ -156,7 +156,7 @@ public class AdminLiveSessionController {
     }
 
     @PatchMapping("/recordings/ratings/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<SessionRecordingRatingResponse> togglePublishRating(
             @PathVariable Long id,
             @RequestParam(defaultValue = "true") boolean publish,

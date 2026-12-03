@@ -19,9 +19,13 @@ import {
 import { listAdminCourses } from '../../api/courses';
 import { toast, confirmDialog } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function AdminReviewsPage() {
   const { isReadOnly } = usePermission();
+  const { user } = useAuth();
+  const isSuperAdmin = ['super_admin', 'superadmin'].includes((user?.role || '').toLowerCase());
+  const canPublishReviews = isSuperAdmin && !isReadOnly;
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Review type tab: 'courses' | 'recordings'
@@ -1009,8 +1013,8 @@ export default function AdminReviewsPage() {
                           View
                         </button>
 
-                        {/* Publish / Unpublish button */}
-                        {rev.comment && (
+                        {/* Publish / Unpublish button (Super Admin only) */}
+                        {rev.comment && canPublishReviews && (
                           rev.status === 'published' ? (
                             <button
                               type="button"
@@ -1354,7 +1358,7 @@ export default function AdminReviewsPage() {
                 </button>
 
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  {selectedReview.comment && (
+                  {selectedReview.comment && canPublishReviews && (
                     selectedReview.status === 'published' ? (
                       <button
                         type="button"

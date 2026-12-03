@@ -82,7 +82,8 @@ public class ContentService {
         content.setSection(section);
         applyRequest(content, req);
         content.setDisplayOrder((int) contentRepository.countBySectionId(sectionId));
-        boolean isPending = (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator) || (section.getCourse() != null && section.getCourse().isPendingApproval());
+        boolean isPending = requiresPublishApproval(actor, section.getCourse())
+                || (section.getCourse() != null && section.getCourse().isPendingApproval());
         if (isPending) {
             content.setStatus(ContentStatus.pending_approval);
             if (section.getCourse() != null) {
@@ -108,11 +109,12 @@ public class ContentService {
         Content content = findOrThrow(id);
         assertActorOwnsSection(actor, content.getSection());
         applyRequest(content, req);
-        if (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator) {
+        com.onetutor.courses.entity.Course ownerCourse = content.getSection() != null ? content.getSection().getCourse() : null;
+        if (requiresPublishApproval(actor, ownerCourse)) {
             content.setStatus(ContentStatus.pending_approval);
-            if (content.getSection() != null && content.getSection().getCourse() != null) {
-                content.getSection().getCourse().setPendingApproval(true);
-                courseRepository.save(content.getSection().getCourse());
+            if (ownerCourse != null) {
+                ownerCourse.setPendingApproval(true);
+                courseRepository.save(ownerCourse);
             }
         }
         contentRepository.save(content);
@@ -156,9 +158,10 @@ public class ContentService {
                     "Archived content '" + content.getTitle() + "'");
         }
 
-        if (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator && content.getSection() != null && content.getSection().getCourse() != null) {
-            content.getSection().getCourse().setPendingApproval(true);
-            courseRepository.save(content.getSection().getCourse());
+        com.onetutor.courses.entity.Course ownerCourse = content.getSection() != null ? content.getSection().getCourse() : null;
+        if (ownerCourse != null && requiresPublishApproval(actor, ownerCourse)) {
+            ownerCourse.setPendingApproval(true);
+            courseRepository.save(ownerCourse);
         }
     }
 
@@ -174,9 +177,10 @@ public class ContentService {
         content.setStatus(ContentStatus.active);
         contentRepository.save(content);
 
-        if (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator && content.getSection() != null && content.getSection().getCourse() != null) {
-            content.getSection().getCourse().setPendingApproval(true);
-            courseRepository.save(content.getSection().getCourse());
+        com.onetutor.courses.entity.Course ownerCourse = content.getSection() != null ? content.getSection().getCourse() : null;
+        if (ownerCourse != null && requiresPublishApproval(actor, ownerCourse)) {
+            ownerCourse.setPendingApproval(true);
+            courseRepository.save(ownerCourse);
         }
 
         auditService.log(actor, "CONTENT_RESTORED", "content", id,
@@ -202,12 +206,23 @@ public class ContentService {
         }
         contentRepository.saveAll(contents);
 
-        if (actor != null && actor.getRole() == com.onetutor.users.entity.UserRole.content_creator && !contents.isEmpty() && contents.get(0).getSection() != null && contents.get(0).getSection().getCourse() != null) {
-            contents.get(0).getSection().getCourse().setPendingApproval(true);
-            courseRepository.save(contents.get(0).getSection().getCourse());
+        if (!contents.isEmpty() && contents.get(0).getSection() != null && contents.get(0).getSection().getCourse() != null) {
+            com.onetutor.courses.entity.Course ownerCourse = contents.get(0).getSection().getCourse();
+            if (requiresPublishApproval(actor, ownerCourse)) {
+                ownerCourse.setPendingApproval(true);
+                courseRepository.save(ownerCourse);
+            }
         }
 
         auditService.log(actor, "CONTENT_REORDERED", "section", sectionId, "Reordered contents");
+    }
+
+    private boolean requiresPublishApproval(User actor, com.onetutor.courses.entity.Course course) {
+        if (actor == null) return false;
+        if (actor.getRole() == com.onetutor.users.entity.UserRole.content_creator) return true;
+        return actor.getRole() == com.onetutor.users.entity.UserRole.admin
+                && course != null
+                && course.getStatus() == com.onetutor.courses.entity.CourseStatus.published;
     }
 
     @Transactional

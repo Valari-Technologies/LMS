@@ -28,7 +28,8 @@ export default function AdminCoursePreviewPage() {
   const [loading, setLoading] = useState(true);
   const [showBatchModal, setShowBatchModal] = useState(false);
 
-  const canPublish = user?.role === 'super_admin' || user?.role === 'superadmin' || user?.role === 'admin';
+  const roleLower = (user?.role || '').toLowerCase();
+  const canPublish = roleLower === 'super_admin' || roleLower === 'superadmin';
 
   async function handleApprovePublish() {
     if (isReadOnly) return;

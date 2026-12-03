@@ -18,6 +18,7 @@ import { getCourseSellingPlans } from '../../utils/courseSellingPlans';
 export default function AdminCoursesPage() {
   const { isReadOnly } = usePermission();
   const { user } = useAuth();
+  const isSuperAdmin = ['super_admin', 'superadmin'].includes((user?.role || '').toLowerCase());
   const { toast, confirm } = useNotification();
   const [courses, setCourses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -594,7 +595,8 @@ export default function AdminCoursesPage() {
 
                             {/* Publish & Unpublish actions restricted to Super Admin only */}
                             {(() => {
-                              const canPublish = user?.role === 'super_admin' || user?.role === 'superadmin' || user?.role === 'admin';
+                              const roleLower = (user?.role || '').toLowerCase();
+                              const canPublish = roleLower === 'super_admin' || roleLower === 'superadmin';
                               const hasPendingEdits = c.pendingApproval || c.pending_approval;
 
                               if (!canPublish && (hasPendingEdits || c.status === 'draft')) {
@@ -1032,28 +1034,32 @@ export default function AdminCoursesPage() {
                   Close
                 </button>
 
-                <button
-                  onClick={() => {
-                    handleAction(rejectCourseEdits, reviewCourse.id, 'rejected proposed edits');
-                    setReviewCourse(null);
-                  }}
-                  disabled={actionLoading === reviewCourse.id}
-                  style={{ background: '#ffffff', color: '#ef4444', border: '1px solid #fca5a5', padding: '9px 18px', borderRadius: '10px', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <i className="fa-solid fa-circle-xmark"></i>
-                  <span>Reject Edits</span>
-                </button>
+                {isSuperAdmin && (
+                  <>
+                    <button
+                      onClick={() => {
+                        handleAction(rejectCourseEdits, reviewCourse.id, 'rejected proposed edits');
+                        setReviewCourse(null);
+                      }}
+                      disabled={actionLoading === reviewCourse.id}
+                      style={{ background: '#ffffff', color: '#ef4444', border: '1px solid #fca5a5', padding: '9px 18px', borderRadius: '10px', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <i className="fa-solid fa-circle-xmark"></i>
+                      <span>Reject Edits</span>
+                    </button>
 
-                <button
-                  onClick={() => {
-                    handleInitiatePublish(reviewCourse, approveCourseEdits);
-                  }}
-                  disabled={actionLoading === reviewCourse.id}
-                  style={{ background: '#5A70D3', color: '#FFFFFF', border: 'none', padding: '10px 22px', borderRadius: '10px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 14px rgba(90, 112, 211, 0.3)' }}
-                >
-                  <i className="fa-solid fa-circle-check"></i>
-                  <span>Approve & Publish Live to Students</span>
-                </button>
+                    <button
+                      onClick={() => {
+                        handleInitiatePublish(reviewCourse, approveCourseEdits);
+                      }}
+                      disabled={actionLoading === reviewCourse.id}
+                      style={{ background: '#5A70D3', color: '#FFFFFF', border: 'none', padding: '10px 22px', borderRadius: '10px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 14px rgba(90, 112, 211, 0.3)' }}
+                    >
+                      <i className="fa-solid fa-circle-check"></i>
+                      <span>Approve & Publish Live to Students</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
