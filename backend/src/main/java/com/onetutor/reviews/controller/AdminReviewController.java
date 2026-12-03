@@ -32,7 +32,7 @@ public class AdminReviewController {
     // ============================================================
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'READONLY_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'READONLY_ADMIN')")
     @Operation(summary = "List all student course reviews with filtering by course, rating, status, student ID/name search")
     public ApiResponse<PageResponse<ReviewResponse>> listReviews(
             @RequestParam(required = false) Long courseId,
@@ -47,7 +47,7 @@ public class AdminReviewController {
     }
 
     @PatchMapping("/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     @Operation(summary = "Publish or unpublish a student review")
     public ApiResponse<ReviewResponse> togglePublish(
             @PathVariable Long id,
@@ -57,14 +57,14 @@ public class AdminReviewController {
     }
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'READONLY_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'READONLY_ADMIN')")
     @Operation(summary = "Get platform-wide course review statistics and KPIs")
     public ApiResponse<AdminReviewStats> getStats() {
         return ApiResponse.ok(reviewService.adminGetStats());
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     @Operation(summary = "Delete / moderate a student course review")
     public ApiResponse<Void> deleteReview(@PathVariable Long id) {
         reviewService.adminDeleteReview(id);
@@ -76,7 +76,7 @@ public class AdminReviewController {
     // ============================================================
 
     @GetMapping("/recordings")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'READONLY_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'READONLY_ADMIN')")
     @Operation(summary = "List all student recorded video reviews with filtering")
     public ApiResponse<PageResponse<SessionRecordingRatingResponse>> listRecordingReviews(
             @RequestParam(required = false) Long courseId,
@@ -91,7 +91,7 @@ public class AdminReviewController {
     }
 
     @PatchMapping("/recordings/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     @Operation(summary = "Publish or unpublish a student recorded video review")
     public ApiResponse<SessionRecordingRatingResponse> togglePublishRecordingReview(
             @PathVariable Long id,
@@ -102,7 +102,7 @@ public class AdminReviewController {
     }
 
     @DeleteMapping("/recordings/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
     @Operation(summary = "Delete / moderate a student recorded video review")
     public ApiResponse<Void> deleteRecordingReview(
             @PathVariable Long id,
@@ -112,7 +112,7 @@ public class AdminReviewController {
     }
 
     @GetMapping("/recordings/stats")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'READONLY_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'READONLY_ADMIN')")
     @Operation(summary = "Get platform-wide recorded video review statistics")
     public ApiResponse<AdminReviewStats> getRecordingStats() {
         return ApiResponse.ok(liveSessionService.adminGetRecordingRatingStats());
