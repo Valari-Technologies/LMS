@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
-import { sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
+import GoogleSignupCompletionForm, { getMaxDobDate, validateStudentDetails } from './GoogleSignupCompletionForm';
+import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 import './FloatingAuthModal.css';
 
@@ -31,8 +32,11 @@ export default function FloatingAuthModal() {
   // Register form state
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const [regDob, setRegDob] = useState('');
+  const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
+  const [pendingGoogle, setPendingGoogle] = useState(null);
   const [regStep, setRegStep] = useState(1); // 1: Form, 2: OTP
   const [regOtp, setRegOtp] = useState('');
   const [regDevOtp, setRegDevOtp] = useState('');
@@ -78,6 +82,7 @@ export default function FloatingAuthModal() {
   useEffect(() => {
     setError('');
     setSuccessMsg('');
+    setPendingGoogle(null);
   }, [activeTab]);
 
   // Handle ESC key to close
@@ -168,7 +173,38 @@ export default function FloatingAuthModal() {
     setSubmitting(true);
     setError('');
     try {
-      const user = await loginWithGoogle(googlePayload);
+      const prep = await prepareGoogleAuth(googlePayload);
+      if (prep?.exists) {
+        const user = await loginWithGoogle(googlePayload);
+        setPendingGoogle(null);
+        closeAuthModal();
+        const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
+        if (authRedirectUrl) {
+          navigate(authRedirectUrl);
+        } else if (isStaff) {
+          navigate('/admin');
+        }
+      } else {
+        setPendingGoogle({
+          idToken: googlePayload.idToken,
+          email: prep?.email || googlePayload.email,
+          name: prep?.name || googlePayload.name || '',
+          picture: prep?.picture || googlePayload.picture || '',
+        });
+      }
+    } catch (err) {
+      setError(resolveAuthErrorMessage(err, 'Google sign-in failed. Please try again.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCompleteGoogleSignup = async (completePayload) => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const user = await loginWithGoogle(completePayload);
+      setPendingGoogle(null);
       closeAuthModal();
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       if (authRedirectUrl) {
@@ -177,7 +213,9 @@ export default function FloatingAuthModal() {
         navigate('/admin');
       }
     } catch (err) {
-      setError(resolveAuthErrorMessage(err, 'Google sign-in failed. Please try again.'));
+      const details = err.response?.data?.details;
+      const msg = details ? Object.values(details)[0] : err.response?.data?.message;
+      setError(msg || resolveAuthErrorMessage(err, 'Failed to complete Google sign-up. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -192,6 +230,15 @@ export default function FloatingAuthModal() {
   // --- REGISTER HANDLERS ---
   const handleRegisterSendOtp = async (e) => {
     e.preventDefault();
+    const validationError = validateStudentDetails({
+      name: regName,
+      dateOfBirth: regDob,
+      phoneNumber: regPhone,
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -235,8 +282,10 @@ export default function FloatingAuthModal() {
     setSubmitting(true);
     try {
       const authData = await verifyRegisterOtp({
-        name: regName,
+        name: regName.trim(),
         email: regEmail,
+        dateOfBirth: regDob,
+        phoneNumber: regPhone.trim(),
         password: regPassword,
         otp: regOtp.trim()
       });
@@ -248,7 +297,9 @@ export default function FloatingAuthModal() {
         navigate('/student');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid or expired verification code.');
+      const details = err.response?.data?.details;
+      const msg = details ? Object.values(details)[0] : err.response?.data?.message;
+      setError(msg || 'Invalid or expired verification code.');
     } finally {
       setSubmitting(false);
     }
@@ -384,9 +435,25 @@ export default function FloatingAuthModal() {
         )}
 
         {/* ========================================================
+            GOOGLE NEW STUDENT PROFILE COMPLETION
+           ======================================================== */}
+        {pendingGoogle && (
+          <div className="ot-auth-tab-content">
+            <GoogleSignupCompletionForm
+              pendingGoogle={pendingGoogle}
+              onComplete={handleCompleteGoogleSignup}
+              onBack={() => { setPendingGoogle(null); setError(''); }}
+              onError={(msg) => setError(msg)}
+              submitting={submitting}
+              variant="modal"
+            />
+          </div>
+        )}
+
+        {/* ========================================================
             TAB 1: SIGN IN (LOGIN)
            ======================================================== */}
-        {activeTab === 'login' && (
+        {!pendingGoogle && activeTab === 'login' && (
           <div className="ot-auth-tab-content">
             <GoogleAuthButton
               mode="signin"
@@ -525,7 +592,7 @@ export default function FloatingAuthModal() {
         {/* ========================================================
             TAB 2: CREATE ACCOUNT (REGISTER)
            ======================================================== */}
-        {activeTab === 'register' && (
+        {!pendingGoogle && activeTab === 'register' && (
           <div className="ot-auth-tab-content">
             {regStep === 1 ? (
               <>
@@ -564,6 +631,32 @@ export default function FloatingAuthModal() {
                       onChange={(e) => setRegEmail(e.target.value)}
                       required
                     />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div className="ot-auth-form-group">
+                      <label className="ot-auth-label">Date of Birth</label>
+                      <input
+                        type="date"
+                        className="ot-auth-input"
+                        value={regDob}
+                        onChange={(e) => setRegDob(e.target.value)}
+                        max={getMaxDobDate()}
+                        required
+                      />
+                    </div>
+
+                    <div className="ot-auth-form-group">
+                      <label className="ot-auth-label">Phone Number</label>
+                      <input
+                        type="tel"
+                        className="ot-auth-input"
+                        placeholder="+91 98765 43210"
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        required
+                      />
+                    </div>
                   </div>
 
                   <div className="ot-auth-form-group">

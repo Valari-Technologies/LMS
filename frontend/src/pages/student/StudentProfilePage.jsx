@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { updateProfile } from '../../api/users';
 import { uploadUserMedia } from '../../api/media';
 import { useNotification } from '../../context/NotificationContext';
+import { getMaxDobDate } from '../../components/GoogleSignupCompletionForm';
 
 export default function StudentProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -13,6 +14,8 @@ export default function StudentProfilePage() {
 
   const [activeTab, setActiveTab] = useState('profile'); // profile | security
   const [name, setName] = useState(user?.name || '');
+  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || '');
+  const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth || '');
   const [profileImage, setProfileImage] = useState(user?.profileImage || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -30,6 +33,8 @@ export default function StudentProfilePage() {
   useEffect(() => {
     if (user) {
       if (user.name) setName(user.name);
+      if (user.phoneNumber !== undefined) setPhoneNumber(user.phoneNumber || '');
+      if (user.dateOfBirth !== undefined) setDateOfBirth(user.dateOfBirth || '');
       if (user.profileImage !== undefined) {
         setProfileImage(user.profileImage || '');
         setProfileImgError(false);
@@ -145,6 +150,8 @@ export default function StudentProfilePage() {
       const payload = {
         name,
         profileImage: profileImage || null,
+        phoneNumber: phoneNumber ? phoneNumber.trim() : '',
+        dateOfBirth: dateOfBirth || null,
       };
       if (newPassword) {
         payload.currentPassword = currentPassword;
@@ -379,6 +386,50 @@ export default function StudentProfilePage() {
                     cursor: 'not-allowed'
                   }}
                 />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={phoneNumber}
+                    onChange={e => setPhoneNumber(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '12px 14px',
+                      border: '1px solid var(--ud-border)',
+                      borderRadius: '4px',
+                      fontSize: '0.92rem',
+                      background: 'var(--ud-white)',
+                      color: 'var(--ud-dark-gray)'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                    Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    max={getMaxDobDate()}
+                    value={dateOfBirth}
+                    onChange={e => setDateOfBirth(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '12px 14px',
+                      border: '1px solid var(--ud-border)',
+                      borderRadius: '4px',
+                      fontSize: '0.92rem',
+                      background: 'var(--ud-white)',
+                      color: 'var(--ud-dark-gray)'
+                    }}
+                  />
+                </div>
               </div>
 
               {/* Professional Profile Photo Uploader */}

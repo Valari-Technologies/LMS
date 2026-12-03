@@ -341,6 +341,22 @@ export default function AdminStudentsPage() {
                           <div>
                             <div style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{s.name}</div>
                             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{s.email}</div>
+                            {(s.phoneNumber || s.dateOfBirth) && (
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                {s.phoneNumber && (
+                                  <span>
+                                    <i className="fa-solid fa-phone" style={{ marginRight: '4px', fontSize: '0.7rem' }}></i>
+                                    {s.phoneNumber}
+                                  </span>
+                                )}
+                                {s.dateOfBirth && (
+                                  <span>
+                                    <i className="fa-solid fa-cake-candles" style={{ marginRight: '4px', fontSize: '0.7rem' }}></i>
+                                    {s.dateOfBirth}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -615,6 +631,22 @@ export default function AdminStudentsPage() {
                       <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '1px' }}>
                         {selectedStudent.email}
                       </div>
+                      {(selectedStudent.phoneNumber || selectedStudent.dateOfBirth) && (
+                        <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginTop: '4px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                          {selectedStudent.phoneNumber && (
+                            <span>
+                              <i className="fa-solid fa-phone" style={{ marginRight: '5px', color: 'var(--accent-primary)' }}></i>
+                              {selectedStudent.phoneNumber}
+                            </span>
+                          )}
+                          {selectedStudent.dateOfBirth && (
+                            <span>
+                              <i className="fa-solid fa-cake-candles" style={{ marginRight: '5px', color: 'var(--accent-primary)' }}></i>
+                              DOB: {selectedStudent.dateOfBirth}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '6px', flexWrap: 'wrap' }}>
                         <span className={`status-badge ${selectedStudent.status}`} style={{ fontSize: '0.72rem', padding: '2px 8px' }}>
                           {selectedStudent.status}

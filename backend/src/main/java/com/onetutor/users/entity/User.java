@@ -55,6 +55,12 @@ public class User implements UserDetails {
     @Column(name = "active_session_id")
     private String activeSessionId;
 
+    @Column(name = "phone_number", length = 30)
+    private String phoneNumber;
+
+    @Column(name = "date_of_birth")
+    private java.time.LocalDate dateOfBirth;
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();
@@ -91,6 +97,10 @@ public class User implements UserDetails {
     public void setPermissions(String permissions) { this.permissions = permissions; }
     public String getActiveSessionId() { return activeSessionId; }
     public void setActiveSessionId(String activeSessionId) { this.activeSessionId = activeSessionId; }
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+    public java.time.LocalDate getDateOfBirth() { return dateOfBirth; }
+    public void setDateOfBirth(java.time.LocalDate dateOfBirth) { this.dateOfBirth = dateOfBirth; }
 
     // ---- Spring Security UserDetails ----
     @Override

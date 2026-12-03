@@ -2,7 +2,11 @@ package com.onetutor.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 
 public record RegisterRequest(
         @NotBlank(message = "Name is required")
@@ -15,5 +19,13 @@ public record RegisterRequest(
 
         @NotBlank(message = "Password is required")
         @Size(min = 8, message = "Password must be at least 8 characters")
-        String password
+        String password,
+
+        @NotBlank(message = "Phone number is required")
+        @Pattern(regexp = "^[+]?[0-9\\s\\-()]{7,20}$", message = "Please enter a valid phone number")
+        String phoneNumber,
+
+        @NotNull(message = "Date of birth is required")
+        @Past(message = "Date of birth must be in the past")
+        LocalDate dateOfBirth
 ) {}

@@ -1,6 +1,7 @@
 package com.onetutor.users.dto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public record StudentDetailResponse(
@@ -10,6 +11,8 @@ public record StudentDetailResponse(
         String status,
         String profileImage,
         boolean emailVerified,
+        String phoneNumber,
+        LocalDate dateOfBirth,
         Instant createdAt,
         Instant lastActiveAt,
         int totalEnrollments,

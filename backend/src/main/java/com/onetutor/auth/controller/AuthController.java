@@ -59,6 +59,12 @@ public class AuthController {
                 "If an account with that email exists, a reset link has been sent.", null));
     }
 
+    @PostMapping("/google/prepare")
+    public ResponseEntity<ApiResponse<GooglePrepareResponse>> prepareGoogle(@Valid @RequestBody GoogleAuthRequest req) {
+        GooglePrepareResponse response = authService.prepareGoogleAuth(req);
+        return ResponseEntity.ok(ApiResponse.ok("Google profile checked", response));
+    }
+
     @PostMapping("/google")
     public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(@Valid @RequestBody GoogleAuthRequest req) {
         AuthResponse response = authService.loginWithGoogle(req);

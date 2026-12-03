@@ -29,9 +29,11 @@ import org.springframework.web.client.RestClient;
 
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 @Service
 public class AuthService {
@@ -51,6 +53,7 @@ public class AuthService {
     private final RestClient restClient;
 
     private static final SecureRandom RNG = new SecureRandom();
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^[+]?[0-9\\s\\-()]{7,20}$");
 
     public AuthService(UserRepository userRepository,
                         RefreshTokenRepository refreshTokenRepository,
@@ -86,9 +89,11 @@ public class AuthService {
         }
 
         User user = new User();
-        user.setName(req.name());
-        user.setEmail(req.email().toLowerCase());
+        user.setName(req.name().trim());
+        user.setEmail(req.email().toLowerCase().trim());
         user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setPhoneNumber(req.phoneNumber().trim());
+        user.setDateOfBirth(req.dateOfBirth());
         user.setRole(UserRole.student);
         user.setStatus(UserStatus.active);
         user.setEmailVerified(false);
@@ -235,10 +240,11 @@ public class AuthService {
         refreshTokenRepository.deleteByUserId(user.getId());
     }
 
-    @Transactional
-    public AuthResponse loginWithGoogle(GoogleAuthRequest req) {
+    private record ResolvedGoogleProfile(String email, String gmailName, String picture) {}
+
+    private ResolvedGoogleProfile verifyAndResolveGoogleProfile(GoogleAuthRequest req) {
         String normalizedEmail = req.email().toLowerCase().trim();
-        String effectiveName = req.name() != null ? req.name().trim() : null;
+        String gmailName = req.name() != null ? req.name().trim() : null;
         String effectivePicture = req.picture();
         if (effectivePicture != null && effectivePicture.contains("googleusercontent.com")) {
             effectivePicture = effectivePicture.replaceAll("=s\\d+(-c)?$", "=s0");
@@ -267,7 +273,7 @@ public class AuthService {
                 }
                 String tokenName = (String) tokenInfo.get("name");
                 if (tokenName != null && !tokenName.isBlank()) {
-                    effectiveName = tokenName.trim();
+                    gmailName = tokenName.trim();
                 }
                 String tokenPic = (String) tokenInfo.get("picture");
                 if (tokenPic != null && !tokenPic.isBlank()) {
@@ -282,7 +288,23 @@ public class AuthService {
             }
         }
 
-        User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+        return new ResolvedGoogleProfile(normalizedEmail, gmailName, effectivePicture);
+    }
+
+    @Transactional(readOnly = true)
+    public GooglePrepareResponse prepareGoogleAuth(GoogleAuthRequest req) {
+        ResolvedGoogleProfile profile = verifyAndResolveGoogleProfile(req);
+        boolean exists = userRepository.findByEmail(profile.email()).isPresent();
+        return new GooglePrepareResponse(exists, profile.email(), profile.gmailName(), profile.picture());
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleAuthRequest req) {
+        ResolvedGoogleProfile profile = verifyAndResolveGoogleProfile(req);
+        String finalName = (req.name() != null && !req.name().isBlank()) ? req.name().trim() : profile.gmailName();
+        String effectivePicture = profile.picture();
+
+        User user = userRepository.findByEmail(profile.email()).orElse(null);
 
         if (user != null) {
             if (user.getStatus() == UserStatus.disabled) {
@@ -293,15 +315,34 @@ public class AuthService {
             if (effectivePicture != null && !effectivePicture.isBlank()) {
                 user.setProfileImage(effectivePicture);
             }
+            if ((user.getPhoneNumber() == null || user.getPhoneNumber().isBlank())
+                    && req.phoneNumber() != null && !req.phoneNumber().isBlank()) {
+                user.setPhoneNumber(req.phoneNumber().trim());
+            }
+            if (user.getDateOfBirth() == null && req.dateOfBirth() != null) {
+                user.setDateOfBirth(req.dateOfBirth());
+            }
             userRepository.save(user);
             return issueNewSessionTokens(user);
         }
 
-        // New student registration via Google
+        // New student registration via Google requires name, date of birth, and phone number
+        String cleanedPhone = req.phoneNumber() != null ? req.phoneNumber().trim() : "";
+        if (cleanedPhone.isEmpty() || !PHONE_PATTERN.matcher(cleanedPhone).matches()) {
+            throw new BadRequestException("GOOGLE_PROFILE_REQUIRED",
+                    "Please enter a valid phone number to complete your student registration.");
+        }
+        if (req.dateOfBirth() == null || !req.dateOfBirth().isBefore(LocalDate.now())) {
+            throw new BadRequestException("GOOGLE_PROFILE_REQUIRED",
+                    "Please enter your valid date of birth to complete your student registration.");
+        }
+
         User newUser = new User();
-        newUser.setName(effectiveName != null && !effectiveName.isBlank() ? effectiveName : "Student");
-        newUser.setEmail(normalizedEmail);
+        newUser.setName(finalName != null && !finalName.isBlank() ? finalName : "Student");
+        newUser.setEmail(profile.email());
         newUser.setPasswordHash(passwordEncoder.encode(randomToken())); // Secure random password
+        newUser.setPhoneNumber(cleanedPhone);
+        newUser.setDateOfBirth(req.dateOfBirth());
         newUser.setRole(UserRole.student);
         newUser.setStatus(UserStatus.active);
         newUser.setEmailVerified(true);
@@ -369,6 +410,8 @@ public class AuthService {
             }
             user.setName(req.name().trim());
             user.setPasswordHash(passwordEncoder.encode(req.password()));
+            user.setPhoneNumber(req.phoneNumber().trim());
+            user.setDateOfBirth(req.dateOfBirth());
             user.setEmailVerified(true);
             user.setStatus(UserStatus.active);
             userRepository.save(user);
@@ -377,6 +420,8 @@ public class AuthService {
             user.setName(req.name().trim());
             user.setEmail(normalizedEmail);
             user.setPasswordHash(passwordEncoder.encode(req.password()));
+            user.setPhoneNumber(req.phoneNumber().trim());
+            user.setDateOfBirth(req.dateOfBirth());
             user.setRole(UserRole.student);
             user.setStatus(UserStatus.active);
             user.setEmailVerified(true);
@@ -550,7 +595,8 @@ public class AuthService {
         }
         UserSummary summary = new UserSummary(
                 user.getId(), displayName, user.getEmail(),
-                user.getRole().name(), user.isEmailVerified(), user.getProfileImage(), user.getPermissions());
+                user.getRole().name(), user.isEmailVerified(), user.getProfileImage(),
+                user.getPermissions(), user.getPhoneNumber(), user.getDateOfBirth());
 
         return new AuthResponse(accessToken, refreshToken.getToken(),
                 jwtService.getAccessExpirationSeconds(), summary);

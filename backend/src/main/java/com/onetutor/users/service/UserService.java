@@ -73,6 +73,13 @@ public class UserService {
         if (req.profileImage() != null) {
             existing.setProfileImage(req.profileImage().trim());
         }
+        if (req.phoneNumber() != null) {
+            String trimmedPhone = req.phoneNumber().trim();
+            existing.setPhoneNumber(trimmedPhone.isEmpty() ? null : trimmedPhone);
+        }
+        if (req.dateOfBirth() != null) {
+            existing.setDateOfBirth(req.dateOfBirth());
+        }
         if (req.newPassword() != null && !req.newPassword().isBlank()) {
             if (req.currentPassword() == null || !passwordEncoder.matches(req.currentPassword(), existing.getPasswordHash())) {
                 throw new BadRequestException("INVALID_PASSWORD", "Current password does not match");
@@ -91,7 +98,9 @@ public class UserService {
                 existing.getRole().name(),
                 existing.isEmailVerified(),
                 existing.getProfileImage(),
-                existing.getPermissions()
+                existing.getPermissions(),
+                existing.getPhoneNumber(),
+                existing.getDateOfBirth()
         );
     }
 
@@ -328,6 +337,8 @@ public class UserService {
                 student.getStatus().name(),
                 student.getProfileImage(),
                 student.isEmailVerified(),
+                student.getPhoneNumber(),
+                student.getDateOfBirth(),
                 student.getCreatedAt(),
                 student.getLastActiveAt(),
                 courseSummaries.size(),

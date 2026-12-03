@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { sendRegisterOtp, verifyRegisterOtp } from '../../api/auth';
+import { sendRegisterOtp, verifyRegisterOtp, prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
+import GoogleSignupCompletionForm, { getMaxDobDate, validateStudentDetails } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 
 export default function RegisterPage() {
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', dateOfBirth: '', phoneNumber: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
+  const [pendingGoogle, setPendingGoogle] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1); // 1: Info, 2: OTP Verification
@@ -19,6 +21,7 @@ export default function RegisterPage() {
   const { loginWithGoogle, setSessionUser } = useAuth();
   const navigate = useNavigate();
   const otpInputRef = useRef(null);
+  const maxDob = getMaxDobDate();
 
   // Countdown timer for resend OTP
   useEffect(() => {
@@ -48,6 +51,15 @@ export default function RegisterPage() {
   // Step 1: Send OTP
   const handleSendOtp = async (e) => {
     e.preventDefault();
+    const validationError = validateStudentDetails({
+      name: form.name,
+      dateOfBirth: form.dateOfBirth,
+      phoneNumber: form.phoneNumber
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -97,15 +109,19 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       const authData = await verifyRegisterOtp({
-        name: form.name,
+        name: form.name.trim(),
         email: form.email,
+        dateOfBirth: form.dateOfBirth,
+        phoneNumber: form.phoneNumber.trim(),
         password: form.password,
         otp: otp.trim()
       });
       setSessionUser(authData.user);
       navigate('/student');
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid or expired verification code. Please check and try again.');
+      const details = err.response?.data?.details;
+      const message = details ? Object.values(details)[0] : err.response?.data?.message;
+      setError(message || 'Invalid or expired verification code. Please check and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -116,11 +132,37 @@ export default function RegisterPage() {
     setSubmitting(true);
     setError('');
     try {
-      const loggedUser = await loginWithGoogle(googlePayload);
+      const prep = await prepareGoogleAuth(googlePayload);
+      if (prep?.exists) {
+        const loggedUser = await loginWithGoogle(googlePayload);
+        const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(loggedUser?.role?.toLowerCase());
+        navigate(isStaff ? '/admin' : '/student');
+      } else {
+        setPendingGoogle({
+          idToken: googlePayload.idToken,
+          email: prep?.email || googlePayload.email,
+          name: prep?.name || googlePayload.name || '',
+          picture: prep?.picture || googlePayload.picture || '',
+        });
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Google sign-up failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCompleteGoogleSignup = async (completePayload) => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const loggedUser = await loginWithGoogle(completePayload);
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(loggedUser?.role?.toLowerCase());
       navigate(isStaff ? '/admin' : '/student');
     } catch (err) {
-      setError(err.response?.data?.message || 'Google sign-up failed. Please try again.');
+      const details = err.response?.data?.details;
+      const msg = details ? Object.values(details)[0] : err.response?.data?.message;
+      setError(msg || 'Failed to complete Google sign-up. Please check your details.');
     } finally {
       setSubmitting(false);
     }
@@ -146,79 +188,120 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Google Signup */}
-            <GoogleAuthButton
-              mode="signup"
-              onAuthSuccess={handleGoogleSuccess}
-              onError={(msg) => setError(msg)}
-              disabled={submitting}
-            />
-
-            {/* Divider */}
-            <div className="auth-divider">
-              <span>or sign up with email</span>
-            </div>
-
-            <form onSubmit={handleSendOtp} className="auth-form">
-              <div className="form-group">
-                <label className="form-label">Full Name</label>
-                <input
-                  name="name"
-                  className="form-control"
-                  placeholder="Jane Doe"
-                  value={form.name}
-                  onChange={handleChange}
-                  required
+            {pendingGoogle ? (
+              <GoogleSignupCompletionForm
+                pendingGoogle={pendingGoogle}
+                onComplete={handleCompleteGoogleSignup}
+                onBack={() => { setPendingGoogle(null); setError(''); }}
+                onError={(msg) => setError(msg)}
+                submitting={submitting}
+                variant="page"
+              />
+            ) : (
+              <>
+                {/* Google Signup */}
+                <GoogleAuthButton
+                  mode="signup"
+                  onAuthSuccess={handleGoogleSuccess}
+                  onError={(msg) => setError(msg)}
+                  disabled={submitting}
                 />
-              </div>
 
-              <div className="form-group">
-                <label className="form-label">Email Address</label>
-                <input
-                  type="email"
-                  name="email"
-                  className="form-control"
-                  placeholder="jane@organization.com"
-                  value={form.email}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Password (min 8 characters)</label>
-                <div className="password-input-wrap">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    name="password"
-                    className="form-control"
-                    placeholder="••••••••"
-                    value={form.password}
-                    onChange={handleChange}
-                    minLength={8}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="password-toggle-btn"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                  </button>
+                {/* Divider */}
+                <div className="auth-divider">
+                  <span>or sign up with email</span>
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary"
-                style={{ width: '100%', justifyContent: 'center', padding: '12px', fontSize: '1rem', marginTop: '6px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-                disabled={submitting}
-              >
-                <span>{submitting ? 'Sending verification code…' : 'Continue & Verify Email'}</span>
-                <i className="fa-solid fa-arrow-right"></i>
-              </button>
-            </form>
+                <form onSubmit={handleSendOtp} className="auth-form">
+                  <div className="form-group">
+                    <label className="form-label">Full Name</label>
+                    <input
+                      name="name"
+                      className="form-control"
+                      placeholder="Jane Doe"
+                      value={form.name}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Email Address</label>
+                    <input
+                      type="email"
+                      name="email"
+                      className="form-control"
+                      placeholder="jane@organization.com"
+                      value={form.email}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="form-group">
+                      <label className="form-label">Date of Birth</label>
+                      <input
+                        type="date"
+                        name="dateOfBirth"
+                        className="form-control"
+                        value={form.dateOfBirth}
+                        onChange={handleChange}
+                        max={maxDob}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">Phone Number</label>
+                      <input
+                        type="tel"
+                        name="phoneNumber"
+                        className="form-control"
+                        placeholder="+91 98765 43210"
+                        value={form.phoneNumber}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Password (min 8 characters)</label>
+                    <div className="password-input-wrap">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        name="password"
+                        className="form-control"
+                        placeholder="••••••••"
+                        value={form.password}
+                        onChange={handleChange}
+                        minLength={8}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="password-toggle-btn"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    style={{ width: '100%', justifyContent: 'center', padding: '12px', fontSize: '1rem', marginTop: '6px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                    disabled={submitting}
+                  >
+                    <span>{submitting ? 'Sending verification code…' : 'Continue & Verify Email'}</span>
+                    <i className="fa-solid fa-arrow-right"></i>
+                  </button>
+                </form>
+              </>
+            )}
 
             <div className="auth-links">
               <span style={{ color: 'var(--text-secondary)' }}>Already have an account?</span>

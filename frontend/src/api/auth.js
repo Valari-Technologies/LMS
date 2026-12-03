@@ -1,7 +1,7 @@
 import { api, setTokens, clearTokens } from './client';
 
-export async function register({ name, email, password }) {
-  const res = await api.post('/auth/register', { name, email, password });
+export async function register({ name, email, password, phoneNumber, dateOfBirth }) {
+  const res = await api.post('/auth/register', { name, email, password, phoneNumber, dateOfBirth });
   return res.data;
 }
 
@@ -38,8 +38,13 @@ export async function resetPassword({ token, newPassword }) {
   return res.data;
 }
 
-export async function googleLogin({ idToken, email, name, picture }) {
-  const res = await api.post('/auth/google', { idToken, email, name, picture });
+export async function prepareGoogleAuth({ idToken, email, name, picture }) {
+  const res = await api.post('/auth/google/prepare', { idToken, email, name, picture });
+  return res.data.data;
+}
+
+export async function googleLogin({ idToken, email, name, picture, phoneNumber, dateOfBirth }) {
+  const res = await api.post('/auth/google', { idToken, email, name, picture, phoneNumber, dateOfBirth });
   setTokens(res.data.data);
   return res.data.data;
 }
@@ -49,8 +54,8 @@ export async function sendRegisterOtp(email) {
   return res.data.data;
 }
 
-export async function verifyRegisterOtp({ name, email, password, otp }) {
-  const res = await api.post('/auth/register-otp/verify', { name, email, password, otp });
+export async function verifyRegisterOtp({ name, email, password, otp, phoneNumber, dateOfBirth }) {
+  const res = await api.post('/auth/register-otp/verify', { name, email, password, otp, phoneNumber, dateOfBirth });
   setTokens(res.data.data);
   return res.data.data;
 }

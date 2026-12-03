@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
+import GoogleSignupCompletionForm from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 
 export default function LoginPage() {
@@ -20,6 +22,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [pendingGoogle, setPendingGoogle] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittingSeconds, setSubmittingSeconds] = useState(0);
@@ -79,11 +82,37 @@ export default function LoginPage() {
     setError('');
     setLogoutNotice('');
     try {
-      const user = await loginWithGoogle(googlePayload);
+      const prep = await prepareGoogleAuth(googlePayload);
+      if (prep?.exists) {
+        const user = await loginWithGoogle(googlePayload);
+        const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
+        navigate(redirect || (isStaff ? '/admin' : '/student'));
+      } else {
+        setPendingGoogle({
+          idToken: googlePayload.idToken,
+          email: prep?.email || googlePayload.email,
+          name: prep?.name || googlePayload.name || '',
+          picture: prep?.picture || googlePayload.picture || '',
+        });
+      }
+    } catch (err) {
+      setError(resolveAuthErrorMessage(err, 'Google sign-in failed. Please try again.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCompleteGoogleSignup = async (completePayload) => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const user = await loginWithGoogle(completePayload);
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {
-      setError(resolveAuthErrorMessage(err, 'Google sign-in failed. Please try again.'));
+      const details = err.response?.data?.details;
+      const msg = details ? Object.values(details)[0] : err.response?.data?.message;
+      setError(msg || resolveAuthErrorMessage(err, 'Failed to complete Google sign-up. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -131,98 +160,111 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Google Sign In Button */}
-        <GoogleAuthButton
-          mode="signin"
-          onAuthSuccess={handleGoogleSuccess}
-          onError={(msg) => setError(msg)}
-          disabled={submitting}
-        />
-
-
-        {/* Divider */}
-        <div className="auth-divider">
-          <span>or log in with email</span>
-        </div>
-
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
-            <label className="form-label">Email Address</label>
-            <input 
-              type="email" 
-              className="form-control" 
-              placeholder="name@organization.com"
-              value={email} 
-              onChange={(e) => setEmail(e.target.value)} 
-              required 
+        {pendingGoogle ? (
+          <GoogleSignupCompletionForm
+            pendingGoogle={pendingGoogle}
+            onComplete={handleCompleteGoogleSignup}
+            onBack={() => { setPendingGoogle(null); setError(''); }}
+            onError={(msg) => setError(msg)}
+            submitting={submitting}
+            variant="page"
+          />
+        ) : (
+          <>
+            {/* Google Sign In Button */}
+            <GoogleAuthButton
+              mode="signin"
+              onAuthSuccess={handleGoogleSuccess}
+              onError={(msg) => setError(msg)}
+              disabled={submitting}
             />
-          </div>
 
-          <div className="form-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label className="form-label">Password</label>
-              <Link to="/forgot-password" style={{ fontSize: '0.8rem', color: 'var(--accent-primary)', fontWeight: 600 }}>
-                Forgot password?
-              </Link>
+
+            {/* Divider */}
+            <div className="auth-divider">
+              <span>or log in with email</span>
             </div>
-            <div className="password-input-wrap">
-              <input 
-                type={showPassword ? 'text' : 'password'} 
-                className="form-control" 
-                placeholder="••••••••"
-                value={password} 
-                onChange={(e) => setPassword(e.target.value)} 
-                required 
-              />
-              <button
-                type="button"
-                className="password-toggle-btn"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+
+            <form onSubmit={handleSubmit} className="auth-form">
+              <div className="form-group">
+                <label className="form-label">Email Address</label>
+                <input 
+                  type="email" 
+                  className="form-control" 
+                  placeholder="name@organization.com"
+                  value={email} 
+                  onChange={(e) => setEmail(e.target.value)} 
+                  required 
+                />
+              </div>
+
+              <div className="form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label className="form-label">Password</label>
+                  <Link to="/forgot-password" style={{ fontSize: '0.8rem', color: 'var(--accent-primary)', fontWeight: 600 }}>
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="password-input-wrap">
+                  <input 
+                    type={showPassword ? 'text' : 'password'} 
+                    className="form-control" 
+                    placeholder="••••••••"
+                    value={password} 
+                    onChange={(e) => setPassword(e.target.value)} 
+                    required 
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  </button>
+                </div>
+              </div>
+
+              <button 
+                type="submit" 
+                className="btn btn-primary" 
+                style={{ width: '100%', justifyContent: 'center', padding: '12px', fontSize: '1rem', marginTop: '6px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                disabled={submitting}
               >
-                <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                <span>{submitting ? 'Authenticating…' : 'Sign In'}</span>
+                {submitting ? (
+                  <i className="fa-solid fa-circle-notch fa-spin"></i>
+                ) : (
+                  <i className="fa-solid fa-arrow-right"></i>
+                )}
               </button>
-            </div>
-          </div>
 
-          <button 
-            type="submit" 
-            className="btn btn-primary" 
-            style={{ width: '100%', justifyContent: 'center', padding: '12px', fontSize: '1rem', marginTop: '6px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-            disabled={submitting}
-          >
-            <span>{submitting ? 'Authenticating…' : 'Sign In'}</span>
-            {submitting ? (
-              <i className="fa-solid fa-circle-notch fa-spin"></i>
-            ) : (
-              <i className="fa-solid fa-arrow-right"></i>
-            )}
-          </button>
-
-          {submitting && submittingSeconds >= 3 && (
-            <div style={{
-              marginTop: '10px',
-              padding: '9px 12px',
-              borderRadius: '8px',
-              background: 'rgba(90, 112, 211, 0.08)',
-              border: '1px solid rgba(90, 112, 211, 0.22)',
-              color: '#5A70D3',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              textAlign: 'left'
-            }}>
-              <i className="fa-solid fa-circle-notch fa-spin" style={{ flexShrink: 0 }} />
-              <span>
-                {submittingSeconds >= 7
-                  ? 'Waking up cloud server from idle (Render cold start, ~30s)… please wait'
-                  : 'Connecting to server…'}
-              </span>
-            </div>
-          )}
-        </form>
+              {submitting && submittingSeconds >= 3 && (
+                <div style={{
+                  marginTop: '10px',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  background: 'rgba(90, 112, 211, 0.08)',
+                  border: '1px solid rgba(90, 112, 211, 0.22)',
+                  color: '#5A70D3',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  textAlign: 'left'
+                }}>
+                  <i className="fa-solid fa-circle-notch fa-spin" style={{ flexShrink: 0 }} />
+                  <span>
+                    {submittingSeconds >= 7
+                      ? 'Waking up cloud server from idle (Render cold start, ~30s)… please wait'
+                      : 'Connecting to server…'}
+                  </span>
+                </div>
+              )}
+            </form>
+          </>
+        )}
 
         {/* Quick Demo Fill Buttons */}
         <div style={{ marginTop: '20px', padding: '12px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
