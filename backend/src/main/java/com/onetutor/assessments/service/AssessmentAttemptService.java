@@ -106,16 +106,10 @@ public class AssessmentAttemptService {
 
     @Transactional(readOnly = true)
     public List<AssessmentStudentResponse> getCourseAssessments(Long courseId, User student) {
+        enrollmentService.assertActiveEnrollment(student, courseId);
         List<Assessment> assessments = assessmentRepository.findAllByCourseIdAndEnabledTrue(courseId);
         return assessments.stream()
-                .map(a -> {
-                    try {
-                        return getStudentAssessmentInfo(a.getContent().getId(), student);
-                    } catch (Exception e) {
-                        return null;
-                    }
-                })
-                .filter(r -> r != null)
+                .map(a -> getStudentAssessmentInfo(a.getContent().getId(), student))
                 .toList();
     }
 
