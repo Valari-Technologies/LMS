@@ -541,14 +541,16 @@ export default function StudentCourseDashboardPage() {
   const liveActiveSessions = courseSessions.filter(s => getLiveEffectiveStatus(s) === 'live');
   const recordingSessions = courseSessions
     .map(s => {
-      const publishedRecs = (s.recordings || []).filter(r => !r.status || r.status.toUpperCase() === 'PUBLISHED');
+      const publishedRecs = (s.recordings || []).filter(
+        r => (!r.status || r.status.toUpperCase() === 'PUBLISHED') && Boolean((r.url || r.recordingUrl || '').trim())
+      );
       return {
         ...s,
         recordings: publishedRecs,
         hasUnpublishedRecordings: (s.recordings || []).some(r => r.status && r.status.toUpperCase() !== 'PUBLISHED')
       };
     })
-    .filter(s => (s.recordings && s.recordings.length > 0) || (s.recordingUrl && !s.hasUnpublishedRecordings));
+    .filter(s => (s.recordings && s.recordings.length > 0) || (Boolean((s.recordingUrl || '').trim()) && !s.hasUnpublishedRecordings));
 
   // Filtered and sorted recordings for the Recordings tab
   const displayedRecordings = recordingSessions
@@ -3428,6 +3430,21 @@ export default function StudentCourseDashboardPage() {
                         {attendance.sessions.map((s, idx) => {
                           const isPresent = s.attendanceStatus === 'PRESENT';
                           const isUpcoming = s.attendanceStatus === 'UPCOMING';
+                          const matchingRec = allRecordings.find(
+                            r => String(r.sessionId) === String(s.sessionId) && Boolean((r.url || r.recordingUrl || '').trim())
+                          ) || (
+                            s.recordingUrl && String(s.recordingUrl).trim() && !s.hasUnpublishedRecordings
+                              ? {
+                                  id: `session-${s.sessionId}`,
+                                  sessionId: s.sessionId,
+                                  sessionTitle: s.sessionTitle,
+                                  courseName: course?.name || course?.title,
+                                  description: s.description,
+                                  url: String(s.recordingUrl).trim(),
+                                  subtitleUrl: null
+                                }
+                              : null
+                          );
                           return (
                             <tr key={s.sessionId || idx} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s ease' }}>
                               <td style={{ padding: '14px', fontWeight: 700, color: '#0f172a' }}>
@@ -3490,20 +3507,10 @@ export default function StudentCourseDashboardPage() {
                                   >
                                     Join Class
                                   </Link>
-                                ) : (
+                                ) : matchingRec ? (
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      // Open in video classes style
-                                      const matchingRec = allRecordings.find(r => String(r.sessionId) === String(s.sessionId)) || {
-                                        id: null,
-                                        sessionId: s.sessionId,
-                                        sessionTitle: s.sessionTitle,
-                                        courseName: course?.name || course?.title,
-                                        description: s.description,
-                                        url: s.meetingUrl || '',
-                                        subtitleUrl: null
-                                      };
                                       if (matchingRec.id) {
                                         setSearchParams(p => {
                                           const next = new URLSearchParams(p);
@@ -3518,6 +3525,24 @@ export default function StudentCourseDashboardPage() {
                                   >
                                     Watch Recording →
                                   </button>
+                                ) : (
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 600,
+                                      color: '#94a3b8',
+                                      background: '#f8fafc',
+                                      border: '1px solid #e2e8f0',
+                                      padding: '4px 10px',
+                                      borderRadius: '9999px'
+                                    }}
+                                  >
+                                    <i className="fa-regular fa-clock" style={{ fontSize: '0.72rem' }}></i>
+                                    No Recording
+                                  </span>
                                 )}
                               </td>
                             </tr>
