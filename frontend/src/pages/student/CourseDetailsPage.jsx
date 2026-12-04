@@ -2378,7 +2378,7 @@ export default function CourseDetailsPage() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '6px',
-                        marginBottom: '10px'
+                        marginBottom: '14px'
                       }}>
                         <i className={purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? 'fa-solid fa-circle-check' : 'fa-solid fa-arrow-up-right-dots'} style={{ color: purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? '#10b981' : '#4f46e5' }}></i>
                         <span>
@@ -2389,7 +2389,7 @@ export default function CourseDetailsPage() {
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       {availablePlans.map((plan) => {
                         const { isPurchased, isDisabled, isUpgradeOption } = getPlanTierState(plan.id, isEnrolled, purchasedPlan?.id);
                         const isSelected = !isDisabled && selectedPlan?.id === plan.id;
@@ -2402,7 +2402,8 @@ export default function CourseDetailsPage() {
                               setSelectedPlanId(plan.id);
                             }}
                             style={{
-                              padding: '11px 13px',
+                              padding: isPurchased ? '15px 13px 11px 13px' : '11px 13px',
+                              marginTop: isPurchased ? '4px' : '0',
                               borderRadius: '12px',
                               border: isPurchased
                                 ? '2px solid #10b981'
@@ -2421,6 +2422,32 @@ export default function CourseDetailsPage() {
                                 : (isSelected ? '0 4px 12px rgba(90, 112, 211, 0.12)' : 'none')
                             }}
                           >
+                            {isPurchased && (
+                              <span style={{
+                                position: 'absolute',
+                                top: 0,
+                                right: '14px',
+                                transform: 'translateY(-50%)',
+                                zIndex: 2,
+                                fontSize: '0.64rem',
+                                fontWeight: 800,
+                                letterSpacing: '0.05em',
+                                padding: '3px 10px',
+                                borderRadius: '9999px',
+                                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                                color: '#ffffff',
+                                border: '2px solid #ffffff',
+                                boxShadow: '0 2px 8px rgba(16, 185, 129, 0.35)',
+                                textTransform: 'uppercase',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                whiteSpace: 'nowrap'
+                              }}>
+                                <i className="fa-solid fa-circle-check" style={{ fontSize: '0.64rem' }}></i>
+                                Purchased
+                              </span>
+                            )}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
                                 <div style={{
@@ -2441,25 +2468,6 @@ export default function CourseDetailsPage() {
                                     }}>
                                       {plan.name}
                                     </span>
-                                    {isPurchased && (
-                                      <span style={{
-                                        fontSize: '0.66rem',
-                                        fontWeight: 800,
-                                        letterSpacing: '0.05em',
-                                        padding: '3px 9px',
-                                        borderRadius: '9999px',
-                                        background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                                        color: '#ffffff',
-                                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.35)',
-                                        textTransform: 'uppercase',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '4px'
-                                      }}>
-                                        <i className="fa-solid fa-circle-check" style={{ fontSize: '0.66rem' }}></i>
-                                        Purchased
-                                      </span>
-                                    )}
                                     {isDisabled && (
                                       <span style={{
                                         fontSize: '0.62rem',
