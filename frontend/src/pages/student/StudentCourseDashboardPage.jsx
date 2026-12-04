@@ -1280,16 +1280,14 @@ export default function StudentCourseDashboardPage() {
                     onClick={() => handleOpenRatingModal(selectedRecording, selectedRecording.sessionTitle)}
                     className={`ot-completed-btn ${curUserRating ? 'is-completed' : 'is-incomplete'}`}
                     style={{
-                      background: curUserRating ? 'rgba(234, 179, 8, 0.15)' : 'rgba(90, 112, 211, 0.1)',
-                      borderColor: curUserRating ? 'rgba(234, 179, 8, 0.5)' : 'rgba(90, 112, 211, 0.3)',
-                      color: curUserRating ? '#ca8a04' : '#5A70D3'
+                      background: curUserRating ? 'rgba(16, 185, 129, 0.12)' : 'rgba(90, 112, 211, 0.1)',
+                      borderColor: curUserRating ? 'rgba(16, 185, 129, 0.4)' : 'rgba(90, 112, 211, 0.3)',
+                      color: curUserRating ? '#059669' : '#5A70D3'
                     }}
                   >
-                    <i className="fa-solid fa-star"></i>
+                    <i className={curUserRating ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-star'}></i>
                     <span>
-                      {curUserRating
-                        ? (myPendingReview ? `Rated ${curUserRating}★ (Pending)` : `Rated ${curUserRating}★`)
-                        : 'Rate Recording'}
+                      {curUserRating ? 'Edit Feedback' : 'Rate Recording'}
                     </span>
                   </button>
                 </div>
@@ -1403,101 +1401,35 @@ export default function StudentCourseDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Rating Summary Card inside Overview */}
-                    <div ref={ratingSectionRef} className={`ot-overview-rating-card ${curTotalRatings > 0 ? 'has-ratings' : 'no-ratings'}`}>
-                      {curTotalRatings > 0 && curAvgRating ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-                          <div style={{
-                            minWidth: '56px',
-                            height: '52px',
-                            padding: '0 12px',
-                            borderRadius: '12px',
-                            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(217, 119, 6, 0.08) 100%)',
-                            border: '1px solid rgba(245, 158, 11, 0.32)',
-                            color: '#b45309',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '1.75rem',
-                            fontWeight: 900,
-                            lineHeight: 1
-                          }}>
-                            {curAvgRating.toFixed(1)}
+                    {/* Feedback Submission Card inside Overview (hides aggregate stars, counts & public comments) */}
+                    <div ref={ratingSectionRef} className="ot-overview-rating-card no-ratings">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                        <div style={{
+                          width: '48px',
+                          height: '48px',
+                          borderRadius: '12px',
+                          background: 'rgba(90, 112, 211, 0.1)',
+                          border: '1px solid rgba(90, 112, 211, 0.25)',
+                          color: '#5A70D3',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '1.2rem',
+                          flexShrink: 0
+                        }}>
+                          <i className="fa-solid fa-comment-dots"></i>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>
+                            {curUserRating ? 'Thank you! Your feedback has been submitted.' : 'Share Your Feedback for This Class'}
                           </div>
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '1rem', marginBottom: '4px' }}>
-                              {renderStars(curAvgRating || 0, 5, hasReachedRatings)}
-                              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#b45309', marginLeft: '6px' }}>
-                                {curAvgRating.toFixed(1)} / 5
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                              <span>Based on {curTotalRatings} {curTotalRatings === 1 ? 'student rating' : 'student ratings'}</span>
-                              {curUserRating && (
-                                <span style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  background: 'rgba(217, 119, 6, 0.12)',
-                                  color: '#92400e',
-                                  padding: '2px 8px',
-                                  borderRadius: '6px',
-                                  fontWeight: 700,
-                                  fontSize: '0.74rem'
-                                }}>
-                                  <i className="fa-solid fa-circle-check" style={{ fontSize: '0.68rem', color: '#16a34a' }}></i>
-                                  You rated: {curUserRating}★ {myPendingReview ? '(Awaiting approval)' : ''}
-                                </span>
-                              )}
-                            </div>
+                          <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                            {curUserRating
+                              ? 'Your rating and comment are saved with our academic team. You can update them anytime.'
+                              : 'Rate this recorded class and share comments with our team.'}
                           </div>
                         </div>
-                      ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-                          <div style={{
-                            width: '48px',
-                            height: '48px',
-                            borderRadius: '12px',
-                            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(217, 119, 6, 0.05) 100%)',
-                            border: '1px solid rgba(245, 158, 11, 0.25)',
-                            color: '#d97706',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '1.25rem',
-                            flexShrink: 0
-                          }}>
-                            <i className="fa-solid fa-star"></i>
-                          </div>
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '1rem', marginBottom: '4px' }}>
-                              {renderStars(0, 5, hasReachedRatings)}
-                              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', marginLeft: '6px' }}>
-                                Unrated
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                              <span>No student ratings yet &bull; Be the first to share your feedback!</span>
-                              {curUserRating && (
-                                <span style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  background: 'rgba(217, 119, 6, 0.12)',
-                                  color: '#92400e',
-                                  padding: '2px 8px',
-                                  borderRadius: '6px',
-                                  fontWeight: 700,
-                                  fontSize: '0.74rem'
-                                }}>
-                                  <i className="fa-solid fa-circle-check" style={{ fontSize: '0.68rem', color: '#16a34a' }}></i>
-                                  You rated: {curUserRating}★ {myPendingReview ? '(Awaiting approval)' : ''}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
+                      </div>
 
                       <button
                         type="button"
@@ -1506,190 +1438,9 @@ export default function StudentCourseDashboardPage() {
                         title={curUserRating ? "Edit your submitted rating and feedback" : "Rate this recording replay and write a review"}
                       >
                         <i className={curUserRating ? "fa-solid fa-pen-to-square" : "fa-solid fa-star"}></i>
-                        <span>{curUserRating ? `Edit Rating (${curUserRating}★)` : 'Rate this Recording'}</span>
+                        <span>{curUserRating ? 'Edit Your Feedback' : 'Rate this Recording'}</span>
                       </button>
                     </div>
-
-                    {/* Real Student Reviews & Feedback Testimonials Section */}
-                    {(() => {
-                      const publishedReviews = recordingReviews.filter(rev => {
-                        const matchesRec = !rev.recordingId || String(rev.recordingId) === String(selectedRecording.id);
-                        const st = (rev.status || '').toLowerCase();
-                        return matchesRec && (st === 'published' || (!st && rev.rating));
-                      });
-                      const myPendingReview = recordingReviews.find(rev =>
-                        (!rev.recordingId || String(rev.recordingId) === String(selectedRecording.id)) &&
-                        user && (String(user.id) === String(rev.studentId) || user.email === rev.studentEmail) && (rev.status || '').toLowerCase() !== 'published'
-                      );
-
-                      return (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '4px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                            <div>
-                              <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <i className="fa-solid fa-comments" style={{ color: '#5A70D3' }}></i>
-                                <span>Student Reviews & Feedback</span>
-                              </h4>
-                              <p style={{ margin: '3px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
-                                Real ratings and testimonials shared by students for this class replay
-                              </p>
-                            </div>
-                            <span style={{
-                              fontSize: '0.76rem',
-                              fontWeight: 700,
-                              color: '#5A70D3',
-                              background: 'rgba(90, 112, 211, 0.08)',
-                              padding: '3px 10px',
-                              borderRadius: '9999px'
-                            }}>
-                              {publishedReviews.length} {publishedReviews.length === 1 ? 'Review' : 'Reviews'}
-                            </span>
-                          </div>
-
-                          {/* Notice for author if their review comment is still awaiting admin approval */}
-                          {myPendingReview && (
-                            <div style={{
-                              padding: '12px 16px',
-                              background: '#fffbeb',
-                              border: '1px solid #fde68a',
-                              borderRadius: '10px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '12px'
-                            }}>
-                              <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(245, 158, 11, 0.15)', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                <i className="fa-solid fa-hourglass-half"></i>
-                              </div>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontWeight: 800, fontSize: '0.86rem', color: '#92400e', marginBottom: '2px' }}>
-                                  Your review comment is awaiting admin approval
-                                </div>
-                                <div style={{ fontSize: '0.8rem', color: '#b45309' }}>
-                                  "{myPendingReview.comment}" &mdash; Your feedback is saved and will appear publicly once approved by an administrator.
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {loadingReviews ? (
-                            <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '0.86rem' }}>
-                              <i className="fa-solid fa-circle-notch fa-spin" style={{ marginRight: '6px' }}></i>
-                              Loading student reviews…
-                            </div>
-                          ) : publishedReviews.length === 0 ? (
-                            <div style={{
-                              padding: '24px',
-                              textAlign: 'center',
-                              background: '#f8fafc',
-                              borderRadius: '12px',
-                              border: '1px dashed #cbd5e1'
-                            }}>
-                              <i className="fa-regular fa-comment-dots" style={{ fontSize: '1.8rem', color: '#94a3b8', marginBottom: '8px', display: 'block' }}></i>
-                              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                No published student reviews yet
-                              </div>
-                              <div style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: '12px' }}>
-                                Have you watched this recording? Be the first to share your rating and feedback!
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenRatingModal(selectedRecording, selectedRecording.sessionTitle)}
-                                style={{
-                                  padding: '7px 14px',
-                                  borderRadius: '8px',
-                                  background: '#5A70D3',
-                                  color: '#ffffff',
-                                  fontWeight: 700,
-                                  fontSize: '0.82rem',
-                                  border: 'none',
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                <i className="fa-solid fa-star" style={{ marginRight: '5px' }}></i>
-                                Write a Review
-                              </button>
-                            </div>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                              {publishedReviews.map(rev => {
-                                const isCurrentUser = user && (String(user.id) === String(rev.studentId) || user.email === rev.studentEmail);
-                                return (
-                                  <div
-                                    key={rev.id}
-                                    style={{
-                                      padding: '14px 18px',
-                                      background: isCurrentUser ? 'rgba(90, 112, 211, 0.04)' : '#ffffff',
-                                      border: isCurrentUser ? '1px solid rgba(90, 112, 211, 0.3)' : '1px solid #e2e8f0',
-                                      borderRadius: '12px',
-                                      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)',
-                                      display: 'flex',
-                                      flexDirection: 'column',
-                                      gap: '8px'
-                                    }}
-                                  >
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <div style={{
-                                          width: '32px',
-                                          height: '32px',
-                                          borderRadius: '50%',
-                                          background: isCurrentUser ? '#5A70D3' : '#475569',
-                                          color: '#ffffff',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          fontWeight: 800,
-                                          fontSize: '0.82rem'
-                                        }}>
-                                          {(rev.studentName || 'S').charAt(0).toUpperCase()}
-                                        </div>
-                                        <div>
-                                          <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                            <span>{rev.studentName || 'Student'}</span>
-                                            {rev.isVerified && (
-                                              <span style={{ fontSize: '0.68rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.12)', color: '#059669', padding: '1px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                                                <i className="fa-solid fa-circle-check" style={{ fontSize: '0.62rem' }}></i> Verified Student
-                                              </span>
-                                            )}
-                                            {isCurrentUser && (
-                                              <span style={{ fontSize: '0.68rem', fontWeight: 800, background: '#e0e7ff', color: '#4338ca', padding: '1px 6px', borderRadius: '4px' }}>
-                                                You
-                                              </span>
-                                            )}
-                                          </div>
-                                          <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                                            {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}
-                                          </div>
-                                        </div>
-                                      </div>
-
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        <div style={{ display: 'flex', gap: '2px', fontSize: '0.82rem' }}>
-                                          {renderStars(rev.rating || 5)}
-                                        </div>
-                                        <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#ca8a04' }}>
-                                          {rev.rating}.0
-                                        </span>
-                                      </div>
-                                    </div>
-
-                                    {rev.comment ? (
-                                      <p style={{ margin: '2px 0 0 42px', fontSize: '0.88rem', color: '#334155', lineHeight: 1.5 }}>
-                                        "{rev.comment}"
-                                      </p>
-                                    ) : (
-                                      <p style={{ margin: '2px 0 0 42px', fontSize: '0.82rem', color: '#64748b', fontStyle: 'italic', lineHeight: 1.5 }}>
-                                        "Verified {rev.rating || 5}-star rating for this live class replay."
-                                      </p>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
                   </div>
                 )}
 
@@ -2062,28 +1813,6 @@ export default function StudentCourseDashboardPage() {
                                           </>
                                         );
                                       })()}
-                                      {isCurrent ? (
-                                        curTotalRatings > 0 && curAvgRating && (
-                                          <>
-                                            <span style={{ margin: '0 4px', color: '#cbd5e1' }}>•</span>
-                                            <span style={{ color: '#ca8a04', fontWeight: 700 }}>
-                                              ★ {curAvgRating.toFixed(1)}
-                                            </span>
-                                          </>
-                                        )
-                                      ) : (
-                                        (() => {
-                                          const stats = getRecordingRatingStats(rec.id, rec.averageRating ? Number(rec.averageRating) : null, rec.totalRatings || 0);
-                                          return stats.totalRatings > 0 && stats.averageRating ? (
-                                            <>
-                                              <span style={{ margin: '0 4px', color: '#cbd5e1' }}>•</span>
-                                              <span style={{ color: '#ca8a04', fontWeight: 700 }}>
-                                                ★ {stats.averageRating.toFixed(1)}
-                                              </span>
-                                            </>
-                                          ) : null;
-                                        })()
-                                      )}
                                     </div>
                                   </div>
                                 </div>
@@ -4267,26 +3996,20 @@ export default function StudentCourseDashboardPage() {
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '3px',
+                                gap: '4px',
                                 cursor: 'pointer',
-                                color: totalRatings > 0 || userRating ? '#b45309' : '#64748b',
-                                background: totalRatings > 0 || userRating ? '#fef3c7' : 'rgba(15, 23, 42, 0.05)',
-                                padding: '1px 6px',
+                                color: userRating ? '#059669' : '#5A70D3',
+                                background: userRating ? 'rgba(16, 185, 129, 0.1)' : 'rgba(90, 112, 211, 0.08)',
+                                padding: '2px 8px',
                                 borderRadius: '5px',
                                 fontWeight: 700,
                                 fontSize: '0.72rem',
                                 transition: 'all 0.15s ease'
                               }}
-                              title="Click to rate this class"
+                              title="Click to rate and comment on this class"
                             >
-                              <i className="fa-solid fa-star" style={{ color: totalRatings > 0 || userRating ? '#f59e0b' : '#94a3b8', fontSize: '0.65rem' }}></i>
-                              <span>
-                                {totalRatings > 0
-                                  ? `${avgRating ? avgRating.toFixed(1) : '5.0'} (${totalRatings})`
-                                  : userRating
-                                  ? `${userRating}★`
-                                  : 'Rate'}
-                              </span>
+                              <i className={userRating ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-star'} style={{ fontSize: '0.65rem' }}></i>
+                              <span>{userRating ? 'Edit Feedback' : 'Rate'}</span>
                             </span>
                           </div>
 

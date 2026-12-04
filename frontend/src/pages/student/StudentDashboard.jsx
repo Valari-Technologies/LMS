@@ -13,7 +13,6 @@ import StudentReviewsSection from '../../components/StudentReviewsSection';
 import PromoBannerSection from '../../components/PromoBannerSection';
 import EnrolledCoursesRowSection from '../../components/EnrolledCoursesRowSection';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
-import { getCourseDefaultRating } from '../../utils/courseRatingUtils';
 import { getCourseLaunchPath, isVideoCourse } from '../../utils/courseNavigation';
 
 /** Status computation: completed/cancelled are respected; time-passed sessions show live */
@@ -664,26 +663,6 @@ export default function StudentDashboard() {
                           {course.shortDesc}
                         </p>
                       )}
-
-                      {/* Rating row with auto rating & counts */}
-                      {(() => {
-                        const ratingData = getCourseDefaultRating(course.id);
-                        const score = course.rating ? Number(course.rating).toFixed(1) : ratingData.averageRating.toFixed(1);
-                        const count = course.reviewsCount || ratingData.totalReviews;
-                        return (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
-                            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#b45309' }}>
-                              {score}
-                            </span>
-                            <span style={{ color: '#f59e0b', fontSize: '0.74rem' }}>
-                              <i className="fa-solid fa-star"></i>
-                            </span>
-                            <span style={{ color: '#94a3b8', fontSize: '0.76rem' }}>
-                              ({count})
-                            </span>
-                          </div>
-                        );
-                      })()}
 
                       <div className="ot-course-v2-footer">
                         <span className="ot-course-v2-tag">

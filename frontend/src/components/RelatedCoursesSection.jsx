@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { browseCourses } from '../api/courses';
 import CourseCard from './CourseCard';
-import { getCourseDefaultRating } from '../utils/courseRatingUtils';
 
 /**
  * RelatedCoursesSection
@@ -290,10 +289,6 @@ export default function RelatedCoursesSection({ currentCourseId, categoryId, cat
           {/* List of Course Cards */}
           <div className="ud-related-list">
             {courses.map((c) => {
-              const ratingData = getCourseDefaultRating(c.id);
-              const rating = c.rating ? Number(c.rating).toFixed(1) : ratingData.averageRating.toFixed(1);
-              const students = (2400 + ((c.id * 149) % 5000)).toLocaleString();
-
               return (
                 <div
                   key={c.id}
@@ -327,12 +322,7 @@ export default function RelatedCoursesSection({ currentCourseId, categoryId, cat
                     </div>
 
                     <div className="ud-related-card-bottom">
-                      <div className="ud-related-rating-row">
-                        <span className="ud-related-rating-val">{rating}</span>
-                        <i className="fa-solid fa-star" style={{ color: 'var(--ud-star-gold)', fontSize: '0.72rem' }}></i>
-                        <span className="ud-related-students-count">({students})</span>
-                      </div>
-                      <span className="ud-related-card-cta">
+                      <span className="ud-related-card-cta" style={{ marginLeft: 'auto' }}>
                         View <i className="fa-solid fa-arrow-right" style={{ fontSize: '0.72rem' }}></i>
                       </span>
                     </div>

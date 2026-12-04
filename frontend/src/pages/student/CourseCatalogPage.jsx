@@ -6,7 +6,6 @@ import { listCategories } from '../../api/categories';
 import { myCourses } from '../../api/enrollment';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
-import { getCourseDefaultRating } from '../../utils/courseRatingUtils';
 
 const CATEGORY_PALETTES = [
   { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' },
@@ -543,26 +542,6 @@ export default function CourseCatalogPage() {
                             {course.shortDesc}
                           </p>
                         )}
-
-                        {/* Rating row with auto rating & counts */}
-                        {(() => {
-                          const ratingData = getCourseDefaultRating(course.id);
-                          const score = course.rating ? Number(course.rating).toFixed(1) : ratingData.averageRating.toFixed(1);
-                          const count = course.reviewsCount || ratingData.totalReviews;
-                          return (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
-                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#b45309' }}>
-                                {score}
-                              </span>
-                              <span style={{ color: '#f59e0b', fontSize: '0.74rem' }}>
-                                <i className="fa-solid fa-star"></i>
-                              </span>
-                              <span style={{ color: '#94a3b8', fontSize: '0.76rem' }}>
-                                ({count})
-                              </span>
-                            </div>
-                          );
-                        })()}
 
                         <div className="ot-course-v2-footer">
                           <span className="ot-course-v2-tag">

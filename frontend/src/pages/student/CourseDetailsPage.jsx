@@ -13,13 +13,10 @@ import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../../utils/couponUti
 import { validateCoupon, getAvailableCoupons } from '../../api/coupons';
 import { getAvailablePlanList, PLAN_TYPES } from '../../utils/courseSellingPlans';
 import {
-  getCourseReviews,
-  getCourseRatingSummary,
   getMyCourseReview,
   submitCourseReview,
   deleteMyCourseReview
 } from '../../api/reviews';
-import { getCourseDefaultRating } from '../../utils/courseRatingUtils';
 import { getCourseLaunchPath, isVideoCourse } from '../../utils/courseNavigation';
 import { toast, confirmDialog } from '../../context/NotificationContext';
 
@@ -145,28 +142,22 @@ export default function CourseDetailsPage() {
   }, []);
 
   const loadReviewsData = async () => {
-    if (!id) return;
+    if (!id || !user) {
+      setMyReview(null);
+      return;
+    }
     setReviewsLoading(true);
     try {
-      const [revData, sumData] = await Promise.all([
-        getCourseReviews(id, { page: 0, size: 25 }),
-        getCourseRatingSummary(id)
-      ]);
-      setReviews(revData?.content || []);
-      setRatingSummary(sumData);
-
-      if (user) {
-        const mine = await getMyCourseReview(id).catch(() => null);
-        if (mine) {
-          setMyReview(mine);
-          setReviewRating(mine.rating || 5);
-          setReviewComment(mine.comment || '');
-        } else {
-          setMyReview(null);
-        }
+      const mine = await getMyCourseReview(id).catch(() => null);
+      if (mine) {
+        setMyReview(mine);
+        setReviewRating(mine.rating || 5);
+        setReviewComment(mine.comment || '');
+      } else {
+        setMyReview(null);
       }
     } catch (e) {
-      console.error('Failed to load course reviews', e);
+      console.error('Failed to load course review state', e);
     } finally {
       setReviewsLoading(false);
     }
@@ -228,45 +219,6 @@ export default function CourseDetailsPage() {
       toast.error('Failed to delete review.');
     }
   };
-
-  // Default baseline rating per course when dynamic reviews are few (< 5)
-  // When dynamic ratings increase (>= 5), automatically switch to 100% dynamic rating
-  const effectiveRatingSummary = useMemo(() => {
-    return getCourseDefaultRating(id, ratingSummary);
-  }, [id, ratingSummary]);
-
-  // Only published comments with text can show in the student reviews carousel
-  const filteredCourseReviews = useMemo(() => {
-    return (reviews || []).filter(
-      (rev) => rev.comment && rev.comment.trim() !== '' && rev.status === 'published'
-    );
-  }, [reviews]);
-
-  const maxSliderIndex = Math.max(0, filteredCourseReviews.length - sliderCardsPerView);
-
-  useEffect(() => {
-    setSliderIndex(0);
-    setSliderProgress(0);
-  }, [filteredCourseReviews.length]);
-
-  useEffect(() => {
-    if (maxSliderIndex <= 0 || isSliderHovered) {
-      return;
-    }
-
-    const interval = setInterval(() => {
-      setSliderProgress((prev) => {
-        const next = prev + (50 / 4500) * 100;
-        if (next >= 100) {
-          setSliderIndex((curr) => (curr >= maxSliderIndex ? 0 : curr + 1));
-          return 0;
-        }
-        return next;
-      });
-    }, 50);
-
-    return () => clearInterval(interval);
-  }, [maxSliderIndex, isSliderHovered]);
 
   const handleSliderManualChange = (newIndex) => {
     const clamped = Math.max(0, Math.min(newIndex, maxSliderIndex));
@@ -1803,15 +1755,6 @@ export default function CourseDetailsPage() {
                 </div>
               )}
 
-              {/* Rating Pill */}
-              <div className="ot-cd-badge-pill" style={{ background: 'rgba(245, 158, 11, 0.2)', color: '#fef08a', border: '1px solid rgba(245, 158, 11, 0.4)', fontWeight: 800 }}>
-                <i className="fa-solid fa-star" style={{ color: '#f59e0b' }}></i>
-                <span>{effectiveRatingSummary.averageRating.toFixed(1)}</span>
-                <span style={{ opacity: 0.85, fontWeight: 500, fontSize: '0.8rem' }}>
-                  ({effectiveRatingSummary.totalReviews}{effectiveRatingSummary.isDynamic ? ' reviews' : '+ reviews'})
-                </span>
-              </div>
-
               {/* Level Pill */}
               {course.level && (
                 <div className="ot-cd-badge-pill" style={{ background: 'rgba(0, 168, 132, 0.2)', color: '#34d399', border: '1px solid rgba(52, 211, 153, 0.4)' }}>
@@ -2041,90 +1984,19 @@ export default function CourseDetailsPage() {
             />
           </div>
 
-          {/* STUDENT RATINGS & REVIEWS SECTION */}
+          {/* STUDENT FEEDBACK & RATING SUBMISSION SECTION */}
           <section className="ot-cd-reviews-card-box">
             <div className="ot-cd-reviews-header-wrap">
               <div className="ot-cd-reviews-title-group">
                 <div className="ot-cd-reviews-icon-badge">
-                  <i className="fa-solid fa-star"></i>
+                  <i className="fa-solid fa-pen-nib"></i>
                 </div>
                 <div>
-                  <h2 className="ot-cd-reviews-title">Student Ratings &amp; Reviews</h2>
+                  <h2 className="ot-cd-reviews-title">Course Feedback &amp; Rating</h2>
                   <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: '0.84rem' }}>
-                    Verified student ratings and authentic course feedback
+                    Share your rating and comments directly with the OneTutor team
                   </p>
                 </div>
-              </div>
-              <div className="ot-cd-reviews-meta-pill">
-                <i className="fa-solid fa-circle-check" style={{ color: '#16a34a' }}></i>
-                <span>
-                  {effectiveRatingSummary.isDynamic
-                    ? `${effectiveRatingSummary.totalReviews} Verified ${effectiveRatingSummary.totalReviews === 1 ? 'Review' : 'Reviews'}`
-                    : `${effectiveRatingSummary.totalReviews}+ Verified Ratings`}
-                </span>
-              </div>
-            </div>
-
-            {/* Overall Summary & Star Distribution Grid */}
-            <div className="ot-cd-reviews-summary-card">
-              {/* Left Score Box */}
-              <div className="ot-cd-reviews-score-box">
-                <div className="ot-cd-reviews-score-num-wrap">
-                  <span className="ot-cd-reviews-score-num">
-                    {effectiveRatingSummary.averageRating.toFixed(1)}
-                  </span>
-                  <span className="ot-cd-reviews-score-scale">/ 5</span>
-                </div>
-                <div className="ot-cd-reviews-score-stars">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <i
-                      key={s}
-                      className="fa-solid fa-star"
-                      style={{
-                        color: s <= Math.round(effectiveRatingSummary.averageRating) ? '#f59e0b' : '#cbd5e1'
-                      }}
-                    />
-                  ))}
-                </div>
-                <div className="ot-cd-reviews-score-label">
-                  <i className="fa-solid fa-award" style={{ marginRight: '5px' }}></i>
-                  Course Rating
-                </div>
-                <div className="ot-cd-reviews-score-sub">
-                  {effectiveRatingSummary.isDynamic
-                    ? `Based on ${effectiveRatingSummary.totalReviews} student ${effectiveRatingSummary.totalReviews === 1 ? 'rating' : 'ratings'}`
-                    : `Based on ${effectiveRatingSummary.totalReviews}+ student ratings`}
-                </div>
-              </div>
-
-              {/* Right Distribution Breakdown */}
-              <div className="ot-cd-reviews-dist-list">
-                {[5, 4, 3, 2, 1].map((stars) => {
-                  const count = effectiveRatingSummary.distribution?.[stars] || 0;
-                  const total = effectiveRatingSummary.totalReviews || 1;
-                  const pct = Math.round((count / total) * 100);
-                  return (
-                    <div key={stars} className="ot-cd-dist-row">
-                      <div className="ot-cd-dist-star-label">
-                        <span>{stars}</span>
-                        <i className="fa-solid fa-star" style={{ color: '#f59e0b', fontSize: '0.8rem' }}></i>
-                      </div>
-                      <div className="ot-cd-dist-bar-track">
-                        <div
-                          className="ot-cd-dist-bar-fill"
-                          style={{
-                            width: `${pct}%`,
-                            background: stars >= 4 ? 'linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%)' : (stars === 3 ? '#f59e0b' : '#ef4444')
-                          }}
-                        />
-                      </div>
-                      <div className="ot-cd-dist-pct">
-                        <span>{pct}%</span>
-                        <span className="ot-cd-dist-count">({count})</span>
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             </div>
 
@@ -2213,80 +2085,49 @@ export default function CourseDetailsPage() {
                 </div>
               ) : myReview && !isEditingReview ? (
                 <div className="ot-cd-my-review-featured-box">
-                  <div className="ud-review-card" style={{ border: 'none', padding: 0, boxShadow: 'none' }}>
-                    {/* Top Bar: Stars + Author Badges + Action Buttons */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                        <div className="ud-review-stars">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <i
-                              key={s}
-                              className={`fa-solid fa-star`}
-                              style={{ color: s <= myReview.rating ? '#f59e0b' : '#cbd5e1', fontSize: '0.95rem' }}
-                            />
-                          ))}
-                          <span style={{ marginLeft: '6px', fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
-                            {myReview.rating}.0
-                          </span>
-                        </div>
-                        <span className="ot-cd-badge-author">
-                          <i className="fa-solid fa-user-check"></i>
-                          Your Review
-                        </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        background: '#ecfdf5',
+                        color: '#059669',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '1.1rem',
+                        flexShrink: 0
+                      }}>
+                        <i className="fa-solid fa-circle-check"></i>
                       </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <button
-                          type="button"
-                          onClick={() => setIsEditingReview(true)}
-                          className="ot-cd-btn-edit"
-                        >
-                          <i className="fa-solid fa-pen-to-square"></i>
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleDeleteReview}
-                          className="ot-cd-btn-delete"
-                        >
-                          <i className="fa-solid fa-trash-can"></i>
-                          Delete
-                        </button>
-                        <div className="ud-review-quote-mark" style={{ marginLeft: '6px' }}>
-                          <i className="fa-solid fa-quote-right" style={{ color: '#5A70D3', opacity: 0.35, fontSize: '1.3rem' }}></i>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>
+                          Thank you! Your feedback has been submitted.
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                          You can update or remove your submitted rating and comment anytime.
                         </div>
                       </div>
                     </div>
 
-                    {/* Comment Body */}
-                    {myReview.comment ? (
-                      <p className="ud-review-comment" style={{ fontSize: '0.96rem', lineHeight: '1.7', color: '#1e293b', margin: '4px 0 14px', fontStyle: 'italic' }}>
-                        "{myReview.comment}"
-                      </p>
-                    ) : (
-                      <p style={{ margin: '4px 0 14px', color: '#94a3b8', fontStyle: 'italic', fontSize: '0.88rem' }}>
-                        Rating only (no written comment provided)
-                      </p>
-                    )}
-
-
-
-                    {/* Author Meta Footer */}
-                    <div className="ud-review-author-box" style={{ borderTop: '1px solid #F1F5F9', paddingTop: '12px' }}>
-                      <div className="ud-review-avatar-container">
-                        <div className="ud-review-avatar-fallback" style={{ background: 'linear-gradient(135deg, #5A70D3 0%, #34479C 100%)' }}>
-                          {user?.name ? user.name.slice(0, 2).toUpperCase() : 'ME'}
-                        </div>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span className="ud-review-author-name">{user?.name || 'You'}</span>
-                          <span className="ud-review-verified">
-                            <i className="fa-solid fa-circle-check"></i> Verified
-                          </span>
-                        </div>
-                        <div className="ud-review-author-role">Active Learner • OneTutor</div>
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingReview(true)}
+                        className="ot-cd-btn-edit"
+                      >
+                        <i className="fa-solid fa-pen-to-square"></i>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDeleteReview}
+                        className="ot-cd-btn-delete"
+                      >
+                        <i className="fa-solid fa-trash-can"></i>
+                        Delete
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -2377,184 +2218,6 @@ export default function CourseDetailsPage() {
                 </form>
               )}
             </div>
-
-            {/* List of Reviews Header with Carousel Arrow Navigation */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '18px 0 12px', flexWrap: 'wrap', gap: '10px' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                Student Reviews
-              </h3>
-
-              {/* Prev / Next Carousel Arrow Buttons (as in home page) */}
-              {maxSliderIndex > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <button
-                    type="button"
-                    className="ot-cd-arrow-btn"
-                    onClick={handleSliderPrev}
-                    aria-label="Previous review"
-                    title="Previous review"
-                  >
-                    <i className="fa-solid fa-chevron-left"></i>
-                  </button>
-                  <button
-                    type="button"
-                    className="ot-cd-arrow-btn"
-                    onClick={handleSliderNext}
-                    aria-label="Next review"
-                    title="Next review"
-                  >
-                    <i className="fa-solid fa-chevron-right"></i>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {reviewsLoading ? (
-              <div style={{ textAlign: 'center', padding: '24px 0', color: '#64748b' }}>
-                <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '1.3rem', marginBottom: '8px', color: '#5A70D3' }}></i>
-                <p style={{ margin: 0, fontSize: '0.84rem' }}>Loading student reviews…</p>
-              </div>
-            ) : reviews.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '28px 16px', background: '#F8FAFC', borderRadius: '12px', border: '1px dashed #E2E8F0', color: '#64748b' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#E8EBFA', color: '#5A70D3', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', fontSize: '1.15rem' }}>
-                  <i className="fa-regular fa-comments"></i>
-                </div>
-                <h4 style={{ margin: '0 0 4px', color: '#0f172a', fontSize: '0.95rem', fontWeight: 700 }}>No reviews yet</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem' }}>Be the first student to review and rate this course!</p>
-              </div>
-            ) : (
-              /* CONTINUOUS CAROUSEL SLIDER VIEWPORT & TRACK (SAME AS HOME PAGE) */
-              <div>
-                <div
-                  className="ot-cd-slider-viewport"
-                  onMouseEnter={() => setIsSliderHovered(true)}
-                  onMouseLeave={() => setIsSliderHovered(false)}
-                  onTouchStart={handleSliderTouchStart}
-                  onTouchEnd={handleSliderTouchEnd}
-                >
-                  <div
-                    className="ot-cd-slider-track"
-                    style={{
-                      transform: filteredCourseReviews.length <= 1 ? 'none' : `translateX(calc(-${sliderIndex} * ((100% + 14px) / ${sliderCardsPerView})))`
-                    }}
-                  >
-                    {filteredCourseReviews.map((rev) => {
-                      const initials = rev.studentName ? rev.studentName.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase() : 'ST';
-                      const dateStr = rev.createdAt ? new Date(rev.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-                      const isMine = user && (user.id === rev.studentId);
-
-                      return (
-                        <div
-                          key={rev.id}
-                          className="ot-cd-slide-card"
-                          style={{
-                            flex: filteredCourseReviews.length === 1 ? '0 0 100%' : (sliderCardsPerView === 1 ? '0 0 100%' : '0 0 calc((100% - 14px) / 2)'),
-                            maxWidth: filteredCourseReviews.length === 1 ? '550px' : 'none'
-                          }}
-                        >
-                          <div className="ud-review-card" style={{ height: '100%', minHeight: '155px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                            <div>
-                              {/* Card Top: Stars, Score Pill & Quote Bubble */}
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
-                                  <div className="ud-review-stars">
-                                    {[1, 2, 3, 4, 5].map((s) => (
-                                      <i
-                                        key={s}
-                                        className={`fa-solid fa-star`}
-                                        style={{ color: s <= rev.rating ? '#f59e0b' : '#cbd5e1', fontSize: '0.82rem' }}
-                                      />
-                                    ))}
-                                  </div>
-                                  <span className="ot-cd-card-score-pill">
-                                    {rev.rating}.0 ★
-                                  </span>
-                                </div>
-                                <div className="ot-cd-quote-bubble">
-                                  <i className="fa-solid fa-quote-right"></i>
-                                </div>
-                              </div>
-
-                              {/* Comment Body */}
-                              <p className="ud-review-comment" style={{ fontSize: '0.86rem', lineHeight: '1.55', color: '#334155', minHeight: '36px' }}>
-                                "{rev.comment}"
-                              </p>
-                            </div>
-
-                            {/* Author Footer (Home Page Style) */}
-                            <div className="ud-review-author-box" style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', marginTop: '10px' }}>
-                              <div className="ud-review-avatar-container">
-                                {rev.studentAvatar ? (
-                                  <img
-                                    src={rev.studentAvatar}
-                                    alt={rev.studentName}
-                                    className="ud-review-avatar-img"
-                                  />
-                                ) : (
-                                  <div className="ud-review-avatar-fallback" style={{ background: 'linear-gradient(135deg, #5A70D3 0%, #34479C 100%)' }}>
-                                    {initials}
-                                  </div>
-                                )}
-                              </div>
-
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                  <span className="ud-review-author-name">{rev.studentName}</span>
-                                  {isMine && (
-                                    <span style={{
-                                      fontSize: '0.7rem',
-                                      background: '#E8EBFA',
-                                      color: '#5A70D3',
-                                      padding: '1px 6px',
-                                      borderRadius: '4px',
-                                      fontWeight: 700
-                                    }}>
-                                      You
-                                    </span>
-                                  )}
-                                  <span className="ud-review-verified">
-                                    <i className="fa-solid fa-circle-check"></i> Verified
-                                  </span>
-                                </div>
-                                <div style={{ marginTop: '3px' }}>
-                                  <span className="ud-review-author-role">{dateStr}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Smooth Auto-play Progress Bar Indicator */}
-                  {maxSliderIndex > 0 && (
-                    <div className="ot-cd-progress-track" title="Time until next review slide">
-                      <div
-                        className="ot-cd-progress-bar"
-                        style={{ width: `${sliderProgress}%` }}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Interactive Pagination Indicator Dots */}
-                {(maxSliderIndex + 1) > 1 && (
-                  <div className="ot-cd-dots-row">
-                    {[...Array(maxSliderIndex + 1)].map((_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className={`ot-cd-dot ${i === sliderIndex ? 'active' : ''}`}
-                        onClick={() => handleSliderManualChange(i)}
-                        aria-label={`Jump to review slide ${i + 1}`}
-                        title={`Jump to slide ${i + 1}`}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
           </section>
         </div>
 

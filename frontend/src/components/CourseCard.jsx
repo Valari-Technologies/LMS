@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { resolveMediaUrl } from '../utils/mediaUtils';
-import { getCourseDefaultRating } from '../utils/courseRatingUtils';
 import { getAvailablePlanList } from '../utils/courseSellingPlans';
 
 const gradients = [
@@ -80,21 +79,6 @@ export default function CourseCard({ course, isEnrolled = false, onClick, linkTo
             <span>{course.categoryName}</span>
           </div>
         )}
-
-        {(() => {
-          const ratingData = getCourseDefaultRating(course.id);
-          const score = course.rating ? Number(course.rating).toFixed(1) : ratingData.averageRating.toFixed(1);
-          const count = course.reviewsCount || ratingData.totalReviews;
-          return (
-            <div className="ud-rating-row">
-              <span className="ud-rating-score">{score}</span>
-              <span className="ud-rating-stars" style={{ display: 'inline-flex', gap: '2px', color: '#f59e0b', fontSize: '0.75rem' }}>
-                <i className="fa-solid fa-star" />
-              </span>
-              <span className="ud-rating-count">({count})</span>
-            </div>
-          );
-        })()}
 
         {(course.duration || course.language) && (
           <div className="ud-course-meta">
