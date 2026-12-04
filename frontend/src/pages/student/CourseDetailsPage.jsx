@@ -11,7 +11,7 @@ import CoursePaymentModal from '../../components/CoursePaymentModal';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../../utils/couponUtils';
 import { validateCoupon, getAvailableCoupons } from '../../api/coupons';
-import { getAvailablePlanList, PLAN_TYPES } from '../../utils/courseSellingPlans';
+import { getAvailablePlanList, getStudentEnrolledPlan, PLAN_TYPES } from '../../utils/courseSellingPlans';
 import {
   getMyCourseReview,
   submitCourseReview,
@@ -32,6 +32,7 @@ export default function CourseDetailsPage() {
   const [batches, setBatches] = useState([]);
   const [selectedBatchId, setSelectedBatchId] = useState(null);
   const [enrolledBatch, setEnrolledBatch] = useState(null);
+  const [myEnrollment, setMyEnrollment] = useState(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -69,12 +70,25 @@ export default function CourseDetailsPage() {
 
   const [selectedPlanId, setSelectedPlanId] = useState(null);
 
+  const purchasedPlan = useMemo(() => {
+    if (!isEnrolled) return null;
+    return getStudentEnrolledPlan(id, user?.email || user?.id, myEnrollment);
+  }, [isEnrolled, id, user, myEnrollment]);
+
+  useEffect(() => {
+    if (isEnrolled && purchasedPlan?.id) {
+      setSelectedPlanId(purchasedPlan.id);
+    }
+  }, [isEnrolled, purchasedPlan?.id]);
+
   useEffect(() => {
     if (availablePlans.length > 0 && !selectedPlanId) {
-      const rec = availablePlans.find(p => p.id === PLAN_TYPES.FULL_ACCESS) || availablePlans[0];
+      const rec = (isEnrolled && purchasedPlan?.id && availablePlans.find(p => p.id === purchasedPlan.id))
+        || availablePlans.find(p => p.id === PLAN_TYPES.FULL_ACCESS)
+        || availablePlans[0];
       setSelectedPlanId(rec.id);
     }
-  }, [availablePlans, selectedPlanId]);
+  }, [availablePlans, selectedPlanId, isEnrolled, purchasedPlan]);
 
   const selectedPlan = useMemo(() => {
     if (!availablePlans || availablePlans.length === 0) return null;
@@ -359,9 +373,12 @@ export default function CourseDetailsPage() {
           const myEnr = (res?.content || []).find((c) => String(c.courseId) === String(id));
           if (myEnr) {
             setIsEnrolled(true);
+            setMyEnrollment(myEnr);
             if (myEnr.batchName) {
               setEnrolledBatch({ name: myEnr.batchName, code: myEnr.batchCode });
             }
+          } else {
+            setMyEnrollment(null);
           }
         })
         .catch(() => {});
@@ -2361,6 +2378,7 @@ export default function CourseDetailsPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {availablePlans.map((plan) => {
                         const isSelected = selectedPlan?.id === plan.id;
+                        const isPurchased = Boolean(isEnrolled && purchasedPlan?.id === plan.id);
                         return (
                           <div
                             key={plan.id}
@@ -2368,12 +2386,18 @@ export default function CourseDetailsPage() {
                             style={{
                               padding: '11px 13px',
                               borderRadius: '12px',
-                              border: isSelected ? `2px solid ${plan.color || '#5A70D3'}` : '1.5px solid #e2e8f0',
-                              background: isSelected ? (plan.bgColor || 'rgba(90, 112, 211, 0.06)') : '#ffffff',
+                              border: isPurchased
+                                ? '2px solid #10b981'
+                                : (isSelected ? `2px solid ${plan.color || '#5A70D3'}` : '1.5px solid #e2e8f0'),
+                              background: isPurchased
+                                ? 'rgba(16, 185, 129, 0.06)'
+                                : (isSelected ? (plan.bgColor || 'rgba(90, 112, 211, 0.06)') : '#ffffff'),
                               cursor: 'pointer',
                               transition: 'all 0.18s ease',
                               position: 'relative',
-                              boxShadow: isSelected ? '0 4px 12px rgba(90, 112, 211, 0.12)' : 'none'
+                              boxShadow: isPurchased
+                                ? '0 4px 12px rgba(16, 185, 129, 0.12)'
+                                : (isSelected ? '0 4px 12px rgba(90, 112, 211, 0.12)' : 'none')
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
@@ -2382,7 +2406,7 @@ export default function CourseDetailsPage() {
                                   width: '18px',
                                   height: '18px',
                                   borderRadius: '50%',
-                                  border: isSelected ? `5px solid ${plan.color || '#5A70D3'}` : '2px solid #cbd5e1',
+                                  border: isSelected ? `5px solid ${isPurchased ? '#10b981' : (plan.color || '#5A70D3')}` : '2px solid #cbd5e1',
                                   background: '#ffffff',
                                   flexShrink: 0,
                                   transition: 'all 0.15s ease'
@@ -2392,10 +2416,29 @@ export default function CourseDetailsPage() {
                                     <span style={{
                                       fontWeight: 800,
                                       fontSize: '0.88rem',
-                                      color: isSelected ? (plan.color || '#0f172a') : '#1e293b'
+                                      color: isPurchased ? '#065f46' : (isSelected ? (plan.color || '#0f172a') : '#1e293b')
                                     }}>
                                       {plan.name}
                                     </span>
+                                    {isPurchased && (
+                                      <span style={{
+                                        fontSize: '0.64rem',
+                                        fontWeight: 800,
+                                        letterSpacing: '0.04em',
+                                        padding: '2px 8px',
+                                        borderRadius: '9999px',
+                                        background: '#ecfdf5',
+                                        color: '#059669',
+                                        border: '1px solid #a7f3d0',
+                                        textTransform: 'uppercase',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px'
+                                      }}>
+                                        <i className="fa-solid fa-circle-check" style={{ fontSize: '0.62rem' }}></i>
+                                        Purchased
+                                      </span>
+                                    )}
                                     {plan.isRecommended && (
                                       <span style={{
                                         fontSize: '0.64rem',
@@ -2745,6 +2788,9 @@ export default function CourseDetailsPage() {
         onClose={() => setShowPaymentModal(false)}
         onSuccess={() => {
           setIsEnrolled(true);
+          if (selectedPlan?.id) {
+            setMyEnrollment({ courseId: Number(id), planType: selectedPlan.id });
+          }
           setShowPaymentModal(false);
           navigate(getCourseLaunchPath(course));
         }}
