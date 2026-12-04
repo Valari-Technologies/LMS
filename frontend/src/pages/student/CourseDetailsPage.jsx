@@ -2443,20 +2443,20 @@ export default function CourseDetailsPage() {
                                     </span>
                                     {isPurchased && (
                                       <span style={{
-                                        fontSize: '0.64rem',
+                                        fontSize: '0.66rem',
                                         fontWeight: 800,
-                                        letterSpacing: '0.04em',
-                                        padding: '2px 8px',
+                                        letterSpacing: '0.05em',
+                                        padding: '3px 9px',
                                         borderRadius: '9999px',
-                                        background: '#ecfdf5',
-                                        color: '#059669',
-                                        border: '1px solid #a7f3d0',
+                                        background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                                        color: '#ffffff',
+                                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.35)',
                                         textTransform: 'uppercase',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '4px'
                                       }}>
-                                        <i className="fa-solid fa-circle-check" style={{ fontSize: '0.62rem' }}></i>
+                                        <i className="fa-solid fa-circle-check" style={{ fontSize: '0.66rem' }}></i>
                                         Purchased
                                       </span>
                                     )}
