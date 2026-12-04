@@ -316,7 +316,7 @@ export default function StudentReviewsSection({ courses = [] }) {
   const totalDots = maxIndex + 1;
 
   return (
-    <section className="ud-reviews-section">
+    <section id="student-reviews-section" className="ud-reviews-section">
       <div className="ud-main-container">
         {/* Top Header Row */}
         <div className="ud-reviews-top-row">
