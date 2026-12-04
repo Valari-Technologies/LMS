@@ -12409,3 +12409,39 @@ body:has(.ud-header) .ot-course-content-sidebar {
   box-shadow: 0 4px 14px rgba(90, 112, 211, 0.08);
   transform: translateY(-1px);
 }
+
+/* Responsive Attendance Table vs Mobile Cards */
+.ot-attendance-table-wrap {
+  overflow-x: auto;
+}
+
+.ot-attendance-table th,
+.ot-attendance-table td {
+  white-space: nowrap;
+}
+
+.ot-attendance-mobile-list {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ot-attendance-table-wrap {
+    display: none;
+  }
+
+  .ot-attendance-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ot-attendance-mobile-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}

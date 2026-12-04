@@ -3414,144 +3414,207 @@ export default function StudentCourseDashboardPage() {
                     <h4 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', color: '#0f172a', fontWeight: 800 }}>No live class records yet</h4>
                     <p style={{ margin: 0, fontSize: '0.88rem' }}>Live class sessions for this batch will appear here once held.</p>
                   </div>
-                ) : (
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.88rem' }}>
-                      <thead>
-                        <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#475569', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                          <th style={{ padding: '12px 14px' }}>Session Topic</th>
-                          <th style={{ padding: '12px 14px' }}>Date &amp; Time</th>
-                          <th style={{ padding: '12px 14px' }}>Status</th>
-                          <th style={{ padding: '12px 14px' }}>Attended At</th>
-                          <th style={{ padding: '12px 14px', textAlign: 'right' }}>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {attendance.sessions.map((s, idx) => {
-                          const isPresent = s.attendanceStatus === 'PRESENT';
-                          const isUpcoming = s.attendanceStatus === 'UPCOMING';
-                          const matchingRec = allRecordings.find(
-                            r => String(r.sessionId) === String(s.sessionId) && Boolean((r.url || r.recordingUrl || '').trim())
-                          ) || (
-                            s.recordingUrl && String(s.recordingUrl).trim() && !s.hasUnpublishedRecordings
-                              ? {
-                                  id: `session-${s.sessionId}`,
-                                  sessionId: s.sessionId,
-                                  sessionTitle: s.sessionTitle,
-                                  courseName: course?.name || course?.title,
-                                  description: s.description,
-                                  url: String(s.recordingUrl).trim(),
-                                  subtitleUrl: null
-                                }
-                              : null
-                          );
-                          return (
-                            <tr key={s.sessionId || idx} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s ease' }}>
-                              <td style={{ padding: '14px', fontWeight: 700, color: '#0f172a' }}>
-                                {s.sessionTitle}
-                              </td>
-                              <td style={{ padding: '14px', color: '#64748b' }}>
-                                {s.scheduledAt ? new Date(s.scheduledAt).toLocaleString() : '—'}
-                              </td>
-                              <td style={{ padding: '14px' }}>
-                                {isPresent ? (
-                                  <span style={{
-                                    background: 'rgba(16, 185, 129, 0.12)',
-                                    color: '#10b981',
-                                    padding: '4px 10px',
-                                    borderRadius: '9999px',
-                                    fontWeight: 800,
-                                    fontSize: '0.76rem',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px'
-                                  }}>
-                                    <i className="fa-solid fa-circle-check"></i> Present
-                                  </span>
-                                ) : isUpcoming ? (
-                                  <span style={{
-                                    background: '#e0f2fe',
-                                    color: '#0284c7',
-                                    padding: '4px 10px',
-                                    borderRadius: '9999px',
-                                    fontWeight: 700,
-                                    fontSize: '0.76rem'
-                                  }}>
-                                    Scheduled
-                                  </span>
-                                ) : (
-                                  <span style={{
-                                    background: '#fee2e2',
-                                    color: '#ef4444',
-                                    padding: '4px 10px',
-                                    borderRadius: '9999px',
-                                    fontWeight: 800,
-                                    fontSize: '0.76rem',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px'
-                                  }}>
-                                    <i className="fa-solid fa-circle-xmark"></i> Absent
-                                  </span>
-                                )}
-                              </td>
-                              <td style={{ padding: '14px', color: '#64748b' }}>
-                                {s.attendedAt ? new Date(s.attendedAt).toLocaleTimeString() : '—'}
-                              </td>
-                              <td style={{ padding: '14px', textAlign: 'right' }}>
-                                {isUpcoming ? (
-                                  <Link
-                                    to={`/student/live-classroom/${s.sessionId}`}
-                                    onClick={() => recordStudentAttendance(s.sessionId, user, { courseId: course?.id, sessionTitle: s.sessionTitle })}
-                                    style={{ color: '#5A70D3', fontWeight: 700, textDecoration: 'none' }}
-                                  >
-                                    Join Class
-                                  </Link>
-                                ) : matchingRec ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (matchingRec.id) {
-                                        setSearchParams(p => {
-                                          const next = new URLSearchParams(p);
-                                          next.set('tab', 'recordings');
-                                          next.set('play', matchingRec.id);
-                                          return next;
-                                        }, { replace: true });
-                                      }
-                                      setSelectedRecording(matchingRec);
-                                    }}
-                                    style={{ background: 'none', border: 'none', color: '#5A70D3', fontWeight: 700, cursor: 'pointer' }}
-                                  >
-                                    Watch Recording →
-                                  </button>
-                                ) : (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '5px',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 600,
-                                      color: '#94a3b8',
-                                      background: '#f8fafc',
-                                      border: '1px solid #e2e8f0',
-                                      padding: '4px 10px',
-                                      borderRadius: '9999px'
-                                    }}
-                                  >
-                                    <i className="fa-regular fa-clock" style={{ fontSize: '0.72rem' }}></i>
-                                    No Recording
-                                  </span>
-                                )}
-                              </td>
+                ) : (() => {
+                  const enrichedSessions = attendance.sessions.map((s) => {
+                    const isPresent = s.attendanceStatus === 'PRESENT';
+                    const isUpcoming = s.attendanceStatus === 'UPCOMING';
+                    const matchingRec = allRecordings.find(
+                      r => String(r.sessionId) === String(s.sessionId) && Boolean((r.url || r.recordingUrl || '').trim())
+                    ) || (
+                      s.recordingUrl && String(s.recordingUrl).trim() && !s.hasUnpublishedRecordings
+                        ? {
+                            id: `session-${s.sessionId}`,
+                            sessionId: s.sessionId,
+                            sessionTitle: s.sessionTitle,
+                            courseName: course?.name || course?.title,
+                            description: s.description,
+                            url: String(s.recordingUrl).trim(),
+                            subtitleUrl: null
+                          }
+                        : null
+                    );
+                    return { s, isPresent, isUpcoming, matchingRec };
+                  });
+
+                  const renderStatusBadge = (isPresent, isUpcoming) => {
+                    if (isPresent) {
+                      return (
+                        <span style={{
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          color: '#10b981',
+                          padding: '4px 10px',
+                          borderRadius: '9999px',
+                          fontWeight: 800,
+                          fontSize: '0.76rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          <i className="fa-solid fa-circle-check"></i> Present
+                        </span>
+                      );
+                    }
+                    if (isUpcoming) {
+                      return (
+                        <span style={{
+                          background: '#e0f2fe',
+                          color: '#0284c7',
+                          padding: '4px 10px',
+                          borderRadius: '9999px',
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-block'
+                        }}>
+                          Scheduled
+                        </span>
+                      );
+                    }
+                    return (
+                      <span style={{
+                        background: '#fee2e2',
+                        color: '#ef4444',
+                        padding: '4px 10px',
+                        borderRadius: '9999px',
+                        fontWeight: 800,
+                        fontSize: '0.76rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        <i className="fa-solid fa-circle-xmark"></i> Absent
+                      </span>
+                    );
+                  };
+
+                  const renderAction = (s, isUpcoming, matchingRec) => {
+                    if (isUpcoming) {
+                      return (
+                        <Link
+                          to={`/student/live-classroom/${s.sessionId}`}
+                          onClick={() => recordStudentAttendance(s.sessionId, user, { courseId: course?.id, sessionTitle: s.sessionTitle })}
+                          style={{ color: '#5A70D3', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                        >
+                          Join Class
+                        </Link>
+                      );
+                    }
+                    if (matchingRec) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (matchingRec.id) {
+                              setSearchParams(p => {
+                                const next = new URLSearchParams(p);
+                                next.set('tab', 'recordings');
+                                next.set('play', matchingRec.id);
+                                return next;
+                              }, { replace: true });
+                            }
+                            setSelectedRecording(matchingRec);
+                          }}
+                          style={{ background: 'none', border: 'none', color: '#5A70D3', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', padding: 0 }}
+                        >
+                          Watch Recording →
+                        </button>
+                      );
+                    }
+                    return (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                          color: '#94a3b8',
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          padding: '4px 10px',
+                          borderRadius: '9999px',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <i className="fa-regular fa-clock" style={{ fontSize: '0.72rem' }}></i>
+                        No Recording
+                      </span>
+                    );
+                  };
+
+                  return (
+                    <>
+                      {/* Desktop & Tablet Table */}
+                      <div className="ot-attendance-table-wrap">
+                        <table className="ot-attendance-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.88rem' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#475569', fontSize: '0.8rem', textTransform: 'uppercase' }}>
+                              <th style={{ padding: '12px 14px' }}>Session Topic</th>
+                              <th style={{ padding: '12px 14px' }}>Date &amp; Time</th>
+                              <th style={{ padding: '12px 14px' }}>Status</th>
+                              <th style={{ padding: '12px 14px' }}>Attended At</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Action</th>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                          </thead>
+                          <tbody>
+                            {enrichedSessions.map(({ s, isPresent, isUpcoming, matchingRec }, idx) => (
+                              <tr key={s.sessionId || idx} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s ease' }}>
+                                <td style={{ padding: '14px', fontWeight: 700, color: '#0f172a' }}>
+                                  {s.sessionTitle}
+                                </td>
+                                <td style={{ padding: '14px', color: '#64748b' }}>
+                                  {s.scheduledAt ? new Date(s.scheduledAt).toLocaleString() : '—'}
+                                </td>
+                                <td style={{ padding: '14px' }}>
+                                  {renderStatusBadge(isPresent, isUpcoming)}
+                                </td>
+                                <td style={{ padding: '14px', color: '#64748b' }}>
+                                  {s.attendedAt ? new Date(s.attendedAt).toLocaleTimeString() : '—'}
+                                </td>
+                                <td style={{ padding: '14px', textAlign: 'right' }}>
+                                  {renderAction(s, isUpcoming, matchingRec)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Mobile Card View */}
+                      <div className="ot-attendance-mobile-list">
+                        {enrichedSessions.map(({ s, isPresent, isUpcoming, matchingRec }, idx) => (
+                          <div key={s.sessionId || idx} className="ot-attendance-mobile-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                              <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.94rem' }}>
+                                {s.sessionTitle}
+                              </div>
+                              {renderStatusBadge(isPresent, isUpcoming)}
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', color: '#64748b' }}>
+                              <div>
+                                <i className="fa-regular fa-calendar" style={{ marginRight: '6px', color: '#5A70D3' }}></i>
+                                {s.scheduledAt ? new Date(s.scheduledAt).toLocaleString() : '—'}
+                              </div>
+                              {s.attendedAt && (
+                                <div>
+                                  <i className="fa-regular fa-clock" style={{ marginRight: '6px', color: '#10b981' }}></i>
+                                  Attended at {new Date(s.attendedAt).toLocaleTimeString()}
+                                </div>
+                              )}
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                              {renderAction(s, isUpcoming, matchingRec)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
           )}
