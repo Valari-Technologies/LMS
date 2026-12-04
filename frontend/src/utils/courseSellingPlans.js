@@ -365,3 +365,49 @@ export function checkPlanAccess(planType, feature) {
   if (feature === 'recordings') return !!def.allowsRecordings;
   return true;
 }
+
+export function normalizePlanType(planType) {
+  if (!planType) return PLAN_TYPES.FULL_ACCESS;
+  const upper = String(planType).trim().toUpperCase();
+  if (upper === PLAN_TYPES.LIVE_ONLY || upper === PLAN_TYPES.RECORDED_ONLY || upper === PLAN_TYPES.FULL_ACCESS) {
+    return upper;
+  }
+  return PLAN_TYPES.FULL_ACCESS;
+}
+
+/**
+ * Resolves the resulting access tier when an enrolled student purchases another tier.
+ * Buying Live Sessions Only on top of Recording Videos Only (or vice versa), or buying
+ * Live + Recording Videos on top of either single tier, unlocks FULL_ACCESS.
+ */
+export function resolveUpgradedPlanId(currentPlanId, purchasedPlanId) {
+  const target = normalizePlanType(purchasedPlanId);
+  if (!currentPlanId) return target;
+  const current = normalizePlanType(currentPlanId);
+  if (current === PLAN_TYPES.FULL_ACCESS) return PLAN_TYPES.FULL_ACCESS;
+  if (
+    (current === PLAN_TYPES.RECORDED_ONLY && (target === PLAN_TYPES.LIVE_ONLY || target === PLAN_TYPES.FULL_ACCESS)) ||
+    (current === PLAN_TYPES.LIVE_ONLY && (target === PLAN_TYPES.RECORDED_ONLY || target === PLAN_TYPES.FULL_ACCESS))
+  ) {
+    return PLAN_TYPES.FULL_ACCESS;
+  }
+  return target;
+}
+
+/**
+ * Returns per-tier UI interaction state for the pricing card selector.
+ * - Purchased FULL_ACCESS -> all other tiers disabled
+ * - Purchased LIVE_ONLY or RECORDED_ONLY -> purchased tier marked purchased, other 2 enabled to upgrade
+ */
+export function getPlanTierState(planId, isEnrolled, purchasedPlanId) {
+  if (!isEnrolled || !purchasedPlanId) {
+    return { isPurchased: false, isDisabled: false, isUpgradeOption: false };
+  }
+  const normalizedPlanId = normalizePlanType(planId);
+  const normalizedPurchased = normalizePlanType(purchasedPlanId);
+  const isPurchased = normalizedPlanId === normalizedPurchased;
+  if (normalizedPurchased === PLAN_TYPES.FULL_ACCESS) {
+    return { isPurchased, isDisabled: !isPurchased, isUpgradeOption: false };
+  }
+  return { isPurchased, isDisabled: false, isUpgradeOption: !isPurchased };
+}

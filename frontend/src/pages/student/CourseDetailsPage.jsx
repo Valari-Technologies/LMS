@@ -11,7 +11,7 @@ import CoursePaymentModal from '../../components/CoursePaymentModal';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../../utils/couponUtils';
 import { validateCoupon, getAvailableCoupons } from '../../api/coupons';
-import { getAvailablePlanList, getStudentEnrolledPlan, PLAN_TYPES } from '../../utils/courseSellingPlans';
+import { getAvailablePlanList, getStudentEnrolledPlan, getPlanTierState, resolveUpgradedPlanId, PLAN_TYPES } from '../../utils/courseSellingPlans';
 import {
   getMyCourseReview,
   submitCourseReview,
@@ -92,8 +92,18 @@ export default function CourseDetailsPage() {
 
   const selectedPlan = useMemo(() => {
     if (!availablePlans || availablePlans.length === 0) return null;
+    if (isEnrolled && purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS) {
+      return availablePlans.find(p => p.id === PLAN_TYPES.FULL_ACCESS) || availablePlans[0];
+    }
     return availablePlans.find(p => p.id === selectedPlanId) || availablePlans[0];
-  }, [availablePlans, selectedPlanId]);
+  }, [availablePlans, selectedPlanId, isEnrolled, purchasedPlan?.id]);
+
+  const selectedPlanState = useMemo(
+    () => getPlanTierState(selectedPlan?.id, isEnrolled, purchasedPlan?.id),
+    [selectedPlan?.id, isEnrolled, purchasedPlan?.id]
+  );
+
+  const isUpgradingPlan = Boolean(isEnrolled && selectedPlanState.isUpgradeOption);
 
   const currentPlanPrice = selectedPlan ? selectedPlan.price : (Number(course?.price) || 0);
 
@@ -2359,10 +2369,10 @@ export default function CourseDetailsPage() {
                     {isEnrolled && (
                       <div style={{
                         padding: '8px 12px',
-                        background: 'rgba(16, 185, 129, 0.08)',
-                        border: '1px solid rgba(16, 185, 129, 0.25)',
+                        background: purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? 'rgba(16, 185, 129, 0.08)' : 'rgba(79, 70, 229, 0.07)',
+                        border: purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(79, 70, 229, 0.22)',
                         borderRadius: '8px',
-                        color: '#065f46',
+                        color: purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? '#065f46' : '#3730a3',
                         fontSize: '0.76rem',
                         fontWeight: 700,
                         display: 'flex',
@@ -2370,29 +2380,40 @@ export default function CourseDetailsPage() {
                         gap: '6px',
                         marginBottom: '10px'
                       }}>
-                        <i className="fa-solid fa-circle-check" style={{ color: '#10b981' }}></i>
-                        <span>You are enrolled in this course. Showing all available pricing tiers:</span>
+                        <i className={purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? 'fa-solid fa-circle-check' : 'fa-solid fa-arrow-up-right-dots'} style={{ color: purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS ? '#10b981' : '#4f46e5' }}></i>
+                        <span>
+                          {purchasedPlan?.id === PLAN_TYPES.FULL_ACCESS
+                            ? 'You own Live + Recording Videos (Full Access). All other tiers are already included.'
+                            : `You own ${purchasedPlan?.name || 'your current plan'}. Purchase either remaining option below to unlock Live + Recording Videos.`}
+                        </span>
                       </div>
                     )}
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {availablePlans.map((plan) => {
-                        const isSelected = selectedPlan?.id === plan.id;
-                        const isPurchased = Boolean(isEnrolled && purchasedPlan?.id === plan.id);
+                        const { isPurchased, isDisabled, isUpgradeOption } = getPlanTierState(plan.id, isEnrolled, purchasedPlan?.id);
+                        const isSelected = !isDisabled && selectedPlan?.id === plan.id;
                         return (
                           <div
                             key={plan.id}
-                            onClick={() => setSelectedPlanId(plan.id)}
+                            aria-disabled={isDisabled}
+                            onClick={() => {
+                              if (isDisabled) return;
+                              setSelectedPlanId(plan.id);
+                            }}
                             style={{
                               padding: '11px 13px',
                               borderRadius: '12px',
                               border: isPurchased
                                 ? '2px solid #10b981'
                                 : (isSelected ? `2px solid ${plan.color || '#5A70D3'}` : '1.5px solid #e2e8f0'),
-                              background: isPurchased
-                                ? 'rgba(16, 185, 129, 0.06)'
-                                : (isSelected ? (plan.bgColor || 'rgba(90, 112, 211, 0.06)') : '#ffffff'),
-                              cursor: 'pointer',
+                              background: isDisabled
+                                ? '#f8fafc'
+                                : isPurchased
+                                  ? 'rgba(16, 185, 129, 0.06)'
+                                  : (isSelected ? (plan.bgColor || 'rgba(90, 112, 211, 0.06)') : '#ffffff'),
+                              opacity: isDisabled ? 0.52 : 1,
+                              cursor: isDisabled ? 'not-allowed' : 'pointer',
                               transition: 'all 0.18s ease',
                               position: 'relative',
                               boxShadow: isPurchased
@@ -2407,7 +2428,7 @@ export default function CourseDetailsPage() {
                                   height: '18px',
                                   borderRadius: '50%',
                                   border: isSelected ? `5px solid ${isPurchased ? '#10b981' : (plan.color || '#5A70D3')}` : '2px solid #cbd5e1',
-                                  background: '#ffffff',
+                                  background: isDisabled ? '#f1f5f9' : '#ffffff',
                                   flexShrink: 0,
                                   transition: 'all 0.15s ease'
                                 }} />
@@ -2416,7 +2437,7 @@ export default function CourseDetailsPage() {
                                     <span style={{
                                       fontWeight: 800,
                                       fontSize: '0.88rem',
-                                      color: isPurchased ? '#065f46' : (isSelected ? (plan.color || '#0f172a') : '#1e293b')
+                                      color: isDisabled ? '#94a3b8' : (isPurchased ? '#065f46' : (isSelected ? (plan.color || '#0f172a') : '#1e293b'))
                                     }}>
                                       {plan.name}
                                     </span>
@@ -2439,7 +2460,37 @@ export default function CourseDetailsPage() {
                                         Purchased
                                       </span>
                                     )}
-                                    {plan.isRecommended && (
+                                    {isDisabled && (
+                                      <span style={{
+                                        fontSize: '0.62rem',
+                                        fontWeight: 800,
+                                        letterSpacing: '0.04em',
+                                        padding: '2px 7px',
+                                        borderRadius: '9999px',
+                                        background: '#f1f5f9',
+                                        color: '#64748b',
+                                        border: '1px solid #e2e8f0',
+                                        textTransform: 'uppercase'
+                                      }}>
+                                        Included
+                                      </span>
+                                    )}
+                                    {isUpgradeOption && (
+                                      <span style={{
+                                        fontSize: '0.62rem',
+                                        fontWeight: 800,
+                                        letterSpacing: '0.04em',
+                                        padding: '2px 7px',
+                                        borderRadius: '9999px',
+                                        background: 'rgba(79, 70, 229, 0.1)',
+                                        color: '#4f46e5',
+                                        border: '1px solid rgba(79, 70, 229, 0.25)',
+                                        textTransform: 'uppercase'
+                                      }}>
+                                        Upgrade
+                                      </span>
+                                    )}
+                                    {plan.isRecommended && !isDisabled && (
                                       <span style={{
                                         fontSize: '0.64rem',
                                         fontWeight: 800,
@@ -2454,7 +2505,7 @@ export default function CourseDetailsPage() {
                                       </span>
                                     )}
                                   </div>
-                                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px', lineHeight: 1.3 }}>
+                                  <div style={{ fontSize: '0.72rem', color: isDisabled ? '#94a3b8' : '#64748b', marginTop: '2px', lineHeight: 1.3 }}>
                                     {plan.description}
                                   </div>
                                 </div>
@@ -2464,7 +2515,7 @@ export default function CourseDetailsPage() {
                                 <div style={{
                                   fontSize: '1.1rem',
                                   fontWeight: 900,
-                                  color: isSelected ? (plan.color || '#0f172a') : '#0f172a',
+                                  color: isDisabled ? '#94a3b8' : (isSelected ? (plan.color || '#0f172a') : '#0f172a'),
                                   letterSpacing: '-0.02em'
                                 }}>
                                   {plan.currencySymbol}{Number.isInteger(plan.price) ? plan.price.toLocaleString() : plan.price.toFixed(2)}
@@ -2533,8 +2584,8 @@ export default function CourseDetailsPage() {
                   </div>
                 )}
 
-                {/* Coupon Box for Paid Courses */}
-                {isPaidCourse && !isEnrolled && isPublished && (
+                {/* Coupon Box for Paid Courses (new purchase or tier upgrade) */}
+                {isPaidCourse && (!isEnrolled || isUpgradingPlan) && isPublished && (
                   <div style={{ marginBottom: '16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -2659,14 +2710,59 @@ export default function CourseDetailsPage() {
 
                 {/* Action Buttons */}
                 {isEnrolled ? (
-                  <button
-                    type="button"
-                    className="ot-cd-btn-primary"
-                    onClick={() => navigate(getCourseLaunchPath(course))}
-                  >
-                    <i className="fa-solid fa-play" style={{ fontSize: '0.85rem' }}></i>
-                    <span>Go to Course</span>
-                  </button>
+                  isUpgradingPlan && isPaidCourse && isPublished ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="ot-cd-btn-primary"
+                        onClick={() => setShowPaymentModal(true)}
+                        style={{
+                          background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                          boxShadow: '0 4px 14px rgba(79, 70, 229, 0.35)'
+                        }}
+                      >
+                        <i className="fa-solid fa-crown" style={{ fontSize: '0.85rem' }}></i>
+                        <span>
+                          Upgrade to Full Access • {currencySymbol}{appliedCoupon ? (Number.isInteger(effectiveFinalPrice) ? effectiveFinalPrice.toLocaleString() : effectiveFinalPrice.toFixed(2)) : (Number.isInteger(currentPlanPrice) ? currentPlanPrice.toLocaleString() : currentPlanPrice.toFixed(2))}
+                        </span>
+                      </button>
+                      <div style={{ fontSize: '0.74rem', color: '#4f46e5', fontWeight: 700, textAlign: 'center', lineHeight: 1.35 }}>
+                        <i className="fa-solid fa-unlock-keyhole" style={{ marginRight: '5px' }}></i>
+                        Completing this purchase unlocks Live + Recording Videos.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate(getCourseLaunchPath(course))}
+                        style={{
+                          width: '100%',
+                          padding: '10px 14px',
+                          borderRadius: '10px',
+                          border: '1px solid #cbd5e1',
+                          background: '#ffffff',
+                          color: '#334155',
+                          fontWeight: 700,
+                          fontSize: '0.86rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px'
+                        }}
+                      >
+                        <i className="fa-solid fa-play" style={{ fontSize: '0.78rem', color: '#5A70D3' }}></i>
+                        <span>Go to Course</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ot-cd-btn-primary"
+                      onClick={() => navigate(getCourseLaunchPath(course))}
+                    >
+                      <i className="fa-solid fa-play" style={{ fontSize: '0.85rem' }}></i>
+                      <span>Go to Course</span>
+                    </button>
+                  )
                 ) : !isPublished ? (
                   <button
                     type="button"
@@ -2785,12 +2881,13 @@ export default function CourseDetailsPage() {
         isOpen={showPaymentModal}
         initialCoupon={appliedCoupon}
         selectedPlan={selectedPlan}
+        currentEnrolledPlanId={purchasedPlan?.id || null}
         onClose={() => setShowPaymentModal(false)}
-        onSuccess={() => {
+        onSuccess={(_res, resolvedPlanId) => {
+          const finalPlanId = resolvedPlanId || resolveUpgradedPlanId(purchasedPlan?.id, selectedPlan?.id);
           setIsEnrolled(true);
-          if (selectedPlan?.id) {
-            setMyEnrollment({ courseId: Number(id), planType: selectedPlan.id });
-          }
+          setMyEnrollment((prev) => ({ ...(prev || {}), courseId: Number(id), planType: finalPlanId }));
+          setSelectedPlanId(finalPlanId);
           setShowPaymentModal(false);
           navigate(getCourseLaunchPath(course));
         }}

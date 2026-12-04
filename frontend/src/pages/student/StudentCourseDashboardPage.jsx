@@ -4596,6 +4596,7 @@ export default function StudentCourseDashboardPage() {
           course={course}
           isOpen={showUpgradeModal}
           selectedPlan={upgradeTargetPlan}
+          currentEnrolledPlanId={enrolledPlan?.id || null}
           onClose={() => setShowUpgradeModal(false)}
           onSuccess={() => {
             setShowUpgradeModal(false);

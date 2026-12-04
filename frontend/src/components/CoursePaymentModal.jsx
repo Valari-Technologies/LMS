@@ -6,11 +6,11 @@ import { useAuth } from '../auth/AuthContext';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../utils/couponUtils';
 import { validateCoupon, getAvailableCoupons } from '../api/coupons';
-import { saveStudentEnrolledPlan, PLAN_DEFINITIONS, PLAN_TYPES } from '../utils/courseSellingPlans';
+import { saveStudentEnrolledPlan, resolveUpgradedPlanId, PLAN_DEFINITIONS, PLAN_TYPES } from '../utils/courseSellingPlans';
 import { getCourseLaunchPath } from '../utils/courseNavigation';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 
-export default function CoursePaymentModal({ course, batchId, isOpen, onClose, onSuccess, initialCoupon = null, selectedPlan = null }) {
+export default function CoursePaymentModal({ course, batchId, isOpen, onClose, onSuccess, initialCoupon = null, selectedPlan = null, currentEnrolledPlanId = null }) {
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -142,9 +142,10 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           planType: activePlan?.id || 'FULL_ACCESS'
         };
         const result = await checkoutPayment(payload);
-        saveStudentEnrolledPlan(course.id, user?.id || user?.email, activePlan?.id || 'FULL_ACCESS');
+        const resolvedPlanId = resolveUpgradedPlanId(currentEnrolledPlanId, activePlan?.id || PLAN_TYPES.FULL_ACCESS);
+        saveStudentEnrolledPlan(course.id, user?.id || user?.email, resolvedPlanId);
         setCompletedOrder(result);
-        if (onSuccess) onSuccess(result);
+        if (onSuccess) onSuccess(result, resolvedPlanId);
       } catch (err) {
         setError(err.response?.data?.message || 'Could not complete your free enrollment. Please try again.');
       } finally {
@@ -200,9 +201,10 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
 
           setProcessingStep('Enrolling student into course…');
           const verified = await verifyRazorpayPayment(verifyPayload);
-          saveStudentEnrolledPlan(course.id, user?.id || user?.email, activePlan?.id || 'FULL_ACCESS');
+          const resolvedPlanId = resolveUpgradedPlanId(currentEnrolledPlanId, activePlan?.id || PLAN_TYPES.FULL_ACCESS);
+          saveStudentEnrolledPlan(course.id, user?.id || user?.email, resolvedPlanId);
           setCompletedOrder(verified);
-          if (onSuccess) onSuccess(verified);
+          if (onSuccess) onSuccess(verified, resolvedPlanId);
           return;
         }
 
@@ -234,9 +236,10 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                 planType: activePlan?.id || 'FULL_ACCESS'
               };
               const verified = await verifyRazorpayPayment(verifyPayload);
-              saveStudentEnrolledPlan(course.id, user?.id || user?.email, activePlan?.id || 'FULL_ACCESS');
+              const resolvedPlanId = resolveUpgradedPlanId(currentEnrolledPlanId, activePlan?.id || PLAN_TYPES.FULL_ACCESS);
+              saveStudentEnrolledPlan(course.id, user?.id || user?.email, resolvedPlanId);
               setCompletedOrder(verified);
-              if (onSuccess) onSuccess(verified);
+              if (onSuccess) onSuccess(verified, resolvedPlanId);
             } catch (verifyErr) {
               console.error('Signature verification error:', verifyErr);
               setError(verifyErr.response?.data?.message || 'Payment signature verification failed. Please contact support.');

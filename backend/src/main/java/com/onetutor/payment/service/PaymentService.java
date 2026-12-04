@@ -67,6 +67,40 @@ public class PaymentService {
         this.couponService = couponService;
     }
 
+    public static String normalizePlanType(String planType) {
+        if (planType == null || planType.isBlank()) {
+            return "FULL_ACCESS";
+        }
+        String normalized = planType.trim().toUpperCase();
+        if ("LIVE_ONLY".equals(normalized) || "RECORDED_ONLY".equals(normalized) || "FULL_ACCESS".equals(normalized)) {
+            return normalized;
+        }
+        return "FULL_ACCESS";
+    }
+
+    /**
+     * Resolves the resulting enrollment planType when a student already holds an active enrollment
+     * and purchases another tier. Buying LIVE_ONLY or RECORDED_ONLY while holding the complementary
+     * tier (or buying FULL_ACCESS) unlocks FULL_ACCESS; re-buying the same tier or buying anything
+     * while already holding FULL_ACCESS is rejected.
+     */
+    public static String resolvePlanForPurchase(String existingPlanType, String requestedPlanType) {
+        String current = normalizePlanType(existingPlanType);
+        String target = normalizePlanType(requestedPlanType);
+
+        if ("FULL_ACCESS".equals(current)) {
+            throw new ConflictException("ALREADY_ENROLLED", "You are already actively enrolled with Live + Recording Videos access.");
+        }
+        if (current.equals(target)) {
+            throw new ConflictException("ALREADY_ENROLLED", "You have already purchased this access tier.");
+        }
+        if (("LIVE_ONLY".equals(current) && ("RECORDED_ONLY".equals(target) || "FULL_ACCESS".equals(target)))
+                || ("RECORDED_ONLY".equals(current) && ("LIVE_ONLY".equals(target) || "FULL_ACCESS".equals(target)))) {
+            return "FULL_ACCESS";
+        }
+        throw new ConflictException("ALREADY_ENROLLED", "You are already actively enrolled in this course.");
+    }
+
     @Transactional
     public PaymentResponse processCheckout(CheckoutRequest req, User student) {
         if (student == null) {
@@ -80,11 +114,17 @@ public class PaymentService {
             throw new BadRequestException("COURSE_NOT_AVAILABLE", "Course is not published or currently accepting purchases.");
         }
 
-        // Verify student is not already actively enrolled
-        enrollmentRepository.findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
-                .ifPresent(e -> {
-                    throw new ConflictException("ALREADY_ENROLLED", "You are already actively enrolled in this course.");
-                });
+        String requestedPlanType = normalizePlanType(req.planType());
+        Enrollment existingEnrollment = enrollmentRepository
+                .findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
+                .orElse(null);
+
+        String resolvedPlanType = requestedPlanType;
+        boolean isUpgrade = false;
+        if (existingEnrollment != null) {
+            resolvedPlanType = resolvePlanForPurchase(existingEnrollment.getPlanType(), requestedPlanType);
+            isUpgrade = true;
+        }
 
         // Determine fee and currency (honoring coupon/discounted amount if passed)
         Double amount = (req.amount() != null && req.amount() >= 0) ? req.amount() : (course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0);
@@ -108,28 +148,38 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
         payment.setSubscriptionPeriod(period);
-        payment.setPlanType(req.planType() != null && !req.planType().isBlank() ? req.planType() : "FULL_ACCESS");
+        payment.setPlanType(resolvedPlanType);
         payment.setPaymentDetails(req.paymentDetails());
         payment.setCreatedAt(Instant.now());
 
         payment = paymentRepository.save(payment);
 
-        // Perform enrolled course registration
-        EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
-                course.getId(),
-                req.batchId(),
-                student,
-                payment.getId(),
-                pricingType,
-                amount
-        );
-
-        Enrollment enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
-        if (enrollment != null) {
-            enrollment.setPlanType(payment.getPlanType() != null ? payment.getPlanType() : "FULL_ACCESS");
-            enrollmentRepository.save(enrollment);
+        Enrollment enrollment;
+        if (isUpgrade) {
+            existingEnrollment.setPlanType(resolvedPlanType);
+            existingEnrollment.setPaymentId(payment.getId());
+            existingEnrollment.setAmountPaid(existingEnrollment.getAmountPaidDouble() + (amount != null ? amount : 0.0));
+            enrollment = enrollmentRepository.save(existingEnrollment);
             payment.setEnrollment(enrollment);
             payment = paymentRepository.save(payment);
+        } else {
+            // Perform enrolled course registration
+            EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
+                    course.getId(),
+                    req.batchId(),
+                    student,
+                    payment.getId(),
+                    pricingType,
+                    amount
+            );
+
+            enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
+            if (enrollment != null) {
+                enrollment.setPlanType(resolvedPlanType);
+                enrollmentRepository.save(enrollment);
+                payment.setEnrollment(enrollment);
+                payment = paymentRepository.save(payment);
+            }
         }
 
         // Record coupon redemption if coupon was applied
@@ -143,15 +193,20 @@ public class PaymentService {
         }
 
         // Audit log
-        auditService.log(student, "PAYMENT_COMPLETED", "payment", payment.getId(),
-                "Student " + student.getName() + " completed payment of " + currency + " " + amount + " for course '" + course.getName() + "' (Txn: " + txnId + ")");
+        String actionType = isUpgrade ? "PLAN_UPGRADED" : "PAYMENT_COMPLETED";
+        String actionSummary = isUpgrade
+                ? "Student " + student.getName() + " upgraded plan to " + resolvedPlanType + " via " + requestedPlanType + " (" + currency + " " + amount + ") for course '" + course.getName() + "' (Txn: " + txnId + ")"
+                : "Student " + student.getName() + " completed payment of " + currency + " " + amount + " for course '" + course.getName() + "' (Txn: " + txnId + ")";
+        auditService.log(student, actionType, "payment", payment.getId(), actionSummary);
 
         // Notify Admins
         try {
             List<User> admins = userRepository.findByRole(UserRole.super_admin);
             if (admins != null && !admins.isEmpty()) {
-                String adminTitle = "New Course Purchase: " + course.getName();
-                String adminMsg = student.getName() + " (" + student.getEmail() + ") purchased '" + course.getName() + "' for " + currency + " " + amount + " (Txn: " + txnId + ").";
+                String adminTitle = (isUpgrade ? "Course Plan Upgrade: " : "New Course Purchase: ") + course.getName();
+                String adminMsg = student.getName() + " (" + student.getEmail() + ") "
+                        + (isUpgrade ? "upgraded to " + resolvedPlanType + " on '" : "purchased '")
+                        + course.getName() + "' for " + currency + " " + amount + " (Txn: " + txnId + ").";
                 notificationService.notifyUsers(admins, adminTitle, adminMsg,
                         com.onetutor.notifications.entity.NotificationType.ENROLLMENT,
                         course.getThumbnail(), "/admin/enrollments");

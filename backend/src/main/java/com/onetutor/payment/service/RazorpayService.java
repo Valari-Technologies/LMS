@@ -98,11 +98,13 @@ public class RazorpayService {
             throw new BadRequestException("COURSE_NOT_AVAILABLE", "Course is not published or currently accepting purchases.");
         }
 
-        // Verify student is not already actively enrolled
-        enrollmentRepository.findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
-                .ifPresent(e -> {
-                    throw new ConflictException("ALREADY_ENROLLED", "You are already actively enrolled in this course.");
-                });
+        String requestedPlanType = PaymentService.normalizePlanType(req.planType());
+        Enrollment existingEnrollment = enrollmentRepository
+                .findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
+                .orElse(null);
+        if (existingEnrollment != null) {
+            PaymentService.resolvePlanForPurchase(existingEnrollment.getPlanType(), requestedPlanType);
+        }
 
         Double amount = (req.amount() != null && req.amount() >= 0)
                 ? req.amount()
@@ -119,7 +121,7 @@ public class RazorpayService {
 
         if (razorpayProperties.isConfigured()) {
             try {
-                orderId = callRazorpayApiCreateOrder(amountInPaise, currency, course.getId(), student.getId());
+                orderId = callRazorpayApiCreateOrder(amountInPaise, currency, course.getId(), student.getId(), requestedPlanType);
                 isLiveMode = !razorpayProperties.getKeyId().startsWith("rzp_test_");
             } catch (Exception e) {
                 log.error("Failed to create Razorpay order via API: {}", e.getMessage(), e);
@@ -172,11 +174,16 @@ public class RazorpayService {
             throw new BadRequestException("COURSE_NOT_AVAILABLE", "Course is not published or currently accepting purchases.");
         }
 
-        // Verify student is not already actively enrolled
-        enrollmentRepository.findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
-                .ifPresent(e -> {
-                    throw new ConflictException("ALREADY_ENROLLED", "You are already actively enrolled in this course.");
-                });
+        String requestedPlanType = PaymentService.normalizePlanType(req.planType());
+        Enrollment existingEnrollment = enrollmentRepository
+                .findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
+                .orElse(null);
+        String resolvedPlanType = requestedPlanType;
+        boolean isUpgrade = false;
+        if (existingEnrollment != null) {
+            resolvedPlanType = PaymentService.resolvePlanForPurchase(existingEnrollment.getPlanType(), requestedPlanType);
+            isUpgrade = true;
+        }
 
         // Verify Razorpay HMAC-SHA256 signature if real keys are configured
         if (razorpayProperties.isConfigured()) {
@@ -217,28 +224,38 @@ public class RazorpayService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
         payment.setSubscriptionPeriod(period);
-        payment.setPlanType(req.planType() != null && !req.planType().isBlank() ? req.planType() : "FULL_ACCESS");
+        payment.setPlanType(resolvedPlanType);
         payment.setPaymentDetails("Razorpay Order: " + req.razorpayOrderId() + " | Payment ID: " + req.razorpayPaymentId() + couponNote);
         payment.setCreatedAt(Instant.now());
 
         payment = paymentRepository.save(payment);
 
-        // Perform enrolled course registration
-        EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
-                course.getId(),
-                req.batchId(),
-                student,
-                payment.getId(),
-                pricingType,
-                amount
-        );
-
-        Enrollment enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
-        if (enrollment != null) {
-            enrollment.setPlanType(payment.getPlanType() != null ? payment.getPlanType() : "FULL_ACCESS");
-            enrollmentRepository.save(enrollment);
+        Enrollment enrollment;
+        if (isUpgrade) {
+            existingEnrollment.setPlanType(resolvedPlanType);
+            existingEnrollment.setPaymentId(payment.getId());
+            existingEnrollment.setAmountPaid(existingEnrollment.getAmountPaidDouble() + (amount != null ? amount : 0.0));
+            enrollment = enrollmentRepository.save(existingEnrollment);
             payment.setEnrollment(enrollment);
             payment = paymentRepository.save(payment);
+        } else {
+            // Perform enrolled course registration
+            EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
+                    course.getId(),
+                    req.batchId(),
+                    student,
+                    payment.getId(),
+                    pricingType,
+                    amount
+            );
+
+            enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
+            if (enrollment != null) {
+                enrollment.setPlanType(resolvedPlanType);
+                enrollmentRepository.save(enrollment);
+                payment.setEnrollment(enrollment);
+                payment = paymentRepository.save(payment);
+            }
         }
 
         // Record coupon redemption if couponCode was supplied
@@ -250,15 +267,20 @@ public class RazorpayService {
         }
 
         // Audit log
-        auditService.log(student, "PAYMENT_COMPLETED", "payment", payment.getId(),
-                "Student " + student.getName() + " completed Razorpay payment of " + currency + " " + amount + " for course '" + course.getName() + "' (Razorpay Txn: " + req.razorpayPaymentId() + ")");
+        String auditAction = isUpgrade ? "PLAN_UPGRADED" : "PAYMENT_COMPLETED";
+        String auditDesc = isUpgrade
+                ? "Student " + student.getName() + " upgraded plan to " + resolvedPlanType + " via " + requestedPlanType + " (" + currency + " " + amount + ") for course '" + course.getName() + "' (Razorpay Txn: " + req.razorpayPaymentId() + ")"
+                : "Student " + student.getName() + " completed Razorpay payment of " + currency + " " + amount + " for course '" + course.getName() + "' (Razorpay Txn: " + req.razorpayPaymentId() + ")";
+        auditService.log(student, auditAction, "payment", payment.getId(), auditDesc);
 
         // Notify Admins
         try {
             List<User> admins = userRepository.findByRole(UserRole.super_admin);
             if (admins != null && !admins.isEmpty()) {
-                String adminTitle = "New Course Purchase via Razorpay: " + course.getName();
-                String adminMsg = student.getName() + " (" + student.getEmail() + ") purchased '" + course.getName() + "' for " + currency + " " + amount + " (Razorpay ID: " + req.razorpayPaymentId() + ").";
+                String adminTitle = (isUpgrade ? "Course Plan Upgrade via Razorpay: " : "New Course Purchase via Razorpay: ") + course.getName();
+                String adminMsg = student.getName() + " (" + student.getEmail() + ") "
+                        + (isUpgrade ? "upgraded to " + resolvedPlanType + " on '" : "purchased '")
+                        + course.getName() + "' for " + currency + " " + amount + " (Razorpay ID: " + req.razorpayPaymentId() + ").";
                 notificationService.notifyUsers(admins, adminTitle, adminMsg,
                         com.onetutor.notifications.entity.NotificationType.ENROLLMENT,
                         course.getThumbnail(), "/admin/enrollments");
@@ -331,9 +353,24 @@ public class RazorpayService {
             return;
         }
 
-        if (enrollmentRepository.findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active).isPresent()) {
-            log.info("Razorpay webhook: student {} already enrolled in course {}, skipping", studentId, courseId);
-            return;
+        String notePlanType = notes.path("planType").isMissingNode()
+                ? "FULL_ACCESS"
+                : PaymentService.normalizePlanType(notes.path("planType").asText(null));
+
+        Enrollment existingEnrollment = enrollmentRepository
+                .findByStudentIdAndCourseIdAndStatus(student.getId(), course.getId(), EnrollmentStatus.active)
+                .orElse(null);
+
+        String resolvedPlanType = notePlanType;
+        boolean isUpgrade = false;
+        if (existingEnrollment != null) {
+            try {
+                resolvedPlanType = PaymentService.resolvePlanForPurchase(existingEnrollment.getPlanType(), notePlanType);
+                isUpgrade = true;
+            } catch (ConflictException ignored) {
+                log.info("Razorpay webhook: student {} already holds compatible plan on course {}, skipping", studentId, courseId);
+                return;
+            }
         }
 
         long amountInPaise = paymentEntity.path("amount").asLong(0);
@@ -351,18 +388,30 @@ public class RazorpayService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
         payment.setSubscriptionPeriod(course.getSubscriptionPeriod() != null ? course.getSubscriptionPeriod() : "lifetime");
-        payment.setPlanType("FULL_ACCESS");
+        payment.setPlanType(resolvedPlanType);
         payment.setPaymentDetails("Reconciled via Razorpay webhook | Order: " + razorpayOrderId + " | Payment ID: " + razorpayPaymentId);
         payment.setCreatedAt(Instant.now());
         payment = paymentRepository.save(payment);
 
-        EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
-                course.getId(), null, student, payment.getId(), pricingType, amount);
-
-        Enrollment enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
-        if (enrollment != null) {
+        Enrollment enrollment;
+        if (isUpgrade) {
+            existingEnrollment.setPlanType(resolvedPlanType);
+            existingEnrollment.setPaymentId(payment.getId());
+            existingEnrollment.setAmountPaid(existingEnrollment.getAmountPaidDouble() + amount);
+            enrollment = enrollmentRepository.save(existingEnrollment);
             payment.setEnrollment(enrollment);
             paymentRepository.save(payment);
+        } else {
+            EnrollmentResponse enrResponse = enrollmentService.enrollPaidCourse(
+                    course.getId(), null, student, payment.getId(), pricingType, amount);
+
+            enrollment = enrollmentRepository.findById(enrResponse.id()).orElse(null);
+            if (enrollment != null) {
+                enrollment.setPlanType(resolvedPlanType);
+                enrollmentRepository.save(enrollment);
+                payment.setEnrollment(enrollment);
+                paymentRepository.save(payment);
+            }
         }
 
         auditService.log(student, "PAYMENT_COMPLETED", "payment", payment.getId(),
@@ -405,7 +454,7 @@ public class RazorpayService {
         }
     }
 
-    private String callRazorpayApiCreateOrder(long amountInPaise, String currency, Long courseId, Long studentId) throws Exception {
+    private String callRazorpayApiCreateOrder(long amountInPaise, String currency, Long courseId, Long studentId, String planType) throws Exception {
         String url = "https://api.razorpay.com/v1/orders";
         String authStr = razorpayProperties.getKeyId() + ":" + razorpayProperties.getKeySecret();
         String authHeader = "Basic " + Base64.getEncoder().encodeToString(authStr.getBytes(StandardCharsets.UTF_8));
@@ -422,7 +471,8 @@ public class RazorpayService {
                 "payment_capture", 1,
                 "notes", Map.of(
                         "courseId", String.valueOf(courseId),
-                        "studentId", String.valueOf(studentId)
+                        "studentId", String.valueOf(studentId),
+                        "planType", PaymentService.normalizePlanType(planType)
                 )
         );
 
