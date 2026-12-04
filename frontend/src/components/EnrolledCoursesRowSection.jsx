@@ -881,14 +881,15 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                           e.stopPropagation();
                           navigate(`/student/courses/${course.courseId || course.id}`);
                         }}
-                        title="Course details"
+                        title="View course details"
+                        aria-label="Course details"
                         style={{
                           width: '42px',
                           height: '40px',
                           borderRadius: '10px',
                           border: '1px solid #e2e8f0',
                           background: '#f8fafc',
-                          color: '#475569',
+                          color: '#5A70D3',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -897,7 +898,7 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
                           transition: 'all 0.15s ease',
                         }}
                       >
-                        <i className="fa-solid fa-ellipsis" style={{ fontSize: '0.9rem' }}></i>
+                        <i className="fa-solid fa-circle-info" style={{ fontSize: '1.05rem' }}></i>
                       </button>
                     </div>
                   </div>

@@ -742,16 +742,18 @@ export default function MyCoursesPage() {
                           {c.courseName}
                         </h3>
 
-                        {/* More Button on Mobile (Beside Title) */}
+                        {/* Course Info Button on Mobile (Beside Title) */}
                         <button
+                          type="button"
                           className="ot-card-more-btn-mobile"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setActiveMenuCourseId(activeMenuCourseId === c.courseId ? null : c.courseId);
+                            navigate(`/student/courses/${c.courseId}`);
                           }}
-                          title="Options"
+                          title="View course details"
+                          aria-label="Course details"
                         >
-                          <i className="fa-solid fa-ellipsis" style={{ fontSize: '0.85rem' }}></i>
+                          <i className="fa-solid fa-circle-info" style={{ fontSize: '1rem', color: '#5A70D3' }}></i>
                         </button>
                       </div>
 
@@ -895,155 +897,19 @@ export default function MyCoursesPage() {
                         )}
                       </button>
 
-                      {/* More Options Button on Desktop */}
+                      {/* Course Info Button on Desktop */}
                       <button
+                        type="button"
                         className="ot-card-more-btn-desktop"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setActiveMenuCourseId(activeMenuCourseId === c.courseId ? null : c.courseId);
+                          navigate(`/student/courses/${c.courseId}`);
                         }}
-                        title="Course options"
+                        title="View course details"
+                        aria-label="Course details"
                       >
-                        <i className="fa-solid fa-ellipsis" style={{ fontSize: '1.1rem', color: '#0b1f3a' }}></i>
+                        <i className="fa-solid fa-circle-info" style={{ fontSize: '1.05rem', color: '#5A70D3' }}></i>
                       </button>
-
-                      {/* Dropdown Menu for Three Dots (Both Mobile and Desktop) */}
-                      {activeMenuCourseId === c.courseId && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            bottom: 'calc(100% + 8px)',
-                            right: 0,
-                            background: '#ffffff',
-                            borderRadius: '12px',
-                            boxShadow: '0 8px 24px rgba(11, 31, 58, 0.15)',
-                            border: '1px solid #e2e8f0',
-                            zIndex: 40,
-                            minWidth: '190px',
-                            padding: '6px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '2px',
-                          }}
-                        >
-                          <button
-                            onClick={() => navigate(`/student/courses/${c.courseId}/dashboard`)}
-                            style={{
-                              border: 'none',
-                              background: 'transparent',
-                              padding: '8px 12px',
-                              borderRadius: '8px',
-                              textAlign: 'left',
-                              fontSize: '0.86rem',
-                              fontWeight: 600,
-                              color: '#0b1f3a',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = '#E8EBFA')}
-                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                          >
-                            <i className="fa-solid fa-chart-pie" style={{ color: '#5A70D3' }}></i>
-                            <span>Course Dashboard</span>
-                          </button>
-
-                          <button
-                            onClick={() => navigate(`/student/learn/${c.courseId}`)}
-                            style={{
-                              border: 'none',
-                              background: 'transparent',
-                              padding: '8px 12px',
-                              borderRadius: '8px',
-                              textAlign: 'left',
-                              fontSize: '0.86rem',
-                              fontWeight: 600,
-                              color: '#0b1f3a',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = '#E8EBFA')}
-                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                          >
-                            <i className="fa-solid fa-play" style={{ color: '#5A70D3' }}></i>
-                            <span>Lesson Video Player</span>
-                          </button>
-
-                          <button
-                            onClick={() => navigate(`/student/community/${c.courseId}`)}
-                            style={{
-                              border: 'none',
-                              background: 'transparent',
-                              padding: '8px 12px',
-                              borderRadius: '8px',
-                              textAlign: 'left',
-                              fontSize: '0.86rem',
-                              fontWeight: 600,
-                              color: '#0b1f3a',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = '#E8EBFA')}
-                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                          >
-                            <i className="fa-solid fa-comments" style={{ color: '#5A70D3' }}></i>
-                            <span>Community Chat</span>
-                          </button>
-
-                          <button
-                            onClick={() => navigate(`/student/courses/${c.courseId}`)}
-                            style={{
-                              border: 'none',
-                              background: 'transparent',
-                              padding: '8px 12px',
-                              borderRadius: '8px',
-                              textAlign: 'left',
-                              fontSize: '0.86rem',
-                              fontWeight: 600,
-                              color: '#0b1f3a',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = '#E8EBFA')}
-                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                          >
-                            <i className="fa-solid fa-circle-info" style={{ color: '#5A70D3' }}></i>
-                            <span>Course Details</span>
-                          </button>
-
-                          {isCompleted && (
-                            <button
-                              onClick={() => navigate(`/student/learn/${c.courseId}`)}
-                              style={{
-                                border: 'none',
-                                background: 'transparent',
-                                padding: '8px 12px',
-                                borderRadius: '8px',
-                                textAlign: 'left',
-                                fontSize: '0.86rem',
-                                fontWeight: 600,
-                                color: '#0b1f3a',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                              }}
-                              onMouseEnter={(e) => (e.currentTarget.style.background = '#E8EBFA')}
-                              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                            >
-                              <i className="fa-solid fa-award" style={{ color: '#ea580c' }}></i>
-                              <span>Certificate</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
