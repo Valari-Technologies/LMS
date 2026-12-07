@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { toRouterPath } from '../utils/pipManager';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
@@ -87,6 +87,38 @@ function AuthRedirectRoute({ tab = 'login' }) {
   return <Navigate to={redirect || '/'} replace />;
 }
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+
+    const scrollContainersToTop = () => {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      } catch {
+        window.scrollTo(0, 0);
+      }
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+
+      document.querySelectorAll('.admin-content-area, .admin-main-wrap, .app-main, main').forEach((el) => {
+        if (typeof el.scrollTop === 'number' && el.scrollTop > 0) {
+          el.scrollTop = 0;
+        }
+      });
+    };
+
+    scrollContainersToTop();
+    const rafId = window.requestAnimationFrame(scrollContainersToTop);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pathname, search]);
+
+  return null;
+}
+
 function NavigationBridge() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -113,6 +145,7 @@ export default function App() {
 
   return (
     <BrowserRouter basename={routerBasename}>
+      <ScrollToTop />
       <NavigationBridge />
       <ThemeProvider>
         <AuthProvider>
