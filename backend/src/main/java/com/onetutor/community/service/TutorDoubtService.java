@@ -41,6 +41,8 @@ public class TutorDoubtService {
     private final UserRepository userRepo;
     private final MediaAssetRepository mediaAssetRepo;
     private final NotificationService notificationService;
+    private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
+    private final com.onetutor.batches.repository.BatchRepository batchRepo;
 
     public TutorDoubtService(TutorDoubtMessageRepository doubtMessageRepo,
                              TutorDoubtReadStatusRepository doubtReadRepo,
@@ -48,7 +50,9 @@ public class TutorDoubtService {
                              EnrollmentRepository enrollmentRepo,
                              UserRepository userRepo,
                              MediaAssetRepository mediaAssetRepo,
-                             NotificationService notificationService) {
+                             NotificationService notificationService,
+                             com.onetutor.batches.service.TrainerScopeService trainerScopeService,
+                             com.onetutor.batches.repository.BatchRepository batchRepo) {
         this.doubtMessageRepo = doubtMessageRepo;
         this.doubtReadRepo = doubtReadRepo;
         this.courseRepo = courseRepo;
@@ -56,6 +60,8 @@ public class TutorDoubtService {
         this.userRepo = userRepo;
         this.mediaAssetRepo = mediaAssetRepo;
         this.notificationService = notificationService;
+        this.trainerScopeService = trainerScopeService;
+        this.batchRepo = batchRepo;
     }
 
     // ── Student Methods ──────────────────────────────────────────────────────────
@@ -205,17 +211,26 @@ public class TutorDoubtService {
         return threads;
     }
 
-    /** Admin / Tutor: list all doubt threads across ALL courses (or filtered by courseId). */
+    /** Admin / Tutor: list all doubt threads across ALL courses (or filtered by courseId). A trainer only ever sees their own allocated courses. */
     @Transactional(readOnly = true)
     public List<TutorDoubtThreadResponse> getAllDoubtThreads(Long optionalCourseId, User tutor) {
         if (tutor.getRole() == UserRole.student) {
             throw new ForbiddenException("ACCESS_DENIED", "Only instructors and administrators can access doubt threads");
         }
 
+        boolean isTrainer = trainerScopeService.isTrainer(tutor);
+        if (isTrainer && optionalCourseId != null && optionalCourseId > 0) {
+            trainerScopeService.assertOwnsCourse(tutor, optionalCourseId);
+        }
+
         List<Object[]> pairs;
         if (optionalCourseId != null && optionalCourseId > 0) {
             List<Long> studentIds = doubtMessageRepo.findDistinctStudentIdsByCourseId(optionalCourseId);
             pairs = studentIds.stream().map(sId -> new Object[]{ optionalCourseId, sId }).toList();
+        } else if (isTrainer) {
+            Set<Long> ownedCourseIds = trainerScopeService.ownedCourseIds(tutor.getId());
+            if (ownedCourseIds.isEmpty()) return Collections.emptyList();
+            pairs = doubtMessageRepo.findDistinctCourseAndStudentPairsByCourseIds(new ArrayList<>(ownedCourseIds));
         } else {
             pairs = doubtMessageRepo.findDistinctCourseAndStudentPairs();
         }
@@ -268,9 +283,21 @@ public class TutorDoubtService {
         return threads;
     }
 
-    /** Direct KPI stats for doubt clearance. */
+    /** Direct KPI stats for doubt clearance. A trainer only sees stats for their allocated courses. */
     @Transactional(readOnly = true)
-    public Map<String, Long> getDoubtStats() {
+    public Map<String, Long> getDoubtStats(User actor) {
+        if (trainerScopeService.isTrainer(actor)) {
+            Set<Long> ownedCourseIds = trainerScopeService.ownedCourseIds(actor.getId());
+            if (ownedCourseIds.isEmpty()) {
+                return Map.of("totalDoubtsAsked", 0L, "totalDoubtsReplied", 0L, "pendingDoubts", 0L);
+            }
+            List<Long> courseIds = new ArrayList<>(ownedCourseIds);
+            return Map.of(
+                    "totalDoubtsAsked", doubtMessageRepo.countTotalDoubtsAskedByCourseIds(courseIds),
+                    "totalDoubtsReplied", doubtMessageRepo.countTotalDoubtsRepliedByCourseIds(courseIds),
+                    "pendingDoubts", doubtMessageRepo.countPendingDoubtsByCourseIds(courseIds)
+            );
+        }
         return Map.of(
                 "totalDoubtsAsked", doubtMessageRepo.countTotalDoubtsAsked(),
                 "totalDoubtsReplied", doubtMessageRepo.countTotalDoubtsReplied(),
@@ -371,6 +398,7 @@ public class TutorDoubtService {
     /** Tutor marks a student thread read. */
     @Transactional
     public void markThreadReadByTutor(Long courseId, Long studentId, Long messageId, User tutor) {
+        assertTutorOrAdmin(courseId, tutor);
         markReadInternal(courseId, tutor.getId(), studentId, messageId);
     }
 
@@ -379,9 +407,13 @@ public class TutorDoubtService {
     public long getUnreadDoubtCount(User actor) {
         if (actor.getRole() == UserRole.student) {
             return doubtMessageRepo.countTotalUnreadForStudent(actor.getId());
-        } else {
-            return doubtMessageRepo.countTotalUnreadForTutor(actor.getId());
         }
+        if (trainerScopeService.isTrainer(actor)) {
+            Set<Long> ownedCourseIds = trainerScopeService.ownedCourseIds(actor.getId());
+            if (ownedCourseIds.isEmpty()) return 0L;
+            return doubtMessageRepo.countTotalUnreadForTutorByCourseIds(actor.getId(), new ArrayList<>(ownedCourseIds));
+        }
+        return doubtMessageRepo.countTotalUnreadForTutor(actor.getId());
     }
 
     // ── Helper Methods ──────────────────────────────────────────────────────────
@@ -432,6 +464,7 @@ public class TutorDoubtService {
         if (user.getRole() == UserRole.student) {
             throw new ForbiddenException("ACCESS_DENIED", "Only instructors and administrators can access this");
         }
+        trainerScopeService.assertOwnsCourse(user, courseId);
     }
 
     private List<User> getCourseTutors(Course course) {
@@ -441,6 +474,12 @@ public class TutorDoubtService {
         }
         List<User> admins = userRepo.findByRoleIn(List.of(UserRole.admin, UserRole.super_admin));
         if (admins != null) tutors.addAll(admins);
+        // Trainers allocated to this course's batches should also be notified of new doubts
+        for (com.onetutor.batches.entity.Batch batch : batchRepo.findByCourseId(course.getId())) {
+            if (batch.getTrainer() != null) {
+                tutors.add(batch.getTrainer());
+            }
+        }
         return new ArrayList<>(tutors);
     }
 

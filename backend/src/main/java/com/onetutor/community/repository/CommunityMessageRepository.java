@@ -139,6 +139,16 @@ public interface CommunityMessageRepository extends JpaRepository<CommunityMessa
            nativeQuery = true)
     long countUnreadCoursesForAdmin(@Param("userId") Long userId);
 
+    /** Count distinct courses with unread messages for a trainer, scoped to their allocated courses. */
+    @Query(value = "SELECT COUNT(DISTINCT m.course_id) " +
+                   "FROM community_messages m " +
+                   "LEFT JOIN community_read_status r ON r.course_id = m.course_id AND r.user_id = :userId " +
+                   "WHERE m.deleted = false " +
+                   "  AND m.course_id IN (:courseIds) " +
+                   "  AND m.id > COALESCE(r.last_read_message_id, 0)",
+           nativeQuery = true)
+    long countUnreadCoursesForAdminByCourseIds(@Param("userId") Long userId, @Param("courseIds") List<Long> courseIds);
+
     long countByCourseIdAndDeletedFalse(Long courseId);
 
     /** Filtered message counts per course for student: only from their enrollment date onward, excluding disabled intervals. */

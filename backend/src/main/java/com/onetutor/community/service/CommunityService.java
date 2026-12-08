@@ -29,10 +29,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -46,6 +49,7 @@ public class CommunityService {
     private final com.onetutor.community.repository.CommunityMemberStatusRepository memberStatusRepo;
     private final com.onetutor.community.repository.CommunityDisabledIntervalRepository disabledIntervalRepo;
     private final com.onetutor.notifications.service.NotificationService notificationService;
+    private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
 
     public CommunityService(CommunityMessageRepository messageRepo,
                             CourseRepository courseRepo,
@@ -54,7 +58,8 @@ public class CommunityService {
                             CommunityReadStatusRepository readStatusRepo,
                             com.onetutor.community.repository.CommunityMemberStatusRepository memberStatusRepo,
                             com.onetutor.community.repository.CommunityDisabledIntervalRepository disabledIntervalRepo,
-                            com.onetutor.notifications.service.NotificationService notificationService) {
+                            com.onetutor.notifications.service.NotificationService notificationService,
+                            com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
         this.messageRepo    = messageRepo;
         this.courseRepo     = courseRepo;
         this.enrollmentRepo = enrollmentRepo;
@@ -63,6 +68,7 @@ public class CommunityService {
         this.memberStatusRepo = memberStatusRepo;
         this.disabledIntervalRepo = disabledIntervalRepo;
         this.notificationService = notificationService;
+        this.trainerScopeService = trainerScopeService;
     }
 
     // ── Public Methods ──────────────────────────────────────────────────────────
@@ -268,6 +274,12 @@ public class CommunityService {
     public long getUnreadChatCount(User actor) {
         if (actor == null) return 0L;
 
+        if (trainerScopeService.isTrainer(actor)) {
+            Set<Long> ownedCourseIds = trainerScopeService.ownedCourseIds(actor.getId());
+            if (ownedCourseIds.isEmpty()) return 0L;
+            return messageRepo.countUnreadCoursesForAdminByCourseIds(actor.getId(), new ArrayList<>(ownedCourseIds));
+        }
+
         if (actor.getRole() != UserRole.student) {
             return messageRepo.countUnreadCoursesForAdmin(actor.getId());
         }
@@ -291,6 +303,12 @@ public class CommunityService {
     /** Admin overview — all courses with message counts and unread count for current admin. */
     @Transactional(readOnly = true)
     public List<CourseCommunityStats> getAdminOverview(User actor) {
+        boolean scopeToTrainer = trainerScopeService.isTrainer(actor);
+        Set<Long> ownedCourseIds = scopeToTrainer ? trainerScopeService.ownedCourseIds(actor.getId()) : null;
+        if (scopeToTrainer && ownedCourseIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
         Map<Long, Long> unreadMap = new HashMap<>();
         if (actor != null) {
             for (Object[] row : messageRepo.countAllUnreadByCourses(actor.getId())) {
@@ -308,6 +326,7 @@ public class CommunityService {
 
         return messageRepo.findCourseMessageCounts()
                 .stream()
+                .filter(row -> !scopeToTrainer || ownedCourseIds.contains((Long) row[0]))
                 .map(row -> {
                     Long cId = (Long) row[0];
                     return new CourseCommunityStats(
@@ -435,7 +454,8 @@ public class CommunityService {
     // ── Member Management Methods (Admin / Super Admin) ─────────────────────
 
     @Transactional(readOnly = true)
-    public List<com.onetutor.community.dto.CommunityMemberResponse> getCommunityMembers(Long courseId) {
+    public List<com.onetutor.community.dto.CommunityMemberResponse> getCommunityMembers(Long courseId, User actor) {
+        trainerScopeService.assertOwnsCourse(actor, courseId);
         Course course = courseRepo.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
 
@@ -463,6 +483,7 @@ public class CommunityService {
         if (actor.getRole() == UserRole.readonly_admin) {
             throw new ForbiddenException("READ_ONLY", "Read-only administrators cannot manage community members");
         }
+        trainerScopeService.assertOwnsCourse(actor, courseId);
 
         Course course = courseRepo.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
@@ -520,7 +541,12 @@ public class CommunityService {
     }
 
     private void assertEnrollment(Long courseId, User actor) {
-        if (actor.getRole() != UserRole.student) return; // all staff members (admins, creators, readonly_admin) always have community view access
+        if (actor.getRole() != UserRole.student) {
+            // all staff members (admins, creators, readonly_admin) have community view access,
+            // but a trainer is restricted to the courses they are allocated to
+            trainerScopeService.assertOwnsCourse(actor, courseId);
+            return;
+        }
 
         Optional<com.onetutor.enrollment.entity.Enrollment> enrollment =
                 enrollmentRepo.findByStudentIdAndCourseIdAndStatus(

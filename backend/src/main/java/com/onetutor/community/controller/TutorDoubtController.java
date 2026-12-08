@@ -29,8 +29,8 @@ public class TutorDoubtController {
 
     /** Direct KPI stats for doubt clearance (doubts asked, replied, pending). */
     @GetMapping("/stats")
-    public ApiResponse<Map<String, Long>> getDoubtStats() {
-        return ApiResponse.ok(doubtService.getDoubtStats());
+    public ApiResponse<Map<String, Long>> getDoubtStats(@AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(doubtService.getDoubtStats(actor));
     }
 
     /** Tutor / Admin: List all student doubt threads across all courses (or filtered by courseId). */

@@ -17,7 +17,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1/admin/community")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
 public class AdminCommunityController {
 
     private final CommunityService communityService;
@@ -42,8 +42,9 @@ public class AdminCommunityController {
     /** Returns all enrolled students for a course community with their active/disabled status. */
     @GetMapping("/{courseId}/members")
     public ApiResponse<List<com.onetutor.community.dto.CommunityMemberResponse>> getCommunityMembers(
-            @PathVariable Long courseId) {
-        return ApiResponse.ok(communityService.getCommunityMembers(courseId));
+            @PathVariable Long courseId,
+            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(communityService.getCommunityMembers(courseId, actor));
     }
 
     /** Toggle a student's access status in a course community (active vs disabled). */

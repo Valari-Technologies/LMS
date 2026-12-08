@@ -86,7 +86,20 @@ export default function AdminLayout() {
 
   async function loadUnread() {
     if (!localStorage.getItem('accessToken')) return;
-    if (isContentCreator || isTrainer) return;
+    if (isContentCreator) return;
+    if (isTrainer) {
+      try {
+        const [chatRes, doubtRes] = await Promise.allSettled([
+          getUnreadChatCount(),
+          getUnreadDoubtCount(),
+        ]);
+        if (chatRes.status === 'fulfilled') setUnreadChatCount(chatRes.value || 0);
+        if (doubtRes.status === 'fulfilled') setUnreadDoubtCount(doubtRes.value || 0);
+      } catch (e) {
+        // ignore
+      }
+      return;
+    }
     try {
       const [notifRes, chatRes, liveCountRes, contactStatsRes, doubtRes] = await Promise.allSettled([
         getUnreadNotificationCount(),
@@ -204,7 +217,9 @@ export default function AdminLayout() {
     '/admin/courses',
     '/admin/batches',
     '/admin/live-sessions',
-    '/admin/assessments'
+    '/admin/assessments',
+    '/admin/community',
+    '/admin/doubts'
   ];
 
   const allNavGroups = [
@@ -315,6 +330,13 @@ export default function AdminLayout() {
             { to: '/admin/batches', label: 'My Batches', icon: <i className="fa-solid fa-users-rectangle"></i> },
             { to: '/admin/live-sessions', label: 'Live Sessions', icon: <i className="fa-solid fa-video"></i> },
             { to: '/admin/assessments', label: 'Assessments', icon: <i className="fa-solid fa-list-check"></i> },
+          ]
+        },
+        {
+          title: 'COMMUNICATIONS',
+          items: [
+            { to: '/admin/doubts', label: 'Doubt Clearance', icon: <i className="fa-solid fa-circle-question"></i>, badge: unreadDoubtCount > 0 ? (unreadDoubtCount > 99 ? '99+' : unreadDoubtCount) : null },
+            { to: '/admin/community', label: 'Communication', icon: <i className="fa-solid fa-comments"></i>, badge: unreadChatCount > 0 ? (unreadChatCount > 99 ? '99+' : unreadChatCount) : null },
           ]
         }
       ]

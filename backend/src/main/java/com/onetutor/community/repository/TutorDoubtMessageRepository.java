@@ -64,13 +64,32 @@ public interface TutorDoubtMessageRepository extends JpaRepository<TutorDoubtMes
            nativeQuery = true)
     long countTotalUnreadForTutor(@Param("tutorId") Long tutorId);
 
+    /** Count total unread doubts for a trainer, scoped to their allocated courses. */
+    @Query(value = "SELECT COUNT(m.id) " +
+                   "FROM tutor_doubt_messages m " +
+                   "LEFT JOIN tutor_doubt_read_status r ON r.course_id = m.course_id AND r.student_id = m.student_id AND r.user_id = :tutorId " +
+                   "WHERE m.deleted = false " +
+                   "  AND m.course_id IN (:courseIds) " +
+                   "  AND m.sender_id = m.student_id " +
+                   "  AND m.id > COALESCE(r.last_read_message_id, 0)",
+           nativeQuery = true)
+    long countTotalUnreadForTutorByCourseIds(@Param("tutorId") Long tutorId, @Param("courseIds") List<Long> courseIds);
+
     /** Total doubts asked by students. */
     @Query("SELECT COUNT(m) FROM TutorDoubtMessage m WHERE m.deleted = false AND m.sender.id = m.student.id")
     long countTotalDoubtsAsked();
 
+    /** Total doubts asked by students, scoped to a set of courses. */
+    @Query("SELECT COUNT(m) FROM TutorDoubtMessage m WHERE m.deleted = false AND m.sender.id = m.student.id AND m.course.id IN :courseIds")
+    long countTotalDoubtsAskedByCourseIds(@Param("courseIds") List<Long> courseIds);
+
     /** Total doubts replied by tutors. */
     @Query("SELECT COUNT(m) FROM TutorDoubtMessage m WHERE m.deleted = false AND m.sender.id <> m.student.id")
     long countTotalDoubtsReplied();
+
+    /** Total doubts replied by tutors, scoped to a set of courses. */
+    @Query("SELECT COUNT(m) FROM TutorDoubtMessage m WHERE m.deleted = false AND m.sender.id <> m.student.id AND m.course.id IN :courseIds")
+    long countTotalDoubtsRepliedByCourseIds(@Param("courseIds") List<Long> courseIds);
 
     /** Count of distinct student doubt threads waiting for tutor reply. */
     @Query(value = "SELECT COUNT(DISTINCT CONCAT(m.course_id, '-', m.student_id)) " +
@@ -87,7 +106,27 @@ public interface TutorDoubtMessageRepository extends JpaRepository<TutorDoubtMes
            nativeQuery = true)
     long countPendingDoubts();
 
+    /** Count of distinct student doubt threads waiting for tutor reply, scoped to a set of courses. */
+    @Query(value = "SELECT COUNT(DISTINCT CONCAT(m.course_id, '-', m.student_id)) " +
+                   "FROM tutor_doubt_messages m " +
+                   "WHERE m.deleted = false " +
+                   "  AND m.course_id IN (:courseIds) " +
+                   "  AND m.sender_id = m.student_id " +
+                   "  AND NOT EXISTS (" +
+                   "      SELECT 1 FROM tutor_doubt_messages r " +
+                   "      WHERE r.course_id = m.course_id " +
+                   "        AND r.student_id = m.student_id " +
+                   "        AND r.sender_id <> r.student_id " +
+                   "        AND r.created_at >= m.created_at" +
+                   "  )",
+           nativeQuery = true)
+    long countPendingDoubtsByCourseIds(@Param("courseIds") List<Long> courseIds);
+
     /** All distinct course and student pairs for doubt clearance across all courses. */
     @Query("SELECT DISTINCT m.course.id, m.student.id FROM TutorDoubtMessage m")
     List<Object[]> findDistinctCourseAndStudentPairs();
+
+    /** Distinct course and student pairs for doubt clearance, scoped to a set of courses (trainer view). */
+    @Query("SELECT DISTINCT m.course.id, m.student.id FROM TutorDoubtMessage m WHERE m.course.id IN :courseIds")
+    List<Object[]> findDistinctCourseAndStudentPairsByCourseIds(@Param("courseIds") List<Long> courseIds);
 }
