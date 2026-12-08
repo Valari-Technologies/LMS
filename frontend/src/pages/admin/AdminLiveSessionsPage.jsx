@@ -35,7 +35,6 @@ import { useNotification, confirmDialog } from '../../context/NotificationContex
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { usePermission } from '../../hooks/usePermission';
 import { useAuth } from '../../auth/AuthContext';
-import { resolveMediaUrl } from '../../utils/mediaUtils';
 import RecordingVideoPlayer from '../../components/RecordingVideoPlayer';
 import AdminRecordingResourcesModal from '../../components/AdminRecordingResourcesModal';
 import {
@@ -2761,7 +2760,11 @@ export default function AdminLiveSessionsPage() {
               }}
             >
               {(manageRecordingsModal.recordings || []).map((r, idx) => {
-                const recUrl = resolveMediaUrl(r.url || r.recordingUrl || '');
+                // NOTE: do NOT pass this through resolveMediaUrl() here — recordings are served as
+                // secure-video://recording/{id} references which RecordingVideoPlayer resolves itself
+                // via authorized playback; resolveMediaUrl() would corrupt that scheme into a bogus
+                // backend URL (https://.../secure-video://recording/42) and break playback entirely.
+                const recUrl = r.url || r.recordingUrl || '';
                 const ytEmbed = getYouTubeEmbedUrl(recUrl);
                 const isVideoExpanded = expandedVideoRecordingId === r.id;
                 const ratingsList = recordingRatingsMap[r.id] || [];
@@ -3748,7 +3751,7 @@ export default function AdminLiveSessionsPage() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                          {getYouTubeEmbedUrl(resolveMediaUrl(editRecordingForm.url)) ? 'YouTube Stream' : 'Class Replay Video'}
+                          {getYouTubeEmbedUrl(editRecordingForm.url) ? 'YouTube Stream' : 'Class Replay Video'}
                         </span>
                         <button
                           type="button"
@@ -3775,17 +3778,17 @@ export default function AdminLiveSessionsPage() {
                     </div>
 
                     <div style={{ background: '#000000', display: 'flex', justifyContent: 'center', position: 'relative' }}>
-                      {getYouTubeEmbedUrl(resolveMediaUrl(editRecordingForm.url)) ? (
+                      {getYouTubeEmbedUrl(editRecordingForm.url) ? (
                         <iframe
                           title="Video Preview"
-                          src={getYouTubeEmbedUrl(resolveMediaUrl(editRecordingForm.url)).replace('autoplay=1', 'autoplay=0')}
+                          src={getYouTubeEmbedUrl(editRecordingForm.url).replace('autoplay=1', 'autoplay=0')}
                           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
                           style={{ width: '100%', height: '220px', border: 'none', display: 'block' }}
                         />
                       ) : (
                         <RecordingVideoPlayer
-                          url={resolveMediaUrl(editRecordingForm.url)}
+                          url={editRecordingForm.url}
                           title={editRecordingForm.title || 'Recording Preview'}
                           subtitleUrl={showEditRecordingModal.recording?.subtitleUrl}
                           autoPlay={false}
