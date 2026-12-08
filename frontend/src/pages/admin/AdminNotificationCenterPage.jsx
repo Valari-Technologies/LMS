@@ -50,6 +50,26 @@ const CATEGORIES = [
   { id: 'SYSTEM', label: 'System Notice', icon: 'fa-gear', color: '#059669', bg: 'rgba(5, 150, 105, 0.1)', border: 'rgba(5, 150, 105, 0.25)' },
 ];
 
+function describeAudience(targetRole) {
+  switch (targetRole) {
+    case 'STUDENT': return 'all enrolled students';
+    case 'ADMIN': return 'all administrators';
+    case 'TUTOR': return 'all tutors/trainers';
+    case 'CONTENT_CREATOR': return 'all content creators';
+    default: return 'ALL platform users';
+  }
+}
+
+const AUDIENCE_META = {
+  ALL: { emoji: '👥', label: 'All Users' },
+  STUDENT: { emoji: '🎓', label: 'Students' },
+  ADMIN: { emoji: '🛡️', label: 'Admins' },
+  TUTOR: { emoji: '🧑‍🏫', label: 'Tutors' },
+  CONTENT_CREATOR: { emoji: '✍️', label: 'Content Creators' },
+};
+
+const STAFF_TARGET_ROLES = ['ADMIN', 'TUTOR', 'CONTENT_CREATOR'];
+
 const STUDENT_QUICK_LINKS = [
   { label: 'All Courses', url: '/student/courses', icon: 'fa-book-open' },
   { label: 'My Learning', url: '/student/my-courses', icon: 'fa-graduation-cap' },
@@ -195,12 +215,7 @@ export default function AdminNotificationCenterPage() {
       return;
     }
 
-    const audienceLabel =
-      targetRole === 'ALL'
-        ? 'ALL platform users'
-        : targetRole === 'STUDENT'
-        ? 'all enrolled students'
-        : 'all administrators';
+    const audienceLabel = describeAudience(targetRole);
 
     const confirmed = await confirm({
       title: '🚀 Dispatch Broadcast Notification?',
@@ -240,12 +255,7 @@ export default function AdminNotificationCenterPage() {
   }
 
   async function handleResend(b) {
-    const audienceLabel =
-      b.targetRole === 'ALL'
-        ? 'ALL platform users'
-        : b.targetRole === 'STUDENT'
-        ? 'all enrolled students'
-        : 'all administrators';
+    const audienceLabel = describeAudience(b.targetRole);
 
     const confirmed = await confirm({
       title: '🔁 Resend Broadcast Notification?',
@@ -643,11 +653,13 @@ export default function AdminNotificationCenterPage() {
               <label className="form-label" style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px', display: 'block', fontSize: '0.92rem' }}>
                 Target Recipients
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
                 {[
                   { role: 'ALL', label: 'All Users', icon: 'fa-users', desc: 'Every registered account' },
                   { role: 'STUDENT', label: 'Students Only', icon: 'fa-user-graduate', desc: 'Enrolled learners only' },
-                  { role: 'ADMIN', label: 'Admins Only', icon: 'fa-shield-halved', desc: 'Platform staff only' }
+                  { role: 'ADMIN', label: 'Admins Only', icon: 'fa-shield-halved', desc: 'Platform staff only' },
+                  { role: 'TUTOR', label: 'Tutors Only', icon: 'fa-chalkboard-user', desc: 'Trainer accounts only' },
+                  { role: 'CONTENT_CREATOR', label: 'Content Creators', icon: 'fa-pen-nib', desc: 'Content creator accounts only' }
                 ].map((aud) => {
                   const isSelected = targetRole === aud.role;
                   return (
@@ -936,9 +948,9 @@ export default function AdminNotificationCenterPage() {
                         border: 'none',
                         borderRadius: '4px',
                         cursor: 'pointer',
-                        background: (linkGroupTab === 'student' || (linkGroupTab === 'auto' && targetRole !== 'ADMIN')) ? 'var(--bg-card, #ffffff)' : 'transparent',
-                        color: (linkGroupTab === 'student' || (linkGroupTab === 'auto' && targetRole !== 'ADMIN')) ? 'var(--accent-primary, #4f46e5)' : 'var(--text-secondary)',
-                        boxShadow: (linkGroupTab === 'student' || (linkGroupTab === 'auto' && targetRole !== 'ADMIN')) ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
+                        background: (linkGroupTab === 'student' || (linkGroupTab === 'auto' && !STAFF_TARGET_ROLES.includes(targetRole))) ? 'var(--bg-card, #ffffff)' : 'transparent',
+                        color: (linkGroupTab === 'student' || (linkGroupTab === 'auto' && !STAFF_TARGET_ROLES.includes(targetRole))) ? 'var(--accent-primary, #4f46e5)' : 'var(--text-secondary)',
+                        boxShadow: (linkGroupTab === 'student' || (linkGroupTab === 'auto' && !STAFF_TARGET_ROLES.includes(targetRole))) ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
                       }}
                     >
                       Learner Links
@@ -953,9 +965,9 @@ export default function AdminNotificationCenterPage() {
                         border: 'none',
                         borderRadius: '4px',
                         cursor: 'pointer',
-                        background: (linkGroupTab === 'admin' || (linkGroupTab === 'auto' && targetRole === 'ADMIN')) ? 'var(--bg-card, #ffffff)' : 'transparent',
-                        color: (linkGroupTab === 'admin' || (linkGroupTab === 'auto' && targetRole === 'ADMIN')) ? 'var(--accent-primary, #4f46e5)' : 'var(--text-secondary)',
-                        boxShadow: (linkGroupTab === 'admin' || (linkGroupTab === 'auto' && targetRole === 'ADMIN')) ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
+                        background: (linkGroupTab === 'admin' || (linkGroupTab === 'auto' && STAFF_TARGET_ROLES.includes(targetRole))) ? 'var(--bg-card, #ffffff)' : 'transparent',
+                        color: (linkGroupTab === 'admin' || (linkGroupTab === 'auto' && STAFF_TARGET_ROLES.includes(targetRole))) ? 'var(--accent-primary, #4f46e5)' : 'var(--text-secondary)',
+                        boxShadow: (linkGroupTab === 'admin' || (linkGroupTab === 'auto' && STAFF_TARGET_ROLES.includes(targetRole))) ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
                       }}
                     >
                       Staff Links
@@ -996,7 +1008,7 @@ export default function AdminNotificationCenterPage() {
 
               {/* Quick Link Chips */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                {((linkGroupTab === 'admin' || (linkGroupTab === 'auto' && targetRole === 'ADMIN')) ? ADMIN_QUICK_LINKS : STUDENT_QUICK_LINKS).map((ql, idx) => {
+                {((linkGroupTab === 'admin' || (linkGroupTab === 'auto' && STAFF_TARGET_ROLES.includes(targetRole))) ? ADMIN_QUICK_LINKS : STUDENT_QUICK_LINKS).map((ql, idx) => {
                   const isSelected = linkUrl === ql.url;
                   return (
                     <button
@@ -1675,8 +1687,8 @@ export default function AdminNotificationCenterPage() {
                           gap: '5px',
                           whiteSpace: 'nowrap'
                         }}>
-                          <span>{b.targetRole === 'ALL' ? '👥' : b.targetRole === 'STUDENT' ? '🎓' : '🛡️'}</span>
-                          <span>{b.targetRole === 'ALL' ? 'All Users' : b.targetRole === 'STUDENT' ? 'Students' : 'Admins'}</span>
+                          <span>{(AUDIENCE_META[b.targetRole] || AUDIENCE_META.ALL).emoji}</span>
+                          <span>{(AUDIENCE_META[b.targetRole] || AUDIENCE_META.ALL).label}</span>
                         </span>
                       </td>
 

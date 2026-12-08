@@ -142,6 +142,10 @@ public class NotificationService {
             recipients = userRepository.findByRoleAndStatus(UserRole.student, UserStatus.active);
         } else if ("ADMIN".equalsIgnoreCase(targetRole) || "SUPER_ADMIN".equalsIgnoreCase(targetRole)) {
             recipients = userRepository.findByRoleInAndStatus(List.of(UserRole.super_admin, UserRole.admin), UserStatus.active);
+        } else if ("TUTOR".equalsIgnoreCase(targetRole) || "TRAINER".equalsIgnoreCase(targetRole)) {
+            recipients = userRepository.findByRoleAndStatus(UserRole.trainer, UserStatus.active);
+        } else if ("CONTENT_CREATOR".equalsIgnoreCase(targetRole)) {
+            recipients = userRepository.findByRoleAndStatus(UserRole.content_creator, UserStatus.active);
         } else {
             recipients = userRepository.findByStatus(UserStatus.active);
         }
@@ -175,7 +179,7 @@ public class NotificationService {
         int failureCount = 0;
         try {
             List<String> tokens;
-            if ("STUDENT".equalsIgnoreCase(targetRole) || "ADMIN".equalsIgnoreCase(targetRole)) {
+            if (!"ALL".equalsIgnoreCase(targetRole)) {
                 List<Long> userIds = recipients.stream().map(User::getId).toList();
                 tokens = fcmTokenRepository.findTokensByUserIds(userIds);
             } else {
