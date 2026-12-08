@@ -152,6 +152,7 @@ export default function AdminLiveSessionsPage() {
   const [, setTick] = useState(0);
   const tickRef = useRef(null);
   const recordingFileInputRef = useRef(null);
+  const editRecordingFileInputRef = useRef(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(null);
@@ -357,6 +358,10 @@ export default function AdminLiveSessionsPage() {
   const [editRecordingForm, setEditRecordingForm] = useState({ title: '', overview: '', url: '', duration: '', mediaAssetId: null });
   const [editRecordingTab, setEditRecordingTab] = useState('url'); // 'upload' | 'library' | 'url'
   const [copiedEditUrl, setCopiedEditUrl] = useState(false);
+  const [editUploadingVideo, setEditUploadingVideo] = useState(false);
+  const [editUploadProgress, setEditUploadProgress] = useState(0);
+  const [editUploadFileName, setEditUploadFileName] = useState('');
+  const [editSelectedMediaAsset, setEditSelectedMediaAsset] = useState(null);
   const [resourceModalRecording, setResourceModalRecording] = useState(null); // { recording, session }
   const [overviewModalRecording, setOverviewModalRecording] = useState(null); // { recording, session }
   const [overviewModalForm, setOverviewModalForm] = useState({ title: '', overview: '' });
@@ -888,6 +893,30 @@ export default function AdminLiveSessionsPage() {
     }
   }
 
+  async function handleUploadEditRecordingVideo(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setEditUploadingVideo(true);
+    setEditUploadProgress(0);
+    setEditUploadFileName(file.name);
+    try {
+      const uploaded = await uploadRecordingVideo(file, (pct) => setEditUploadProgress(pct));
+      setEditRecordingForm(prev => ({
+        ...prev,
+        url: uploaded.url,
+        mediaAssetId: uploaded.mediaAssetId || uploaded.id || null,
+      }));
+      setEditSelectedMediaAsset({ filename: file.name, originalName: file.name });
+      toast.success('Video uploaded securely — not publicly accessible outside the app!');
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to upload video';
+      toast.error(msg);
+    } finally {
+      setEditUploadingVideo(false);
+      if (editRecordingFileInputRef.current) editRecordingFileInputRef.current.value = '';
+    }
+  }
+
   function handleSelectRecordingMediaAsset(asset) {
     const url = getDirectMediaUrl(asset);
     setRecordingForm(prev => ({ ...prev, url, mediaAssetId: asset.id, cloudinaryPublicId: null, cloudinaryFormat: null }));
@@ -1102,6 +1131,7 @@ export default function AdminLiveSessionsPage() {
     });
     setEditRecordingTab(recording.mediaAssetId ? 'library' : 'url');
     setCopiedEditUrl(false);
+    setEditSelectedMediaAsset(null);
   }
 
   const handleCopyUrl = (urlToCopy) => {
@@ -3568,6 +3598,14 @@ export default function AdminLiveSessionsPage() {
                 <div style={{ display: 'flex', gap: '4px', background: 'var(--bg-card)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
                   <button
                     type="button"
+                    className={`btn btn-sm ${editRecordingTab === 'upload' ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{ flex: 1, gap: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                    onClick={() => setEditRecordingTab('upload')}
+                  >
+                    <i className="fa-solid fa-upload"></i> Upload Video
+                  </button>
+                  <button
+                    type="button"
                     className={`btn btn-sm ${editRecordingTab === 'url' ? 'btn-primary' : 'btn-ghost'}`}
                     style={{ flex: 1, gap: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                     onClick={() => setEditRecordingTab('url')}
@@ -3587,7 +3625,70 @@ export default function AdminLiveSessionsPage() {
                   </button>
                 </div>
 
-                {editRecordingTab === 'url' ? (
+                {editRecordingTab === 'upload' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div
+                      style={{
+                        border: '2px dashed var(--border-default)',
+                        borderRadius: 'var(--radius-lg)',
+                        padding: '32px 24px',
+                        textAlign: 'center',
+                        background: 'var(--bg-card)',
+                        cursor: editUploadingVideo ? 'default' : 'pointer'
+                      }}
+                      onClick={() => !editUploadingVideo && editRecordingFileInputRef.current?.click()}
+                    >
+                      <input
+                        ref={editRecordingFileInputRef}
+                        type="file"
+                        accept="video/*"
+                        style={{ display: 'none' }}
+                        onChange={handleUploadEditRecordingVideo}
+                      />
+                      {editUploadingVideo ? (
+                        <div style={{ color: 'var(--text-primary)', padding: '10px 0' }}>
+                          <i className="fa-solid fa-cloud-arrow-up fa-bounce" style={{ fontSize: '2.2rem', marginBottom: '12px', display: 'block', color: 'var(--primary)' }}></i>
+                          <div style={{ fontWeight: '700', fontSize: '0.95rem', marginBottom: '4px' }}>
+                            Uploading video to Cloudinary… {editUploadProgress}%
+                          </div>
+                          {editUploadFileName && (
+                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                              {editUploadFileName}
+                            </div>
+                          )}
+                          <div style={{ width: '100%', maxWidth: '360px', height: '10px', background: 'rgba(255,255,255,0.1)', borderRadius: '10px', margin: '0 auto', overflow: 'hidden' }}>
+                            <div style={{ width: `${editUploadProgress}%`, height: '100%', background: 'linear-gradient(90deg, #6366f1, #a855f7)', transition: 'width 0.2s ease', borderRadius: '10px' }} />
+                          </div>
+                        </div>
+                      ) : editSelectedMediaAsset && editRecordingForm.url ? (
+                        <div style={{ color: '#10b981' }} onClick={(e) => e.stopPropagation()}>
+                          <div style={{ fontWeight: '700', fontSize: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
+                            <i className="fa-solid fa-circle-check" style={{ color: '#10b981' }}></i>
+                            <span>Video Ready & Uploaded!</span>
+                          </div>
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                            {editSelectedMediaAsset.filename || editSelectedMediaAsset.originalName || 'Uploaded file'}
+                          </div>
+                          <div style={{ marginTop: '12px' }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={(e) => { e.stopPropagation(); setEditSelectedMediaAsset(null); setEditRecordingForm(prev => ({ ...prev, url: '', mediaAssetId: null })); }}
+                            >
+                              Replace Video
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ color: 'var(--text-muted)' }}>
+                          <i className="fa-solid fa-cloud-arrow-up" style={{ fontSize: '2.2rem', marginBottom: '10px', display: 'block', color: 'var(--primary)' }}></i>
+                          <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--text-primary)' }}>Click to upload a replacement recording</div>
+                          <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>MP4, WebM, MOV · Uploads directly to Cloudinary Media Library</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : editRecordingTab === 'url' ? (
                   <div className="form-group">
                     <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem' }}>Recording Video URL *</label>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
