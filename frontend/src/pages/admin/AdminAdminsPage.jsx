@@ -45,12 +45,15 @@ const TRAINER_DEFAULT_PATHS = new Set([
   '/admin/courses',
   '/admin/batches',
   '/admin/live-sessions',
-  '/admin/assessments'
+  '/admin/assessments',
+  '/admin/doubts',
+  '/admin/community'
 ]);
 
-// Trainers may schedule/manage their own batch's live classes, but everything
-// else they can see (courses, batches, assessments) is monitoring-only.
-const TRAINER_EDITABLE_PATHS = new Set(['/admin/live-sessions']);
+// Trainers may schedule/manage their own batch's live classes and reply to
+// doubts/messages for their own courses; everything else they can see
+// (courses, batches, assessments) is monitoring-only.
+const TRAINER_EDITABLE_PATHS = new Set(['/admin/live-sessions', '/admin/doubts', '/admin/community']);
 
 function getDefaultPermissions(role) {
   const map = {};
