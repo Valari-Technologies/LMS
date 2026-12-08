@@ -8,6 +8,8 @@ public record AdminStudentProgressResponse(
         String studentEmail,
         Long courseId,
         String courseName,
+        String courseType,
+        String planType,
         double progressPercent,
         long completedContents,
         long totalContents,

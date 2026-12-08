@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { getAdminProgress, getCategories } from '../../api/admin';
+import { getStudentEnrolledPlan } from '../../utils/courseSellingPlans';
 
 // Progress range options
 const PROGRESS_RANGES = [
@@ -168,6 +169,10 @@ export default function AdminProgressPage() {
                     ? p.studentName.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()
                     : 'S';
                   const percent = Math.round(p.progressPercent || 0);
+                  const isLiveCourse = p.courseType !== 'video';
+                  const plan = isLiveCourse
+                    ? getStudentEnrolledPlan(p.courseId, p.studentId, { planType: p.planType })
+                    : null;
 
                   return (
                     <tr key={`${p.studentId}-${p.courseId}-${idx}`}>
@@ -187,7 +192,7 @@ export default function AdminProgressPage() {
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Course #{p.courseId}</div>
                       </td>
                       <td>
-                        {(p.totalContents || 0) === 0 ? (
+                        {isLiveCourse ? (
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                             <span
                               style={{
@@ -196,16 +201,16 @@ export default function AdminProgressPage() {
                                 gap: '5px',
                                 padding: '3px 8px',
                                 borderRadius: '6px',
-                                background: 'var(--bg-surface, #f1f5f9)',
-                                border: '1px solid var(--border-default, #cbd5e1)',
+                                background: plan?.bgColor || 'var(--bg-surface, #f1f5f9)',
+                                border: `1px solid ${plan?.borderColor || 'var(--border-default, #cbd5e1)'}`,
                                 fontSize: '0.78rem',
                                 fontWeight: 600,
-                                color: 'var(--text-muted, #64748b)',
+                                color: plan?.color || 'var(--text-muted, #64748b)',
                               }}
-                              title="This course has no video curriculum lessons (recordings only)"
+                              title="Live-format course — progress % doesn't apply; this is the student's plan"
                             >
-                              <i className="fa-solid fa-video-slash" style={{ fontSize: '0.74rem', color: '#94a3b8' }}></i>
-                              <span>No videos</span>
+                              <i className={plan?.icon || 'fa-solid fa-tower-broadcast'} style={{ fontSize: '0.74rem' }}></i>
+                              <span>{plan?.shortName || plan?.name || 'Live Only'}</span>
                             </span>
                           </div>
                         ) : (
@@ -256,9 +261,9 @@ export default function AdminProgressPage() {
                         )}
                       </td>
                       <td>
-                        {(p.totalContents || 0) === 0 ? (
+                        {isLiveCourse ? (
                           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                            No videos
+                            {plan?.allowsLive && plan?.allowsRecordings ? 'Live + Recordings' : plan?.allowsLive ? 'Live classes only' : 'Recordings only'}
                           </span>
                         ) : (
                           <span style={{ fontSize: '0.88rem', fontWeight: '600', color: 'var(--text-primary)' }}>

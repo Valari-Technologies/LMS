@@ -61,6 +61,8 @@ public class AdminProgressController {
                     e.getStudent().getEmail(),
                     e.getCourse().getId(),
                     e.getCourse().getName(),
+                    e.getCourse().getCourseType(),
+                    e.getPlanType(),
                     cp.progressPercent(),
                     cp.completedContents(),
                     cp.totalContents(),
