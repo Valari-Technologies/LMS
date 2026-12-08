@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   listAdminBanners,
   createBanner,
@@ -397,8 +398,8 @@ export default function AdminBannersPage() {
           <span>Hero Banners (Top Carousel)</span>
         </button>
 
-        <a
-          href="/admin/promo-banner"
+        <Link
+          to="/admin/promo-banner"
           style={{
             padding: '8px 18px',
             fontWeight: 600,
@@ -419,7 +420,7 @@ export default function AdminBannersPage() {
         >
           <i className="fa-solid fa-rectangle-ad"></i>
           <span>Promo Banner (Course Section)</span>
-        </a>
+        </Link>
       </div>
 
       {/* Modern Studio Hero Header */}

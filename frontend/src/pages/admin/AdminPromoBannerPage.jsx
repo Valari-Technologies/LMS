@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   listAdminPromoBanners,
   getPromoBannerById,
@@ -655,8 +656,8 @@ export default function AdminPromoBannerPage() {
     <div style={{ padding: '3px 8px 32px 8px', maxWidth: '100%', margin: '0' }}>
       {/* Marketing Sub-navigation Tabs */}
       <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--ud-border)', marginBottom: '16px' }}>
-        <a
-          href="/admin/banners"
+        <Link
+          to="/admin/banners"
           style={{
             padding: '8px 16px',
             fontWeight: 600,
@@ -674,7 +675,7 @@ export default function AdminPromoBannerPage() {
         >
           <i className="fa-solid fa-image"></i>
           <span>Hero Banners (Top Carousel)</span>
-        </a>
+        </Link>
 
         <button
           type="button"
