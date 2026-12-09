@@ -1735,7 +1735,7 @@ export default function AdminLiveSessionsPage() {
                     onChange={(e) => setCreateForm({ ...createForm, courseId: e.target.value, batchId: '' })}
                   >
                     <option value="">Select a Course…</option>
-                    {courses.map((c) => (
+                    {courses.filter((c) => c.status === 'published').map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </select>
@@ -1944,9 +1944,11 @@ export default function AdminLiveSessionsPage() {
                     onChange={(e) => setEditForm({ ...editForm, courseId: e.target.value, batchId: '' })}
                   >
                     <option value="">Select a Course…</option>
-                    {courses.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
+                    {courses
+                      .filter((c) => c.status === 'published' || String(c.id) === String(editForm.courseId))
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
                   </select>
                 </div>
 

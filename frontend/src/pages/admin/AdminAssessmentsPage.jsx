@@ -919,7 +919,7 @@ export default function AdminAssessmentsPage() {
                   }}
                 >
                   <option value="">-- Choose a Course --</option>
-                  {courses.map(c => (
+                  {courses.filter(c => c.status === 'published').map(c => (
                     <option key={c.id} value={c.id}>{c.title || c.name}</option>
                   ))}
                 </select>
