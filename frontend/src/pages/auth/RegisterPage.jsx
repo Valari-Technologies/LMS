@@ -231,7 +231,7 @@ export default function RegisterPage() {
                   <div className="form-group">
                     <label className="form-label">Email Address</label>
                     <input
-                      type="email"
+                      type="text"
                       name="email"
                       className="form-control"
                       placeholder="jane@organization.com"

@@ -190,7 +190,7 @@ export default function LoginPage() {
               <div className="form-group">
                 <label className="form-label">Email Address</label>
                 <input 
-                  type="email" 
+                  type="text"
                   className="form-control" 
                   placeholder="name@organization.com"
                   value={email} 
