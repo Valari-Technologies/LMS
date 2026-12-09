@@ -16,6 +16,10 @@ public record SessionAttendanceSheetResponse(
         int presentCount,
         int absentCount,
         double attendancePercentage,
+        int atLeast90PercentCount,
+        double averageAttendancePercentage,
+        Long totalMeetingDurationSeconds,
+        Long liveParticipantCount,
         List<StudentAttendanceItem> students
 ) {
     public record StudentAttendanceItem(
@@ -25,6 +29,9 @@ public record SessionAttendanceSheetResponse(
             String profileImage,
             String status,
             Instant attendedAt,
-            Instant joinTime
+            Instant joinTime,
+            Instant leaveTime,
+            int attendedDurationSeconds,
+            double attendancePercentage
     ) {}
 }

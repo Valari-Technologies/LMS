@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getLiveClassroomJoinInfo } from '../api/live';
-import { recordStudentAttendance } from '../utils/attendanceStorage';
-import JitsiMeetClassroom from '../components/JitsiMeetClassroom';
 
 export default function LiveClassroomPage({ role = 'student' }) {
   const { sessionId } = useParams();
@@ -27,13 +25,6 @@ export default function LiveClassroomPage({ role = 'student' }) {
         const data = await getLiveClassroomJoinInfo(sessionId);
         if (active) {
           setJoinInfo(data);
-          // Automatically record attendance for student on live join
-          if (role !== 'admin' && role !== 'super_admin' && role !== 'superadmin') {
-            recordStudentAttendance(sessionId, user, {
-              courseId: data?.courseId,
-              sessionTitle: data?.sessionTitle || data?.title
-            });
-          }
         }
       } catch (err) {
         if (active) {
@@ -59,24 +50,19 @@ export default function LiveClassroomPage({ role = 'student' }) {
     };
   }, [sessionId]);
 
-  // Dedicated effect to record attendance reliably as soon as user & sessionId are present
-  useEffect(() => {
-    if (!sessionId) return;
-    const isStaff = user?.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user.role.toLowerCase()) : false;
-    if (role === 'student' && !isStaff) {
-      recordStudentAttendance(sessionId, user, {
-        courseId: joinInfo?.courseId,
-        sessionTitle: joinInfo?.sessionTitle || joinInfo?.title
-      });
-    }
-  }, [sessionId, user, role, joinInfo?.courseId, joinInfo?.sessionTitle, joinInfo?.title]);
-
   const handleLeave = () => {
     const isAdminRole = role === 'admin' || role === 'super_admin' || role === 'superadmin';
     if (isAdminRole) {
       navigate('/admin/live-sessions');
     } else {
       navigate('/student/live-classes');
+    }
+  };
+
+  const handleJoinZoom = () => {
+    const url = joinInfo?.isModerator ? (joinInfo?.zoomStartUrl || joinInfo?.zoomJoinUrl) : joinInfo?.zoomJoinUrl;
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -115,7 +101,7 @@ export default function LiveClassroomPage({ role = 'student' }) {
         <div style={{ textAlign: 'center' }}>
           <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800 }}>Verifying Classroom Access…</h2>
           <p style={{ margin: '8px 0 0', color: '#94a3b8', fontSize: '0.9rem' }}>
-            Checking course enrollment and connecting to OneTutor secure classroom
+            Checking course enrollment and preparing your Zoom link
           </p>
         </div>
       </div>
@@ -205,97 +191,82 @@ export default function LiveClassroomPage({ role = 'student' }) {
     );
   }
 
-  // 3. Live Classroom Environment
+  // 3. Join card — redirects to Zoom instead of embedding a meeting SDK
+  const hasJoinUrl = Boolean(joinInfo.isModerator ? (joinInfo.zoomStartUrl || joinInfo.zoomJoinUrl) : joinInfo.zoomJoinUrl);
+  const isLive = (joinInfo.status || '').toLowerCase() === 'live';
+  const isCompleted = (joinInfo.status || '').toLowerCase() === 'completed';
+  const isCancelled = (joinInfo.status || '').toLowerCase() === 'cancelled';
+
   return (
     <div
       style={{
         width: '100vw',
         height: '100vh',
         display: 'flex',
-        flexDirection: 'column',
-        background: '#090d16',
-        overflow: 'hidden',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 60%)',
+        padding: '24px',
+        boxSizing: 'border-box',
       }}
     >
-      {/* Top Classroom Control Bar */}
-      <header
+      <div
         style={{
-          height: '60px',
-          background: 'linear-gradient(90deg, #0f172a 0%, #1e1b4b 100%)',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 20px',
+          maxWidth: '560px',
+          width: '100%',
+          position: 'relative',
+          background: '#111827',
+          borderRadius: '20px',
+          padding: '40px',
+          border: '1px solid rgba(255,255,255,0.08)',
+          boxShadow: '0 32px 64px rgba(0,0,0,0.55)',
           color: '#ffffff',
-          zIndex: 20,
-          flexShrink: 0,
+          textAlign: 'center',
         }}
       >
-        {/* Left: Leave & Title */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
-          <button
-            type="button"
-            onClick={handleLeave}
-            className="btn btn-sm btn-secondary"
-            style={{
-              padding: '6px 14px',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              gap: '6px',
-              borderRadius: '8px',
-              background: 'rgba(255,255,255,0.1)',
-              borderColor: 'rgba(255,255,255,0.15)',
-              color: '#ffffff',
-            }}
-            title="Leave classroom and return to OneTutor"
-          >
-            <i className="fa-solid fa-arrow-left" />
-            <span>Leave Classroom</span>
-          </button>
+        <button
+          type="button"
+          onClick={handleLeave}
+          className="btn btn-sm btn-secondary"
+          style={{
+            position: 'absolute',
+            top: '24px',
+            left: '24px',
+            padding: '6px 14px',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+            borderRadius: '8px',
+            background: 'rgba(255,255,255,0.08)',
+            borderColor: 'rgba(255,255,255,0.15)',
+            color: '#ffffff',
+          }}
+        >
+          <i className="fa-solid fa-arrow-left" style={{ marginRight: '6px' }} />
+          Back
+        </button>
 
-          <div style={{ height: '24px', width: '1px', background: 'rgba(255,255,255,0.15)' }} />
-
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span
-                style={{
-                  fontSize: '0.95rem',
-                  fontWeight: 800,
-                  color: '#ffffff',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  maxWidth: '340px',
-                }}
-              >
-                {joinInfo.title}
-              </span>
-            </div>
-            <div
-              style={{
-                fontSize: '0.78rem',
-                color: '#94a3b8',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: '340px',
-              }}
-            >
-              Course: <strong style={{ color: '#cbd5e1' }}>{joinInfo.courseName}</strong>
-            </div>
-          </div>
+        <div
+          style={{
+            width: '72px',
+            height: '72px',
+            margin: '0 auto 20px',
+            borderRadius: '50%',
+            background: 'rgba(37, 99, 235, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <i className="fa-solid fa-video" style={{ fontSize: '2rem', color: '#60a5fa' }} />
         </div>
 
-        {/* Right: Badges & Status */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
-          {/* Glowing Red Live Indicator */}
+        {isLive ? (
           <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '4px 10px',
+              padding: '4px 12px',
               background: 'rgba(239, 68, 68, 0.18)',
               border: '1px solid rgba(239, 68, 68, 0.4)',
               borderRadius: '20px',
@@ -303,6 +274,7 @@ export default function LiveClassroomPage({ role = 'student' }) {
               fontSize: '0.75rem',
               fontWeight: 800,
               letterSpacing: '0.5px',
+              marginBottom: '14px',
             }}
           >
             <span
@@ -323,36 +295,61 @@ export default function LiveClassroomPage({ role = 'student' }) {
             `}</style>
             <span>LIVE NOW</span>
           </div>
+        ) : null}
 
-          {/* Role badge */}
-          <div
-            style={{
-              padding: '4px 10px',
-              borderRadius: '20px',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              background: joinInfo.isModerator ? 'rgba(99, 102, 241, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-              border: `1px solid ${joinInfo.isModerator ? 'rgba(99, 102, 241, 0.5)' : 'rgba(16, 185, 129, 0.5)'}`,
-              color: joinInfo.isModerator ? '#a5b4fc' : '#6ee7b7',
-            }}
-          >
-            <i className={`fa-solid ${joinInfo.isModerator ? 'fa-shield-halved' : 'fa-user-graduate'}`} style={{ marginRight: '5px' }} />
-            {joinInfo.isModerator ? 'Host / Moderator' : 'Enrolled Student'}
-          </div>
-        </div>
-      </header>
+        <h2 style={{ margin: '0 0 6px', fontSize: '1.4rem', fontWeight: 800 }}>{joinInfo.title}</h2>
+        <p style={{ margin: '0 0 24px', color: '#94a3b8', fontSize: '0.9rem' }}>
+          {joinInfo.courseName}
+          {joinInfo.batchName ? ` • ${joinInfo.batchName}` : ''}
+        </p>
 
-      {/* Main Jitsi Meeting Embedded Container */}
-      <main style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-        <JitsiMeetClassroom
-          domain={joinInfo.domain || 'meet.jit.si'}
-          roomName={joinInfo.roomName}
-          userDisplayName={joinInfo.userDisplayName || user?.name || 'OneTutor User'}
-          userEmail={joinInfo.userEmail || user?.email || ''}
-          isModerator={joinInfo.isModerator}
-          onLeave={handleLeave}
-        />
-      </main>
+        {isCancelled ? (
+          <p style={{ color: '#f87171', fontWeight: 600, marginBottom: '8px' }}>
+            This live class has been cancelled.
+          </p>
+        ) : isCompleted ? (
+          <p style={{ color: '#94a3b8', marginBottom: '8px' }}>
+            This class has already ended. Check your dashboard for the recording once it's published.
+          </p>
+        ) : !hasJoinUrl ? (
+          <p style={{ color: '#fbbf24', marginBottom: '8px' }}>
+            The Zoom meeting link isn't ready yet. Please check back closer to the scheduled time or contact your administrator.
+          </p>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={handleJoinZoom}
+              className="btn btn-primary"
+              style={{
+                padding: '14px 32px',
+                fontSize: '1rem',
+                fontWeight: 800,
+                borderRadius: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '10px',
+                background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
+                border: 'none',
+                boxShadow: '0 12px 24px rgba(37, 99, 235, 0.35)',
+              }}
+            >
+              <i className="fa-solid fa-up-right-from-square" />
+              {joinInfo.isModerator ? 'Start Meeting on Zoom' : 'Join Live Class on Zoom'}
+            </button>
+
+            <p style={{ margin: '18px 0 0', color: '#64748b', fontSize: '0.8rem', lineHeight: 1.5 }}>
+              Opens in a new tab. {joinInfo.isModerator ? '' : "Your attendance is tracked automatically from the time you spend connected — no need to do anything else."}
+              {joinInfo.zoomPassword ? (
+                <>
+                  <br />
+                  Meeting passcode: <strong style={{ color: '#cbd5e1' }}>{joinInfo.zoomPassword}</strong>
+                </>
+              ) : null}
+            </p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

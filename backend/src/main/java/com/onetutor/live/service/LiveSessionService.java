@@ -17,6 +17,7 @@ import com.onetutor.live.entity.LiveSessionStatus;
 import com.onetutor.live.entity.SessionRecording;
 import com.onetutor.live.entity.LiveSessionAttendance;
 import com.onetutor.live.entity.SessionRecordingRating;
+import com.onetutor.live.entity.ZoomMeeting;
 import com.onetutor.live.repository.LiveSessionAttendanceRepository;
 import com.onetutor.live.repository.LiveSessionRepository;
 import com.onetutor.live.repository.SessionRecordingRatingRepository;
@@ -57,7 +58,7 @@ public class LiveSessionService {
     private final SectionRepository sectionRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final com.onetutor.media.repository.MediaAssetRepository mediaAssetRepository;
-    private final LiveMeetingProvider meetingProvider;
+    private final ZoomMeetingService zoomMeetingService;
     private final AuditService auditService;
     private final com.onetutor.batches.repository.BatchRepository batchRepository;
     private final com.onetutor.notifications.service.NotificationService notificationService;
@@ -80,7 +81,7 @@ public class LiveSessionService {
                               SectionRepository sectionRepository,
                               EnrollmentRepository enrollmentRepository,
                               com.onetutor.media.repository.MediaAssetRepository mediaAssetRepository,
-                              LiveMeetingProvider meetingProvider,
+                              ZoomMeetingService zoomMeetingService,
                               AuditService auditService,
                               com.onetutor.batches.repository.BatchRepository batchRepository,
                               com.onetutor.notifications.service.NotificationService notificationService,
@@ -96,7 +97,7 @@ public class LiveSessionService {
         this.sectionRepository = sectionRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.mediaAssetRepository = mediaAssetRepository;
-        this.meetingProvider = meetingProvider;
+        this.zoomMeetingService = zoomMeetingService;
         this.auditService = auditService;
         this.batchRepository = batchRepository;
         this.notificationService = notificationService;
@@ -114,7 +115,7 @@ public class LiveSessionService {
                               SectionRepository sectionRepository,
                               EnrollmentRepository enrollmentRepository,
                               com.onetutor.media.repository.MediaAssetRepository mediaAssetRepository,
-                              LiveMeetingProvider meetingProvider,
+                              ZoomMeetingService zoomMeetingService,
                               AuditService auditService,
                               com.onetutor.batches.repository.BatchRepository batchRepository,
                               com.onetutor.notifications.service.NotificationService notificationService,
@@ -124,7 +125,7 @@ public class LiveSessionService {
                               UserRepository userRepository,
                               com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
         this(liveSessionRepository, sessionRecordingRepository, courseRepository, sectionRepository,
-                enrollmentRepository, mediaAssetRepository, meetingProvider, auditService, batchRepository,
+                enrollmentRepository, mediaAssetRepository, zoomMeetingService, auditService, batchRepository,
                 notificationService, subtitleService, sessionRecordingRatingRepository,
                 liveSessionAttendanceRepository, userRepository, trainerScopeService, null);
     }
@@ -135,13 +136,13 @@ public class LiveSessionService {
                               SectionRepository sectionRepository,
                               EnrollmentRepository enrollmentRepository,
                               com.onetutor.media.repository.MediaAssetRepository mediaAssetRepository,
-                              LiveMeetingProvider meetingProvider,
+                              ZoomMeetingService zoomMeetingService,
                               AuditService auditService,
                               com.onetutor.batches.repository.BatchRepository batchRepository,
                               com.onetutor.notifications.service.NotificationService notificationService,
                               com.onetutor.subtitles.service.SubtitleService subtitleService) {
         this(liveSessionRepository, sessionRecordingRepository, courseRepository, sectionRepository,
-                enrollmentRepository, mediaAssetRepository, meetingProvider, auditService, batchRepository,
+                enrollmentRepository, mediaAssetRepository, zoomMeetingService, auditService, batchRepository,
                 notificationService, subtitleService, null, null, null,
                 new com.onetutor.batches.service.TrainerScopeService(batchRepository));
     }
@@ -152,12 +153,12 @@ public class LiveSessionService {
                               SectionRepository sectionRepository,
                               EnrollmentRepository enrollmentRepository,
                               com.onetutor.media.repository.MediaAssetRepository mediaAssetRepository,
-                              LiveMeetingProvider meetingProvider,
+                              ZoomMeetingService zoomMeetingService,
                               AuditService auditService,
                               com.onetutor.batches.repository.BatchRepository batchRepository,
                               com.onetutor.notifications.service.NotificationService notificationService) {
         this(liveSessionRepository, sessionRecordingRepository, courseRepository, sectionRepository,
-                enrollmentRepository, mediaAssetRepository, meetingProvider, auditService, batchRepository,
+                enrollmentRepository, mediaAssetRepository, zoomMeetingService, auditService, batchRepository,
                 notificationService, null, null, null, null,
                 new com.onetutor.batches.service.TrainerScopeService(batchRepository));
     }
@@ -191,19 +192,18 @@ public class LiveSessionService {
         session.setDescription(req.description());
         session.setScheduledAt(req.scheduledAt());
         session.setEndTime(req.endTime());
-
-        String meetingUrl = req.meetingUrl() != null ? req.meetingUrl().trim() : "";
-        if (meetingUrl.isBlank()) {
-            String randomCode = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10);
-            meetingUrl = "https://meet.jit.si/OneTutor-Course" + course.getId() + "-" + randomCode;
-        } else if (!meetingUrl.startsWith("http://") && !meetingUrl.startsWith("https://")) {
-            meetingUrl = "https://meet.jit.si/" + meetingUrl;
-        }
-        session.setMeetingUrl(meetingUrl);
-
         session.setStatus(LiveSessionStatus.upcoming);
 
         liveSessionRepository.save(session);
+
+        // Auto-create the backing Zoom meeting. Best-effort: if Zoom isn't configured yet (e.g.
+        // during initial rollout) we still let the session get created so course management isn't
+        // blocked — getJoinInfo/adminList fall back gracefully when no ZoomMeeting exists.
+        try {
+            zoomMeetingService.createForSession(session);
+        } catch (Exception e) {
+            log.warn("[LiveSessionService] Failed to auto-create Zoom meeting for session #{}: {}", session.getId(), e.getMessage());
+        }
 
         auditService.log(actor, "CREATE_LIVE_SESSION", "LiveSession", session.getId(),
                 "Scheduled live session: " + session.getTitle() + " for course " + course.getName() +
@@ -226,7 +226,7 @@ public class LiveSessionService {
             // Log and ignore to prevent failing live session creation
         }
 
-        return LiveSessionResponse.from(session, meetingProvider.getJoinUrl(session.getMeetingUrl()));
+        return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
     }
 
     @Transactional
@@ -256,15 +256,13 @@ public class LiveSessionService {
             }
             session.setBatch(null);
         }
+        boolean scheduleChanged = req.scheduledAt() != null && !req.scheduledAt().equals(session.getScheduledAt());
         if (req.title() != null && !req.title().isBlank()) session.setTitle(req.title().trim());
         if (req.description() != null) session.setDescription(req.description());
         if (req.scheduledAt() != null) session.setScheduledAt(req.scheduledAt());
-        if (req.meetingUrl() != null) {
-            String meetingUrl = req.meetingUrl().trim();
-            if (!meetingUrl.isBlank() && !meetingUrl.startsWith("http://") && !meetingUrl.startsWith("https://")) {
-                meetingUrl = "https://meet.jit.si/" + meetingUrl;
-            }
-            session.setMeetingUrl(meetingUrl);
+        if (req.endTime() != null) {
+            scheduleChanged = scheduleChanged || !req.endTime().equals(session.getEndTime());
+            session.setEndTime(req.endTime());
         }
 
         if (req.status() != null && !req.status().isBlank()) {
@@ -287,6 +285,14 @@ public class LiveSessionService {
         auditService.log(actor, "UPDATE_LIVE_SESSION", "LiveSession", session.getId(),
                 "Updated live session: " + session.getTitle());
 
+        if (scheduleChanged) {
+            try {
+                zoomMeetingService.syncForSessionUpdate(session, zoomMeetingService.findBySession(session).orElse(null));
+            } catch (Exception e) {
+                log.warn("[LiveSessionService] Failed to sync Zoom meeting for session #{}: {}", session.getId(), e.getMessage());
+            }
+        }
+
         // Notify enrolled students when class starts live
         if (session.getStatus() == LiveSessionStatus.live && oldStatus != LiveSessionStatus.live) {
             try {
@@ -306,7 +312,7 @@ public class LiveSessionService {
             }
         }
 
-        return LiveSessionResponse.from(session, meetingProvider.getJoinUrl(session.getMeetingUrl()));
+        return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
     }
 
     @Transactional
@@ -315,12 +321,18 @@ public class LiveSessionService {
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
         trainerScopeService.assertOwnsBatch(actor, session.getBatch());
 
+        try {
+            zoomMeetingService.findBySession(session).ifPresent(zoomMeetingService::deleteForSession);
+        } catch (Exception e) {
+            log.warn("[LiveSessionService] Failed to delete Zoom meeting for cancelled session #{}: {}", session.getId(), e.getMessage());
+        }
+
         session.setStatus(LiveSessionStatus.cancelled);
         liveSessionRepository.save(session);
         auditService.log(actor, "CANCEL_LIVE_SESSION", "LiveSession", session.getId(),
                 "Cancelled live session: " + session.getTitle());
 
-        return LiveSessionResponse.from(session, meetingProvider.getJoinUrl(session.getMeetingUrl()));
+        return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
     }
 
     @Transactional
@@ -562,7 +574,7 @@ public class LiveSessionService {
         }
         if (session.getStatus() == LiveSessionStatus.completed) {
             // Already completed — return existing session idempotently
-            return LiveSessionResponse.from(session, meetingProvider.getJoinUrl(session.getMeetingUrl()));
+            return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
         }
 
         session.setStatus(LiveSessionStatus.completed);
@@ -570,7 +582,7 @@ public class LiveSessionService {
         auditService.log(actor, "COMPLETE_LIVE_SESSION", "LiveSession", session.getId(),
                 "Manually completed live session: " + session.getTitle());
 
-        return LiveSessionResponse.from(session, meetingProvider.getJoinUrl(session.getMeetingUrl()));
+        return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
     }
 
     /** Returns the start of today (midnight) for use in auto-complete threshold. */
@@ -632,7 +644,7 @@ public class LiveSessionService {
         } else {
             page = liveSessionRepository.filterSessions(courseId, batchId, status, pageable);
         }
-        return PageResponse.from(page.map(s -> toSessionResponseWithRatings(s, meetingProvider.getJoinUrl(s.getMeetingUrl()), true, null, true)));
+        return PageResponse.from(page.map(s -> toSessionResponseWithRatings(s, zoomMeetingService.getJoinUrlForSession(s), true, null, true)));
     }
 
     @Transactional
@@ -681,7 +693,7 @@ public class LiveSessionService {
                     boolean canJoin = (s.getBatch() == null) ? courseEnrolled : true;
                     return toSessionResponseWithRatings(
                             s,
-                            meetingProvider.getJoinUrl(s.getMeetingUrl()),
+                            zoomMeetingService.getJoinUrlForSession(s),
                             canJoin,
                             student
                     );
@@ -785,7 +797,7 @@ public class LiveSessionService {
 
         LiveSession session = liveSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        return LiveSessionResponse.from(session, meetingProvider.getJoinUrl(session.getMeetingUrl()));
+        return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
     }
 
     @Transactional
@@ -829,53 +841,34 @@ public class LiveSessionService {
                 }
             }
 
-            // Automatically record / mark attendance for student
-            try {
-                if (liveSessionAttendanceRepository != null) {
-                    var attOpt = liveSessionAttendanceRepository.findBySessionIdAndStudentId(session.getId(), actor.getId());
-                    if (attOpt.isEmpty()) {
-                        LiveSessionAttendance att = new LiveSessionAttendance();
-                        att.setSession(session);
-                        att.setStudent(actor);
-                        att.setCourse(session.getCourse());
-                        att.setBatch(session.getBatch());
-                        att.setStatus("PRESENT");
-                        att.setAttendedAt(Instant.now());
-                        att.setJoinTime(Instant.now());
-                        liveSessionAttendanceRepository.save(att);
-                        log.info("[LiveSessionService] Automatically recorded attendance for student #{} in session #{}", actor.getId(), session.getId());
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("[LiveSessionService] Failed to auto-record attendance for student #{}: {}", actor.getId(), e.getMessage());
-            }
+            // Attendance is no longer written here on page-open — it's measured server-side from
+            // real Zoom join/leave time and finalized after the meeting ends (see
+            // ZoomAttendanceFinalizationService). Writing a row here would mark a student PRESENT
+            // the instant they merely opened the page, which is exactly the bug this migration fixes.
         }
 
-        String meetingUrl = session.getMeetingUrl();
-        if (meetingUrl == null || meetingUrl.isBlank()) {
-            String generatedRoom = "OneTutor-Course" + session.getCourse().getId() + "-" + session.getId();
-            meetingUrl = "https://meet.jit.si/" + generatedRoom;
-            session.setMeetingUrl(meetingUrl);
-            liveSessionRepository.save(session);
+        Optional<ZoomMeeting> zoomMeetingOpt = zoomMeetingService.findBySession(session);
+
+        String zoomJoinUrl;
+        String zoomStartUrl = null;
+        Long zoomMeetingNumber = null;
+        String zoomPassword = null;
+
+        if (zoomMeetingOpt.isPresent()) {
+            ZoomMeeting meeting = zoomMeetingOpt.get();
+            zoomMeetingNumber = meeting.getZoomMeetingId();
+            zoomPassword = meeting.getPassword();
+            if (isAdmin) {
+                zoomStartUrl = meeting.getStartUrl();
+                zoomJoinUrl = meeting.getJoinUrl();
+            } else {
+                zoomJoinUrl = zoomMeetingService.ensureRegistrantJoinUrl(meeting, actor);
+            }
+        } else {
+            // Legacy session predating the Zoom migration, or Zoom isn't configured on this
+            // environment yet — fall back to whatever meeting URL is stored on the session.
+            zoomJoinUrl = session.getMeetingUrl();
         }
-
-        String domain = "meet.jit.si";
-        String roomName = "OneTutor-Course" + session.getCourse().getId() + "-" + session.getId();
-
-        try {
-            String cleanUrl = meetingUrl.trim();
-            if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
-                cleanUrl = "https://" + cleanUrl;
-            }
-            java.net.URI uri = java.net.URI.create(cleanUrl);
-            if (uri.getHost() != null && !uri.getHost().isBlank()) {
-                domain = uri.getHost();
-            }
-            String path = uri.getPath();
-            if (path != null && path.length() > 1) {
-                roomName = path.startsWith("/") ? path.substring(1) : path;
-            }
-        } catch (Exception ignored) {}
 
         return new LiveClassroomJoinInfo(
                 session.getId(),
@@ -887,9 +880,10 @@ public class LiveSessionService {
                 session.getDescription(),
                 session.getScheduledAt(),
                 session.getEndTime(),
-                meetingUrl,
-                roomName,
-                domain,
+                zoomJoinUrl,
+                zoomStartUrl,
+                zoomMeetingNumber,
+                zoomPassword,
                 actor.getName() != null ? actor.getName() : "OneTutor User",
                 actor.getEmail() != null ? actor.getEmail() : "",
                 isAdmin,
@@ -1350,7 +1344,10 @@ public class LiveSessionService {
                     student.getProfileImage(),
                     status,
                     att != null ? att.getAttendedAt() : null,
-                    att != null ? att.getJoinTime() : null
+                    att != null ? att.getJoinTime() : null,
+                    att != null ? att.getLeaveTime() : null,
+                    att != null && att.getTotalAttendedSeconds() != null ? att.getTotalAttendedSeconds() : 0,
+                    att != null && att.getAttendancePercentage() != null ? att.getAttendancePercentage() : 0.0
             ));
         }
 
@@ -1370,7 +1367,10 @@ public class LiveSessionService {
                         student.getProfileImage(),
                         isPresent ? "PRESENT" : "ABSENT",
                         att.getAttendedAt(),
-                        att.getJoinTime()
+                        att.getJoinTime(),
+                        att.getLeaveTime(),
+                        att.getTotalAttendedSeconds() != null ? att.getTotalAttendedSeconds() : 0,
+                        att.getAttendancePercentage() != null ? att.getAttendancePercentage() : 0.0
                 ));
             }
         }
@@ -1378,6 +1378,17 @@ public class LiveSessionService {
         int total = studentItems.size();
         int absentCount = Math.max(0, total - presentCount);
         double rate = total > 0 ? Math.round((presentCount * 100.0 / total) * 10.0) / 10.0 : 100.0;
+        int atLeast90Count = (int) studentItems.stream().filter(it -> it.attendancePercentage() >= 90.0).count();
+        double avgAttendancePercentage = total > 0
+                ? Math.round(studentItems.stream().mapToDouble(com.onetutor.live.dto.SessionAttendanceSheetResponse.StudentAttendanceItem::attendancePercentage).average().orElse(0.0) * 10.0) / 10.0
+                : 0.0;
+
+        Long totalMeetingDurationSeconds = zoomMeetingService.findBySession(session)
+                .map(ZoomMeeting::getActualDurationSeconds)
+                .orElse(null);
+        Long liveParticipantCount = session.getStatus() == LiveSessionStatus.live
+                ? zoomMeetingService.findBySession(session).map(m -> zoomMeetingService.getLiveParticipantCount(m.getZoomMeetingId())).orElse(null)
+                : null;
 
         return new com.onetutor.live.dto.SessionAttendanceSheetResponse(
                 session.getId(),
@@ -1392,8 +1403,22 @@ public class LiveSessionService {
                 presentCount,
                 absentCount,
                 rate,
+                atLeast90Count,
+                avgAttendancePercentage,
+                totalMeetingDurationSeconds,
+                liveParticipantCount,
                 studentItems
         );
+    }
+
+    @Transactional(readOnly = true)
+    public long getLiveParticipantCount(Long sessionId, User actor) {
+        LiveSession session = liveSessionRepository.findById(sessionId)
+                .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
+        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        return zoomMeetingService.findBySession(session)
+                .map(m -> zoomMeetingService.getLiveParticipantCount(m.getZoomMeetingId()))
+                .orElse(0L);
     }
 
     @Transactional
@@ -1408,6 +1433,7 @@ public class LiveSessionService {
         if (attOpt.isPresent()) {
             LiveSessionAttendance att = attOpt.get();
             att.setStatus(newStatus);
+            att.setAttendanceSource("MANUAL");
             if ("PRESENT".equalsIgnoreCase(newStatus) && att.getAttendedAt() == null) {
                 att.setAttendedAt(Instant.now());
                 att.setJoinTime(Instant.now());

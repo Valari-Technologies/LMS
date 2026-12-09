@@ -17,7 +17,9 @@ import {
   togglePublishRecordingRating,
   deleteRecordingRating,
   getSessionAttendance,
-  markAdminSessionAttendance
+  markAdminSessionAttendance,
+  getLiveParticipantCount,
+  exportSessionAttendance
 } from '../../api/live';
 import { listMedia, uploadMedia } from '../../api/media';
 import { listAdminCourses } from '../../api/courses';
@@ -25,12 +27,7 @@ import { listSections } from '../../api/sections';
 import { listContents } from '../../api/contents';
 import { getCourseBatches, getAdminBatches, getBatchStudents } from '../../api/batches';
 import { getAdminEnrollments } from '../../api/admin';
-import {
-  getStoredAttendanceRecords,
-  getSessionAttendanceSheet,
-  markStudentAttendanceOverride,
-  recordStudentAttendance
-} from '../../utils/attendanceStorage';
+import { getSessionAttendanceSheet } from '../../utils/liveAttendanceCompute';
 import { useNotification, confirmDialog } from '../../context/NotificationContext';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { usePermission } from '../../hooks/usePermission';
@@ -160,20 +157,36 @@ export default function AdminLiveSessionsPage() {
   const [sessionAttendanceModal, setSessionAttendanceModal] = useState(null);
   const [sessionAttendanceFilter, setSessionAttendanceFilter] = useState('ALL');
   const [sessionAttendanceSearch, setSessionAttendanceSearch] = useState('');
-  const [attendanceRecords, setAttendanceRecords] = useState(() => getStoredAttendanceRecords());
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [liveParticipantCount, setLiveParticipantCount] = useState(null);
+  const [exportingAttendance, setExportingAttendance] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Poll the live participant count while the attendance modal is open for a session that's
+  // currently STARTED on Zoom — self-healing from zoom_attendance_sessions, no stored counter.
   useEffect(() => {
-    const handleAttendanceChange = () => {
-      setAttendanceRecords(getStoredAttendanceRecords());
+    if (!sessionAttendanceModal?.session?.id) {
+      setLiveParticipantCount(null);
+      return;
+    }
+    const isLive = (sessionAttendanceModal.session.status || '').toLowerCase() === 'live';
+    if (!isLive) {
+      setLiveParticipantCount(null);
+      return;
+    }
+    let active = true;
+    const poll = () => {
+      getLiveParticipantCount(sessionAttendanceModal.session.id).then(count => {
+        if (active) setLiveParticipantCount(count);
+      });
     };
-    window.addEventListener('onetutor_attendance_updated', handleAttendanceChange);
-    window.addEventListener('storage', handleAttendanceChange);
+    poll();
+    const interval = setInterval(poll, 10000);
     return () => {
-      window.removeEventListener('onetutor_attendance_updated', handleAttendanceChange);
-      window.removeEventListener('storage', handleAttendanceChange);
+      active = false;
+      clearInterval(interval);
     };
-  }, []);
+  }, [sessionAttendanceModal?.session?.id, sessionAttendanceModal?.session?.status]);
 
   async function openSessionAttendance(session) {
     const sBatchId = session.batchId || session.batch?.id;
@@ -189,38 +202,31 @@ export default function AdminLiveSessionsPage() {
 
     try {
       let combinedStudents = [];
+      let backendRecords = [];
+      let backendSheet = null;
 
-      // 1. Fetch live attendance sheet from backend API
+      // 1. Fetch the real Zoom-measured attendance sheet from the backend (authoritative).
       try {
-        const backendSheet = await getSessionAttendance(session.id);
+        backendSheet = await getSessionAttendance(session.id);
         if (backendSheet?.students && Array.isArray(backendSheet.students) && backendSheet.students.length > 0) {
           combinedStudents = backendSheet.students.map(st => ({
             studentId: st.studentId,
             studentName: st.studentName,
             studentEmail: st.studentEmail,
-            profileImage: st.profileImage,
-            status: st.status || st.attendanceStatus,
-            attendedAt: st.attendedAt || st.joinTime
+            profileImage: st.profileImage
           }));
-
-          // Synchronize each verified student into local records so sheet and calculations match database
-          backendSheet.students.forEach(st => {
-            if ((st.attendanceStatus || st.status) === 'PRESENT') {
-              recordStudentAttendance(session.id, {
-                id: st.studentId,
-                studentId: st.studentId,
-                email: st.studentEmail,
-                studentEmail: st.studentEmail,
-                name: st.studentName,
-                studentName: st.studentName
-              }, {
-                courseId: sCourseId,
-                batchId: sBatchId,
-                sessionTitle: session.title,
-                attendedAt: st.attendedAt || st.joinTime
-              });
-            }
-          });
+          backendRecords = backendSheet.students.map(st => ({
+            sessionId: session.id,
+            studentId: st.studentId,
+            studentName: st.studentName,
+            studentEmail: st.studentEmail,
+            status: st.status,
+            attendedAt: st.attendedAt,
+            joinTime: st.joinTime,
+            leaveTime: st.leaveTime,
+            attendedDurationSeconds: st.attendedDurationSeconds,
+            attendancePercentage: st.attendancePercentage
+          }));
         }
       } catch (err) {
         console.debug('Backend getSessionAttendance not available or offline:', err);
@@ -283,11 +289,12 @@ export default function AdminLiveSessionsPage() {
         } catch (e) {}
       }
 
-      setAttendanceRecords(getStoredAttendanceRecords());
+      setAttendanceRecords(backendRecords);
       setSessionAttendanceModal({
         session,
         loading: false,
         students: combinedStudents,
+        backendSheet,
         error: null
       });
     } catch (err) {
@@ -308,7 +315,6 @@ export default function AdminLiveSessionsPage() {
     description: '',
     scheduledAt: '',
     endTime: '',
-    meetingUrl: '',
   });
 
   const [editForm, setEditForm] = useState({
@@ -318,7 +324,6 @@ export default function AdminLiveSessionsPage() {
     description: '',
     scheduledAt: '',
     endTime: '',
-    meetingUrl: '',
     status: 'upcoming'
   });
 
@@ -637,10 +642,9 @@ export default function AdminLiveSessionsPage() {
         description: createForm.description.trim(),
         scheduledAt: new Date(createForm.scheduledAt).toISOString(),
         endTime: createForm.endTime ? new Date(createForm.endTime).toISOString() : null,
-        meetingUrl: createForm.meetingUrl.trim(),
       });
       setShowCreateModal(false);
-      setCreateForm({ courseId: '', batchId: '', title: '', description: '', scheduledAt: '', endTime: '', meetingUrl: '' });
+      setCreateForm({ courseId: '', batchId: '', title: '', description: '', scheduledAt: '', endTime: '' });
       toast.success('Live session scheduled successfully!');
       loadSessions();
     } catch (err) {
@@ -658,7 +662,6 @@ export default function AdminLiveSessionsPage() {
       description: cleanDescription(session.description || ''),
       scheduledAt: toDatetimeLocal(session.scheduledAt),
       endTime: toDatetimeLocal(session.endTime),
-      meetingUrl: session.meetingUrl || '',
       status: getEffectiveStatus(session)
     });
     setShowEditModal(session);
@@ -692,7 +695,6 @@ export default function AdminLiveSessionsPage() {
         description: finalDesc,
         scheduledAt: scheduledDate.toISOString(),
         endTime: editForm.endTime ? new Date(editForm.endTime).toISOString() : null,
-        meetingUrl: editForm.meetingUrl.trim(),
         status: finalStatus
       });
       setShowEditModal(null);
@@ -1823,30 +1825,11 @@ export default function AdminLiveSessionsPage() {
                 </div>
 
                 <div className="form-group">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <label className="form-label" style={{ margin: 0 }}>Classroom Meeting Link</label>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', padding: '2px 8px' }}
-                      onClick={() => {
-                        const randomRoom = 'OneTutor-Course' + (createForm.courseId || 'Live') + '-' + Math.random().toString(36).substring(2, 9);
-                        setCreateForm(prev => ({ ...prev, meetingUrl: `https://meet.jit.si/${randomRoom}` }));
-                      }}
-                    >
-                      <i className="fa-solid fa-wand-magic-sparkles" style={{ marginRight: '4px' }}></i> Generate Jitsi Room
-                    </button>
+                  <label className="form-label" style={{ margin: 0 }}>Zoom Meeting</label>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    <i className="fa-solid fa-video" style={{ marginRight: '6px' }} />
+                    A Zoom meeting is created automatically when you schedule this session. The join link and host start link will appear in the session list once saved.
                   </div>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Leave blank for auto-generated OneTutor Jitsi classroom, or paste link"
-                    value={createForm.meetingUrl}
-                    onChange={(e) => setCreateForm({ ...createForm, meetingUrl: e.target.value })}
-                  />
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
-                    Recommended: Uses the built-in OneTutor Jitsi Meet classroom so students stay on the platform.
-                  </span>
                 </div>
 
                 <div className="form-group">
@@ -2049,30 +2032,11 @@ export default function AdminLiveSessionsPage() {
                 </div>
 
                 <div className="form-group">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <label className="form-label" style={{ margin: 0 }}>Classroom Meeting Link</label>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', padding: '2px 8px' }}
-                      onClick={() => {
-                        const randomRoom = 'OneTutor-Course' + (editForm.courseId || 'Live') + '-' + Math.random().toString(36).substring(2, 9);
-                        setEditForm(prev => ({ ...prev, meetingUrl: `https://meet.jit.si/${randomRoom}` }));
-                      }}
-                    >
-                      <i className="fa-solid fa-wand-magic-sparkles" style={{ marginRight: '4px' }}></i> Generate Jitsi Room
-                    </button>
+                  <label className="form-label" style={{ margin: 0 }}>Zoom Meeting</label>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    <i className="fa-solid fa-video" style={{ marginRight: '6px' }} />
+                    Changing the date/time keeps the same Zoom meeting and syncs its schedule automatically.
                   </div>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Leave blank for auto-generated OneTutor Jitsi classroom, or paste link"
-                    value={editForm.meetingUrl}
-                    onChange={(e) => setEditForm({ ...editForm, meetingUrl: e.target.value })}
-                  />
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
-                    Recommended: Uses the built-in OneTutor Jitsi Meet classroom so students stay on the platform.
-                  </span>
                 </div>
 
                 <div className="form-group">
@@ -4165,7 +4129,29 @@ export default function AdminLiveSessionsPage() {
                   </div>
                 </div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSessionAttendanceModal(null)}>✕</button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {liveParticipantCount != null && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '4px 10px',
+                      background: 'rgba(239, 68, 68, 0.1)',
+                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      borderRadius: '9999px',
+                      color: '#ef4444',
+                      fontSize: '0.78rem',
+                      fontWeight: 800
+                    }}
+                    title="Students currently connected on Zoom"
+                  >
+                    <i className="fa-solid fa-signal" />
+                    {liveParticipantCount} live now
+                  </div>
+                )}
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSessionAttendanceModal(null)}>✕</button>
+              </div>
             </div>
 
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -4175,6 +4161,7 @@ export default function AdminLiveSessionsPage() {
                   sessionAttendanceModal.students,
                   attendanceRecords
                 );
+                const backendSheet = sessionAttendanceModal.backendSheet;
 
                 const filter = sessionAttendanceFilter;
                 const search = sessionAttendanceSearch.toLowerCase().trim();
@@ -4214,9 +4201,17 @@ export default function AdminLiveSessionsPage() {
                       </div>
                     </div>
 
+                    {backendSheet && (
+                      <div style={{ display: 'flex', gap: '16px', fontSize: '0.8rem', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
+                        <span><i className="fa-solid fa-clock" style={{ marginRight: '4px' }} />Meeting duration: <strong>{backendSheet.totalMeetingDurationSeconds ? formatDetailedDuration(backendSheet.totalMeetingDurationSeconds) : '—'}</strong></span>
+                        <span><i className="fa-solid fa-chart-line" style={{ marginRight: '4px' }} />Average attendance: <strong>{backendSheet.averageAttendancePercentage?.toFixed ? backendSheet.averageAttendancePercentage.toFixed(1) : backendSheet.averageAttendancePercentage}%</strong></span>
+                        <span><i className="fa-solid fa-circle-check" style={{ marginRight: '4px' }} />≥90% attendance: <strong>{backendSheet.atLeast90PercentCount ?? 0}</strong></span>
+                      </div>
+                    )}
+
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', background: 'var(--bg-surface)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
                       <i className="fa-solid fa-circle-info" style={{ color: 'var(--primary)', marginRight: '6px' }}></i>
-                      Students who clicked the live join button are automatically marked <strong>Present</strong> with join timestamps. Balance students are recorded as <strong>Absent</strong>.
+                      Attendance is measured automatically from each student's real time connected on Zoom. A student is marked <strong>Present</strong> once they've attended at least <strong>90%</strong> of the class; otherwise they're <strong>Absent</strong>. Finalized shortly after the class ends.
                     </div>
 
                     {/* Filter and Search Bar */}
@@ -4245,15 +4240,51 @@ export default function AdminLiveSessionsPage() {
                         </button>
                       </div>
 
-                      <div style={{ minWidth: '220px' }}>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <input
                           type="text"
                           className="form-control"
-                          style={{ padding: '6px 12px', fontSize: '0.84rem' }}
+                          style={{ padding: '6px 12px', fontSize: '0.84rem', minWidth: '200px' }}
                           placeholder="Search student by name or email…"
                           value={sessionAttendanceSearch}
                           onChange={(e) => setSessionAttendanceSearch(e.target.value)}
                         />
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={exportingAttendance}
+                          onClick={async () => {
+                            setExportingAttendance(true);
+                            try {
+                              await exportSessionAttendance(sessionAttendanceModal.session.id, 'xlsx');
+                            } catch (err) {
+                              toast.error('Failed to export attendance');
+                            } finally {
+                              setExportingAttendance(false);
+                            }
+                          }}
+                          title="Download attendance as Excel"
+                        >
+                          <i className="fa-solid fa-file-excel" style={{ marginRight: '6px' }} />Excel
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={exportingAttendance}
+                          onClick={async () => {
+                            setExportingAttendance(true);
+                            try {
+                              await exportSessionAttendance(sessionAttendanceModal.session.id, 'pdf');
+                            } catch (err) {
+                              toast.error('Failed to export attendance');
+                            } finally {
+                              setExportingAttendance(false);
+                            }
+                          }}
+                          title="Download attendance as PDF"
+                        >
+                          <i className="fa-solid fa-file-pdf" style={{ marginRight: '6px' }} />PDF
+                        </button>
                       </div>
                     </div>
 
@@ -4266,18 +4297,19 @@ export default function AdminLiveSessionsPage() {
                             <th>Student</th>
                             <th>Email</th>
                             <th style={{ textAlign: 'center' }}>Status</th>
-                            <th>Join Time</th>
+                            <th>Attended Duration</th>
+                            <th style={{ textAlign: 'center' }}>Attendance %</th>
                             {!isReadOnly && <th style={{ textAlign: 'right' }}>Actions</th>}
                           </tr>
                         </thead>
                         <tbody>
                           {sessionAttendanceModal.loading ? (
                             <tr>
-                              <td colSpan={isReadOnly ? 5 : 6} className="table-empty">Loading enrolled students…</td>
+                              <td colSpan={isReadOnly ? 6 : 7} className="table-empty">Loading enrolled students…</td>
                             </tr>
                           ) : filteredStudents.length === 0 ? (
                             <tr>
-                              <td colSpan={isReadOnly ? 5 : 6} className="table-empty">
+                              <td colSpan={isReadOnly ? 6 : 7} className="table-empty">
                                 {sheet.students.length === 0 ? 'No enrolled batch students found for this session.' : 'No students match the current filter.'}
                               </td>
                             </tr>
@@ -4325,7 +4357,10 @@ export default function AdminLiveSessionsPage() {
                                     </span>
                                   </td>
                                   <td style={{ fontSize: '0.82rem', color: isPresent ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                                    {st.attendedAt ? new Date(st.attendedAt).toLocaleString() : '—'}
+                                    {st.attendedDurationSeconds ? formatDetailedDuration(st.attendedDurationSeconds) : '—'}
+                                  </td>
+                                  <td style={{ textAlign: 'center', fontSize: '0.82rem', fontWeight: 700, color: (st.attendancePercentage || 0) >= 90 ? '#10b981' : 'var(--text-muted)' }}>
+                                    {st.attendancePercentage != null ? `${Number(st.attendancePercentage).toFixed(1)}%` : '—'}
                                   </td>
                                   {!isReadOnly && (
                                     <td style={{ textAlign: 'right' }}>
@@ -4333,12 +4368,15 @@ export default function AdminLiveSessionsPage() {
                                         type="button"
                                         className="btn btn-secondary btn-sm"
                                         style={{ fontSize: '0.74rem', padding: '3px 8px' }}
-                                        onClick={() => {
+                                        onClick={async () => {
                                           const next = isPresent ? 'ABSENT' : 'PRESENT';
-                                          markStudentAttendanceOverride(sessionAttendanceModal.session.id, st, next, sessionAttendanceModal.session);
-                                          markAdminSessionAttendance(sessionAttendanceModal.session.id, st.studentId || st.id, next).catch(() => {});
-                                          setAttendanceRecords(getStoredAttendanceRecords());
-                                          toast.success(`Attendance updated to ${next} for ${st.studentName}`);
+                                          try {
+                                            await markAdminSessionAttendance(sessionAttendanceModal.session.id, st.studentId || st.id, next);
+                                            toast.success(`Attendance updated to ${next} for ${st.studentName}`);
+                                            openSessionAttendance(sessionAttendanceModal.session);
+                                          } catch (err) {
+                                            toast.error('Failed to update attendance');
+                                          }
                                         }}
                                         title={isPresent ? "Mark student as Absent" : "Mark student as Present"}
                                       >

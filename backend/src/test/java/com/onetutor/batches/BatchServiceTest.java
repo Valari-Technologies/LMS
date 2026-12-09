@@ -21,8 +21,8 @@ import com.onetutor.enrollment.service.EnrollmentService;
 import com.onetutor.live.entity.LiveSession;
 import com.onetutor.live.entity.LiveSessionStatus;
 import com.onetutor.live.repository.LiveSessionRepository;
-import com.onetutor.live.service.LiveMeetingProvider;
 import com.onetutor.live.service.LiveSessionService;
+import com.onetutor.live.service.ZoomMeetingService;
 import com.onetutor.notifications.service.NotificationService;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
@@ -67,7 +67,7 @@ class BatchServiceTest {
     private LiveSessionRepository liveSessionRepository;
 
     @Mock
-    private LiveMeetingProvider meetingProvider;
+    private ZoomMeetingService zoomMeetingService;
 
     @Mock
     private com.onetutor.users.repository.UserRepository userRepository;
@@ -92,7 +92,7 @@ class BatchServiceTest {
         enrollmentService = new EnrollmentService(enrollmentRepository, courseRepository, batchRepository,
                 auditService, notificationService, null);
         liveSessionService = new LiveSessionService(liveSessionRepository, null, courseRepository,
-                null, enrollmentRepository, null, meetingProvider, auditService, batchRepository, notificationService, null);
+                null, enrollmentRepository, null, zoomMeetingService, auditService, batchRepository, notificationService, null);
 
         admin = new User();
         ReflectionTestUtils.setField(admin, "id", 1L);

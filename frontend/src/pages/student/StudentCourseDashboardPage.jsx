@@ -24,7 +24,6 @@ import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { toast } from '../../context/NotificationContext';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { useAuth } from '../../auth/AuthContext';
-import { recordStudentAttendance } from '../../utils/attendanceStorage';
 import { getPipRestoreData, toRouterPath } from '../../utils/pipManager';
 import RecordingVideoPlayer from '../../components/RecordingVideoPlayer';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
@@ -478,18 +477,6 @@ export default function StudentCourseDashboardPage() {
 
       if (attRes.status === 'fulfilled') {
         setAttendance(attRes.value);
-        // Synchronize verified backend attendance into client storage so admin view sees it immediately
-        if (attRes.value?.sessions && Array.isArray(attRes.value.sessions)) {
-          attRes.value.sessions.forEach(s => {
-            if (s.attendanceStatus === 'PRESENT') {
-              recordStudentAttendance(s.sessionId, user, {
-                courseId,
-                sessionTitle: s.sessionTitle,
-                attendedAt: s.attendedAt
-              });
-            }
-          });
-        }
       }
 
       if (topRes.status === 'fulfilled') {
@@ -2967,7 +2954,6 @@ export default function StudentCourseDashboardPage() {
                                 {isUpcoming ? (
                                   <Link
                                     to={`/student/live-classroom/${s.sessionId}`}
-                                    onClick={() => recordStudentAttendance(s.sessionId, user, { courseId: course?.id, sessionTitle: s.sessionTitle })}
                                     style={{ fontSize: '0.78rem', color: '#5A70D3', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
                                   >
                                     Join →
@@ -3494,7 +3480,6 @@ export default function StudentCourseDashboardPage() {
                       return (
                         <Link
                           to={`/student/live-classroom/${s.sessionId}`}
-                          onClick={() => recordStudentAttendance(s.sessionId, user, { courseId: course?.id, sessionTitle: s.sessionTitle })}
                           style={{ color: '#5A70D3', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
                         >
                           Join Class
@@ -3785,7 +3770,6 @@ export default function StudentCourseDashboardPage() {
 
                         <Link
                           to={`/student/live-classroom/${s.id}`}
-                          onClick={() => recordStudentAttendance(s.id, user, { courseId: s.courseId || course?.id, batchId: s.batchId, sessionTitle: s.title })}
                           style={{
                             width: '100%',
                             height: '44px',

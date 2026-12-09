@@ -277,3 +277,30 @@ export async function getBatchAttendance(batchId) {
   }
 }
 
+export async function getLiveParticipantCount(sessionId) {
+  try {
+    const res = await api.get(`/admin/live-sessions/${sessionId}/zoom/live-count`);
+    return res.data.data;
+  } catch (err) {
+    return 0;
+  }
+}
+
+export async function exportSessionAttendance(sessionId, format = 'xlsx') {
+  const res = await api.get(`/admin/live-sessions/${sessionId}/attendance/export`, {
+    params: { format },
+    responseType: 'blob'
+  });
+  const blob = new Blob([res.data], {
+    type: format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `attendance-session-${sessionId}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+

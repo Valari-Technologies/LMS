@@ -90,6 +90,13 @@ app:
     webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
     currency: ${RAZORPAY_CURRENCY:INR}
     enabled: ${RAZORPAY_ENABLED:true}
+  zoom:
+    account-id: ${ZOOM_ACCOUNT_ID:}
+    client-id: ${ZOOM_CLIENT_ID:}
+    client-secret: ${ZOOM_CLIENT_SECRET:}
+    webhook-secret-token: ${ZOOM_WEBHOOK_SECRET_TOKEN:}
+    host-email: ${ZOOM_HOST_EMAIL:}
+    enabled: ${ZOOM_ENABLED:false}
   seed:
     admin-email: admin@onetutor.local
     admin-password: Admin@12345

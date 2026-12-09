@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getAdminBatch, getBatchStudents, updateBatch, removeBatchStudent, changeBatchStudent, getCourseBatches } from '../../api/batches';
 import { getCourse } from '../../api/courses';
 import { getStudentDetail } from '../../api/users';
-import { getAdminLiveSessions, getSessionAttendance } from '../../api/live';
+import { getAdminLiveSessions, getSessionAttendance, markAdminSessionAttendance } from '../../api/live';
 import { getAdminAssessments } from '../../api/assessments';
 import { listSections } from '../../api/sections';
 import {
@@ -13,12 +13,10 @@ import {
   AnimatedAreaTrendChart
 } from '../../components/admin/CrmAnimatedCharts';
 import {
-  getStoredAttendanceRecords,
   computeStudentAttendance,
-  markStudentAttendanceOverride,
   getSessionAttendanceSheet,
-  recordStudentAttendance
-} from '../../utils/attendanceStorage';
+  fetchFlattenedAttendanceRecords
+} from '../../utils/liveAttendanceCompute';
 import { toast, confirmDialog } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
 import { PLAN_DEFINITIONS, PLAN_TYPES, getStudentEnrolledPlan } from '../../utils/courseSellingPlans';
@@ -121,7 +119,7 @@ export default function AdminBatchDetailsPage() {
 
   // Live Sessions & Attendance State
   const [liveSessions, setLiveSessions] = useState([]);
-  const [attendanceRecords, setAttendanceRecords] = useState(() => getStoredAttendanceRecords());
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [selectedAttendanceStudent, setSelectedAttendanceStudent] = useState(null);
   const [showBatchAttendanceModal, setShowBatchAttendanceModal] = useState(false);
 
@@ -377,24 +375,23 @@ export default function AdminBatchDetailsPage() {
     setPage(0);
   }, [filterPlan, filterHealth, searchQuery]);
 
-  // Listen for real-time attendance changes (e.g. student clicked join or admin override)
-  useEffect(() => {
-    function handleAttendanceUpdate() {
-      setAttendanceRecords(getStoredAttendanceRecords());
-    }
-    window.addEventListener('onetutor_attendance_updated', handleAttendanceUpdate);
-    return () => {
-      window.removeEventListener('onetutor_attendance_updated', handleAttendanceUpdate);
-    };
-  }, []);
-
   useEffect(() => {
     loadBatchData();
   }, [batchId]);
 
+  // Re-fetches each live session's real Zoom-measured attendance from the backend and flattens
+  // it into attendanceRecords state (no localStorage — this is the single source of truth).
+  async function refreshAttendanceRecords(sessions) {
+    try {
+      const flattened = await fetchFlattenedAttendanceRecords(sessions, getSessionAttendance);
+      setAttendanceRecords(flattened);
+    } catch (e) {
+      console.debug('Failed to refresh attendance records', e);
+    }
+  }
+
   async function loadBatchData() {
     setLoading(true);
-    setAttendanceRecords(getStoredAttendanceRecords());
     try {
       const [batchData, studentPage] = await Promise.all([
         getAdminBatch(batchId),
@@ -430,35 +427,8 @@ export default function AdminBatchDetailsPage() {
         const targetSessions = filteredSes.length > 0 ? filteredSes : allSes;
         setLiveSessions(targetSessions);
 
-        // Synchronize backend attendance for these sessions
-        Promise.all(targetSessions.map(s => getSessionAttendance(s.id).catch(() => null))).then(sheets => {
-          let updated = false;
-          sheets.forEach((sheet, idx) => {
-            if (sheet?.students && Array.isArray(sheet.students)) {
-              sheet.students.forEach(st => {
-                if ((st.attendanceStatus || st.status) === 'PRESENT') {
-                  updated = true;
-                  recordStudentAttendance(targetSessions[idx].id, {
-                    id: st.studentId,
-                    studentId: st.studentId,
-                    email: st.studentEmail,
-                    studentEmail: st.studentEmail,
-                    name: st.studentName,
-                    studentName: st.studentName
-                  }, {
-                    courseId: batchData.courseId,
-                    batchId: batchData.id,
-                    sessionTitle: targetSessions[idx].title,
-                    attendedAt: st.attendedAt || st.joinTime
-                  });
-                }
-              });
-            }
-          });
-          if (updated) {
-            setAttendanceRecords(getStoredAttendanceRecords());
-          }
-        }).catch(() => {});
+        // Pull each session's real Zoom-measured attendance from the backend.
+        refreshAttendanceRecords(targetSessions);
       } catch (e) {
         console.debug('Failed to load batch live sessions', e);
       }
@@ -3196,11 +3166,15 @@ export default function AdminBatchDetailsPage() {
                                       type="button"
                                       className="btn btn-secondary btn-sm"
                                       style={{ fontSize: '0.74rem', padding: '3px 8px' }}
-                                      onClick={() => {
+                                      onClick={async () => {
                                         const newStatus = isPresent ? 'ABSENT' : 'PRESENT';
-                                        markStudentAttendanceOverride(s.sessionId, targetStudent, newStatus, s);
-                                        toast.success(`Attendance updated to ${newStatus} for ${targetStudent.studentName}`);
-                                        setAttendanceRecords(getStoredAttendanceRecords());
+                                        try {
+                                          await markAdminSessionAttendance(s.sessionId, targetStudent.studentId, newStatus);
+                                          toast.success(`Attendance updated to ${newStatus} for ${targetStudent.studentName}`);
+                                          refreshAttendanceRecords(liveSessions);
+                                        } catch (err) {
+                                          toast.error('Failed to update attendance');
+                                        }
                                       }}
                                       title={isPresent ? "Mark student as Absent" : "Mark student as Present"}
                                     >

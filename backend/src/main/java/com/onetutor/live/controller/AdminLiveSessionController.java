@@ -3,11 +3,15 @@ package com.onetutor.live.controller;
 import com.onetutor.common.ApiResponse;
 import com.onetutor.common.PageResponse;
 import com.onetutor.live.dto.*;
+import com.onetutor.live.service.AttendanceExportService;
 import com.onetutor.live.service.LiveSessionService;
 import com.onetutor.media.service.CloudinaryService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -24,18 +28,21 @@ public class AdminLiveSessionController {
     private final LiveSessionService liveSessionService;
     private final CloudinaryService cloudinaryService;
     private final com.onetutor.media.service.MediaService mediaService;
+    private final AttendanceExportService attendanceExportService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public AdminLiveSessionController(LiveSessionService liveSessionService,
                                       CloudinaryService cloudinaryService,
-                                      com.onetutor.media.service.MediaService mediaService) {
+                                      com.onetutor.media.service.MediaService mediaService,
+                                      AttendanceExportService attendanceExportService) {
         this.liveSessionService = liveSessionService;
         this.cloudinaryService = cloudinaryService;
         this.mediaService = mediaService;
+        this.attendanceExportService = attendanceExportService;
     }
 
     public AdminLiveSessionController(LiveSessionService liveSessionService, CloudinaryService cloudinaryService) {
-        this(liveSessionService, cloudinaryService, null);
+        this(liveSessionService, cloudinaryService, null, new AttendanceExportService());
     }
 
     /**
@@ -193,5 +200,33 @@ public class AdminLiveSessionController {
                                             @AuthenticationPrincipal User actor) {
         liveSessionService.markAdminAttendance(id, req, actor);
         return ApiResponse.ok("Attendance recorded successfully", null);
+    }
+
+    @GetMapping("/{id}/zoom/live-count")
+    public ApiResponse<Long> getLiveParticipantCount(@PathVariable Long id, @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(liveSessionService.getLiveParticipantCount(id, actor));
+    }
+
+    @GetMapping("/{id}/attendance/export")
+    public ResponseEntity<byte[]> exportAttendance(@PathVariable Long id,
+                                                   @RequestParam(defaultValue = "xlsx") String format,
+                                                   @AuthenticationPrincipal User actor) {
+        SessionAttendanceSheetResponse sheet = liveSessionService.getSessionAttendanceSheet(id, actor);
+        byte[] content;
+        String contentType;
+        String filename;
+        if ("pdf".equalsIgnoreCase(format)) {
+            content = attendanceExportService.exportPdf(sheet);
+            contentType = "application/pdf";
+            filename = "attendance-session-" + id + ".pdf";
+        } else {
+            content = attendanceExportService.exportExcel(sheet);
+            contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            filename = "attendance-session-" + id + ".xlsx";
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(content);
     }
 }

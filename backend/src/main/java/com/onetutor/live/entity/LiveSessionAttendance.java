@@ -54,6 +54,21 @@ public class LiveSessionAttendance {
     @Column(name = "duration_seconds")
     private Integer durationSeconds = 0;
 
+    @Column(name = "total_attended_seconds", nullable = false)
+    private Integer totalAttendedSeconds = 0;
+
+    @Column(name = "scheduled_duration_seconds")
+    private Integer scheduledDurationSeconds;
+
+    @Column(name = "attendance_percentage", nullable = false)
+    private Double attendancePercentage = 0.0;
+
+    @Column(name = "attendance_source", nullable = false, length = 20)
+    private String attendanceSource = "MANUAL";
+
+    @Column(name = "finalized_at")
+    private Instant finalizedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
