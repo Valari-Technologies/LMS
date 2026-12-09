@@ -63,15 +63,16 @@ public class ZoomAttendanceFinalizationService {
             return;
         }
 
-        // 1. Reconcile against Zoom's authoritative Report API. On failure, bail out entirely —
-        // do NOT mark finalized — so the scheduled job retries later instead of locking in an
-        // incomplete (webhook-only) picture.
+        // 1. Reconcile against Zoom's authoritative Report API when available. This is best-effort:
+        // accounts without a paid plan (or without the report:read scope) can never call this
+        // successfully, so blocking finalization on it would mean attendance is never recorded at
+        // all for those accounts. When it fails, fall back to whatever the join/leave webhooks
+        // already captured (source=WEBHOOK) rather than refusing to finalize.
         try {
             reconcileFromReportApi(meeting);
         } catch (Exception e) {
-            log.warn("[Zoom] Report API reconciliation failed for meeting #{}, will retry on next scheduled pass: {}",
+            log.warn("[Zoom] Report API reconciliation unavailable for meeting #{}, finalizing from webhook data only: {}",
                     meeting.getZoomMeetingId(), e.getMessage());
-            return;
         }
 
         LiveSession session = meeting.getSession();
