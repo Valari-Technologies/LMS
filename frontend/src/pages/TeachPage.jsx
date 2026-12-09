@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { withDefaultEmailDomain } from '../utils/emailInput';
 
 export default function TeachPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -17,6 +18,7 @@ export default function TeachPage() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    setEmail(withDefaultEmailDomain(email));
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
@@ -129,11 +131,14 @@ export default function TeachPage() {
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Email Address *</label>
                 <input
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
                   required
-                  placeholder="michael@example.com"
+                  placeholder="michael@gmail.com"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
+                  onBlur={e => setEmail(withDefaultEmailDomain(e.target.value))}
                   style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.92rem' }}
                 />
               </div>

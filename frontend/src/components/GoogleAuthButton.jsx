@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { withDefaultEmailDomain } from '../utils/emailInput';
 
 function GoogleIcon() {
   return (
@@ -169,12 +170,14 @@ export default function GoogleAuthButton({ mode = 'signup', onAuthSuccess, onErr
   const handleDevSubmit = async (e) => {
     e?.preventDefault();
     if (!devEmail) return;
+    const resolvedEmail = withDefaultEmailDomain(devEmail);
+    setDevEmail(resolvedEmail);
 
     try {
       setSubmitting(true);
       await onAuthSuccess({
         idToken: null,
-        email: devEmail,
+        email: resolvedEmail,
         name: devName || 'Google User',
         picture: isSignup
           ? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'
@@ -344,10 +347,13 @@ export default function GoogleAuthButton({ mode = 'signup', onAuthSuccess, onErr
                     Google Email Address
                   </label>
                   <input
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="email"
                     className="form-control"
                     value={devEmail}
                     onChange={(e) => setDevEmail(e.target.value)}
+                    onBlur={(e) => setDevEmail(withDefaultEmailDomain(e.target.value))}
                     placeholder="student@gmail.com"
                   />
                 </div>

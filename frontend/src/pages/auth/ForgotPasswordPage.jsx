@@ -77,8 +77,10 @@ export default function ForgotPasswordPage() {
     if (!canResend) return;
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(email);
+    setEmail(resolvedEmail);
     try {
-      const res = await sendForgotPasswordOtp(email);
+      const res = await sendForgotPasswordOtp(resolvedEmail);
       if (res?.devOtp) {
         setDevOtpHint(res.devOtp);
       }
@@ -109,9 +111,11 @@ export default function ForgotPasswordPage() {
 
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(email);
+    setEmail(resolvedEmail);
     try {
       await verifyForgotPasswordOtp({
-        email: email.trim(),
+        email: resolvedEmail,
         otp: otp.trim(),
         newPassword
       });
@@ -150,10 +154,13 @@ export default function ForgotPasswordPage() {
                 <label className="form-label">Account Email Address</label>
                 <input 
                   type="text" 
+                  inputMode="email"
+                  autoComplete="email"
                   className="form-control" 
-                  placeholder="name@organization.com"
+                  placeholder="name@gmail.com"
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
+                  onBlur={(e) => setEmail(withDefaultEmailDomain(e.target.value))}
                   required 
                 />
               </div>

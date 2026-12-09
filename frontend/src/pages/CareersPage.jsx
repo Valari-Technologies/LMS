@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { withDefaultEmailDomain } from '../utils/emailInput';
 import { Link } from 'react-router-dom';
 
 export default function CareersPage() {
@@ -72,6 +73,7 @@ export default function CareersPage() {
 
   function handleSubmitApplication(e) {
     e.preventDefault();
+    setApplicantEmail(withDefaultEmailDomain(applicantEmail));
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
@@ -318,11 +320,14 @@ export default function CareersPage() {
                   <div>
                     <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Email Address *</label>
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
+                      autoComplete="email"
                       required
-                      placeholder="jane@example.com"
+                      placeholder="jane@gmail.com"
                       value={applicantEmail}
                       onChange={e => setApplicantEmail(e.target.value)}
+                      onBlur={e => setApplicantEmail(withDefaultEmailDomain(e.target.value))}
                       style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.92rem' }}
                     />
                   </div>

@@ -67,8 +67,10 @@ export default function LoginPage() {
     setError('');
     setLogoutNotice('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(email);
+    setEmail(resolvedEmail);
     try {
-      const user = await login({ email: withDefaultEmailDomain(email), password });
+      const user = await login({ email: resolvedEmail, password });
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {
@@ -191,10 +193,13 @@ export default function LoginPage() {
                 <label className="form-label">Email Address</label>
                 <input 
                   type="text"
+                  inputMode="email"
+                  autoComplete="email"
                   className="form-control" 
-                  placeholder="name@organization.com"
+                  placeholder="name@gmail.com"
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
+                  onBlur={(e) => setEmail(withDefaultEmailDomain(e.target.value))}
                   required 
                 />
               </div>

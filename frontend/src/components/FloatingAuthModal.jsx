@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
 import GoogleSignupCompletionForm, { getMaxDobDate, validateStudentDetails } from './GoogleSignupCompletionForm';
 import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
+import { withDefaultEmailDomain } from '../utils/emailInput';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 import './FloatingAuthModal.css';
 
@@ -161,8 +162,10 @@ export default function FloatingAuthModal() {
     e.preventDefault();
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(loginEmail);
+    setLoginEmail(resolvedEmail);
     try {
-      const user = await login({ email: loginEmail, password: loginPassword });
+      const user = await login({ email: resolvedEmail, password: loginPassword });
       closeAuthModal();
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       if (authRedirectUrl) {
@@ -250,8 +253,10 @@ export default function FloatingAuthModal() {
     }
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(regEmail);
+    setRegEmail(resolvedEmail);
     try {
-      const res = await sendRegisterOtp(regEmail);
+      const res = await sendRegisterOtp(resolvedEmail);
       if (res?.devOtp) {
         setRegDevOtp(res.devOtp);
         setSuccessMsg(res.message || 'Use the verification code shown below to complete signup.');
@@ -274,8 +279,10 @@ export default function FloatingAuthModal() {
     if (!regCanResend) return;
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(regEmail);
+    setRegEmail(resolvedEmail);
     try {
-      const res = await sendRegisterOtp(regEmail);
+      const res = await sendRegisterOtp(resolvedEmail);
       if (res?.devOtp) {
         setRegDevOtp(res.devOtp);
         setSuccessMsg(res.message || 'Use the verification code shown below to complete signup.');
@@ -299,10 +306,12 @@ export default function FloatingAuthModal() {
     }
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(regEmail);
+    setRegEmail(resolvedEmail);
     try {
       const authData = await verifyRegisterOtp({
         name: regName.trim(),
-        email: regEmail,
+        email: resolvedEmail,
         dateOfBirth: regDob,
         phoneNumber: regPhone.trim(),
         password: regPassword,
@@ -329,8 +338,10 @@ export default function FloatingAuthModal() {
     e.preventDefault();
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(forgotEmail);
+    setForgotEmail(resolvedEmail);
     try {
-      const res = await sendForgotPasswordOtp(forgotEmail);
+      const res = await sendForgotPasswordOtp(resolvedEmail);
       if (res?.devOtp) setForgotDevOtp(res.devOtp);
       setForgotStep(2);
       setForgotCountdown(60);
@@ -346,8 +357,10 @@ export default function FloatingAuthModal() {
     if (!forgotCanResend) return;
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(forgotEmail);
+    setForgotEmail(resolvedEmail);
     try {
-      const res = await sendForgotPasswordOtp(forgotEmail);
+      const res = await sendForgotPasswordOtp(resolvedEmail);
       if (res?.devOtp) setForgotDevOtp(res.devOtp);
       setForgotCountdown(60);
       setForgotCanResend(false);
@@ -374,9 +387,11 @@ export default function FloatingAuthModal() {
     }
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(forgotEmail);
+    setForgotEmail(resolvedEmail);
     try {
       await verifyForgotPasswordOtp({
-        email: forgotEmail,
+        email: resolvedEmail,
         otp: forgotOtp.trim(),
         newPassword: forgotNewPassword
       });
@@ -492,11 +507,14 @@ export default function FloatingAuthModal() {
                 <label className="ot-auth-label">Email Address</label>
                 <div className="ot-auth-input-wrap">
                   <input
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="email"
                     className="ot-auth-input"
-                    placeholder="student@example.com"
+                    placeholder="student@gmail.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
+                    onBlur={(e) => setLoginEmail(withDefaultEmailDomain(e.target.value))}
                     required
                     autoFocus
                   />
@@ -508,7 +526,7 @@ export default function FloatingAuthModal() {
                   <label className="ot-auth-label" style={{ margin: 0 }}>Password</label>
                   <button
                     type="button"
-                    onClick={() => { setAuthModalTab('forgot'); setForgotEmail(loginEmail); setError(''); }}
+                    onClick={() => { setAuthModalTab('forgot'); setForgotEmail(withDefaultEmailDomain(loginEmail)); setError(''); }}
                     className="ot-auth-link-btn"
                   >
                     Forgot password?
@@ -645,11 +663,14 @@ export default function FloatingAuthModal() {
                   <div className="ot-auth-form-group">
                     <label className="ot-auth-label">Email Address</label>
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
+                      autoComplete="email"
                       className="ot-auth-input"
-                      placeholder="name@example.com"
+                      placeholder="name@gmail.com"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
+                      onBlur={(e) => setRegEmail(withDefaultEmailDomain(e.target.value))}
                       required
                     />
                   </div>
@@ -823,11 +844,14 @@ export default function FloatingAuthModal() {
                 <div className="ot-auth-form-group">
                   <label className="ot-auth-label">Registered Email</label>
                   <input
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="email"
                     className="ot-auth-input"
-                    placeholder="name@example.com"
+                    placeholder="name@gmail.com"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
+                    onBlur={(e) => setForgotEmail(withDefaultEmailDomain(e.target.value))}
                     required
                     autoFocus
                   />

@@ -87,8 +87,10 @@ export default function RegisterPage() {
     if (!canResend) return;
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(form.email);
+    setForm((f) => ({ ...f, email: resolvedEmail }));
     try {
-      const res = await sendRegisterOtp(form.email);
+      const res = await sendRegisterOtp(resolvedEmail);
       if (res?.devOtp) {
         setDevOtpHint(res.devOtp);
       }
@@ -110,10 +112,12 @@ export default function RegisterPage() {
     }
     setError('');
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(form.email);
+    setForm((f) => ({ ...f, email: resolvedEmail }));
     try {
       const authData = await verifyRegisterOtp({
         name: form.name.trim(),
-        email: form.email,
+        email: resolvedEmail,
         dateOfBirth: form.dateOfBirth,
         phoneNumber: form.phoneNumber.trim(),
         password: form.password,
@@ -232,11 +236,14 @@ export default function RegisterPage() {
                     <label className="form-label">Email Address</label>
                     <input
                       type="text"
+                      inputMode="email"
+                      autoComplete="email"
                       name="email"
                       className="form-control"
-                      placeholder="jane@organization.com"
+                      placeholder="name@gmail.com"
                       value={form.email}
                       onChange={handleChange}
+                      onBlur={(e) => setForm((f) => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
                       required
                     />
                   </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { submitContactMessage, getMyContactMessages } from '../api/contact';
 import { useAuth } from '../auth/AuthContext';
+import { withDefaultEmailDomain } from '../utils/emailInput';
 
 export default function ContactPage() {
   const { user } = useAuth();
@@ -50,9 +51,17 @@ export default function ContactPage() {
     setErrorMessage('');
     setSubmitting(true);
 
+    const payload = {
+      ...formData,
+      email: withDefaultEmailDomain(formData.email)
+    };
+    if (!user && payload.email !== formData.email) {
+      setFormData(payload);
+    }
+
     try {
-      const res = await submitContactMessage(formData);
-      setSubmittedData(res?.data || { ...formData, id: 'NEW' });
+      const res = await submitContactMessage(payload);
+      setSubmittedData(res?.data || { ...payload, id: 'NEW' });
       setFormData({
         name: user?.name || '',
         email: user?.email || '',
@@ -365,12 +374,15 @@ export default function ContactPage() {
                       )}
                     </label>
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
+                      autoComplete="email"
                       required
                       readOnly={Boolean(user)}
-                      placeholder="e.g. alex@example.com"
+                      placeholder="e.g. alex@gmail.com"
                       value={formData.email}
                       onChange={e => !user && setFormData({ ...formData, email: e.target.value })}
+                      onBlur={e => !user && setFormData(f => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
                       className="ot-contact-field-input"
                       style={{
                         background: user ? '#f1f5f9' : '#ffffff',

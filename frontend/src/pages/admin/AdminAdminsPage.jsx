@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getAdmins, createAdmin, disableUserAccount, enableUserAccount, resetUserPassword, updateUserPermissions } from '../../api/users';
 import { useNotification } from '../../context/NotificationContext';
+import { withDefaultEmailDomain } from '../../utils/emailInput';
 import { useAuth } from '../../auth/AuthContext';
 import AlertBanner from '../../components/AlertBanner';
 
@@ -241,10 +242,12 @@ export default function AdminAdminsPage() {
     });
 
     setSubmitting(true);
+    const resolvedEmail = withDefaultEmailDomain(createForm.email);
+    setCreateForm((f) => ({ ...f, email: resolvedEmail }));
     try {
       await createAdmin({
         name: createForm.name.trim(),
-        email: createForm.email.trim(),
+        email: resolvedEmail,
         role: createForm.role,
         password: createForm.password,
         permissions: JSON.stringify(activePermissionsMap),
@@ -752,12 +755,15 @@ export default function AdminAdminsPage() {
                 <div className="form-group">
                   <label className="form-label">Email Address (Login ID) *</label>
                   <input
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="email"
                     required
                     className="form-control"
                     value={createForm.email}
                     onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                    placeholder="creator@onetutor.local"
+                    onBlur={(e) => setCreateForm((f) => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
+                    placeholder="creator@gmail.com"
                   />
                 </div>
 
