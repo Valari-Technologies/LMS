@@ -96,6 +96,9 @@ public class ZoomWebhookService {
     }
 
     private Map<String, Object> handleUrlValidation(JsonNode root) {
+        if (!zoomProperties.isWebhookConfigured()) {
+            throw new BadRequestException("WEBHOOK_NOT_CONFIGURED", "ZOOM_WEBHOOK_SECRET_TOKEN is not set on the server");
+        }
         String plainToken = root.path("payload").path("plainToken").asText("");
         String encryptedToken = hmacHex(plainToken, zoomProperties.getWebhookSecretToken());
         return Map.of("plainToken", plainToken, "encryptedToken", encryptedToken);
