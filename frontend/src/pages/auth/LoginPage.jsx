@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
+import { withDefaultEmailDomain } from '../../utils/emailInput';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
 import GoogleSignupCompletionForm from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
@@ -67,7 +68,7 @@ export default function LoginPage() {
     setLogoutNotice('');
     setSubmitting(true);
     try {
-      const user = await login({ email, password });
+      const user = await login({ email: withDefaultEmailDomain(email), password });
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {

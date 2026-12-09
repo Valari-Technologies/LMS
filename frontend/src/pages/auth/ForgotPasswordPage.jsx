@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
+import { withDefaultEmailDomain } from '../../utils/emailInput';
 
 export default function ForgotPasswordPage() {
   const location = useLocation();
@@ -54,8 +55,10 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setError('');
     setSubmitting(true);
+    const normalizedEmail = withDefaultEmailDomain(email);
     try {
-      const res = await sendForgotPasswordOtp(email);
+      const res = await sendForgotPasswordOtp(normalizedEmail);
+      setEmail(normalizedEmail);
       if (res?.devOtp) {
         setDevOtpHint(res.devOtp);
       }

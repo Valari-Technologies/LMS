@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
 import GoogleSignupCompletionForm, { getMaxDobDate, validateStudentDetails } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
+import { withDefaultEmailDomain } from '../../utils/emailInput';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', dateOfBirth: '', phoneNumber: '', password: '' });
@@ -62,8 +63,10 @@ export default function RegisterPage() {
     }
     setError('');
     setSubmitting(true);
+    const normalizedEmail = withDefaultEmailDomain(form.email);
     try {
-      const res = await sendRegisterOtp(form.email);
+      const res = await sendRegisterOtp(normalizedEmail);
+      setForm((f) => ({ ...f, email: normalizedEmail }));
       if (res?.devOtp) {
         setDevOtpHint(res.devOtp);
       }
