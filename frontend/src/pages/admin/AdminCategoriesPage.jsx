@@ -328,7 +328,20 @@ export default function AdminCategoriesPage() {
                       </span>
                     </td>
                     <td style={{ textAlign: 'center' }}>
-                      <span className="badge badge-secondary" style={{ fontSize: '0.85rem' }}>
+                      <span
+                        className="badge badge-secondary"
+                        style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 700,
+                          minWidth: '32px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: (c.courseCount ?? 0) > 0 ? 'rgba(90, 112, 211, 0.12)' : '#f1f5f9',
+                          color: (c.courseCount ?? 0) > 0 ? '#4338ca' : '#475569',
+                          border: (c.courseCount ?? 0) > 0 ? '1px solid rgba(90, 112, 211, 0.25)' : '1px solid #cbd5e1'
+                        }}
+                      >
                         {c.courseCount ?? 0}
                       </span>
                     </td>

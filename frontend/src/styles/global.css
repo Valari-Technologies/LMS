@@ -958,6 +958,20 @@ a:hover {
   background-color: #5A70D3 !important;
 }
 
+.badge-secondary,
+.badge.badge-secondary {
+  background-color: #eef2f6;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+[data-theme='dark'] .badge-secondary,
+[data-theme='dark'] .badge.badge-secondary {
+  background-color: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
 /* Alert Harmonization */
 .alert-primary {
   --bs-alert-color: #34479C;
