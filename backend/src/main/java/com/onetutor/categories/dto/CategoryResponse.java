@@ -8,5 +8,6 @@ public record CategoryResponse(
         String description,
         String status,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        long courseCount
 ) {}

@@ -34,6 +34,9 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
 
     long countByStatus(CourseStatus status);
 
+    @Query("SELECT COUNT(c) FROM Course c WHERE c.category.id = :categoryId")
+    long countByCategoryId(@Param("categoryId") Long categoryId);
+
     Page<Course> findByIdIn(java.util.Collection<Long> ids, Pageable pageable);
 
     Page<Course> findByIdInAndStatus(java.util.Collection<Long> ids, CourseStatus status, Pageable pageable);

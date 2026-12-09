@@ -294,8 +294,9 @@ export default function AdminCategoriesPage() {
           <table className="modern-table">
             <thead>
               <tr>
-                <th style={{ width: '30%' }}>Category Name</th>
+                <th style={{ width: '26%' }}>Category Name</th>
                 <th>Description</th>
+                <th style={{ width: '12%', textAlign: 'center' }}>Courses</th>
                 <th style={{ width: '15%' }}>Status</th>
                 <th style={{ width: '18%', textAlign: 'right' }}>Actions</th>
               </tr>
@@ -303,7 +304,7 @@ export default function AdminCategoriesPage() {
             <tbody>
               {filteredCategories.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="table-empty">
+                  <td colSpan="5" className="table-empty">
                     No categories found matching your search.
                   </td>
                 </tr>
@@ -324,6 +325,11 @@ export default function AdminCategoriesPage() {
                     <td>
                       <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                         {c.description || '—'}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <span className="badge badge-secondary" style={{ fontSize: '0.85rem' }}>
+                        {c.courseCount ?? 0}
                       </span>
                     </td>
                     <td>

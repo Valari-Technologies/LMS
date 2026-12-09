@@ -9,6 +9,7 @@ import com.onetutor.categories.repository.CategoryRepository;
 import com.onetutor.common.PageResponse;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.NotFoundException;
+import com.onetutor.courses.repository.CourseRepository;
 import com.onetutor.users.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,10 +22,13 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final AuditService auditService;
+    private final CourseRepository courseRepository;
 
-    public CategoryService(CategoryRepository categoryRepository, AuditService auditService) {
+    public CategoryService(CategoryRepository categoryRepository, AuditService auditService,
+                            CourseRepository courseRepository) {
         this.categoryRepository = categoryRepository;
         this.auditService = auditService;
+        this.courseRepository = courseRepository;
     }
 
     /** Public listing — defaults to active-only categories (archived are hidden from students). */
@@ -134,6 +138,7 @@ public class CategoryService {
 
     private CategoryResponse toResponse(Category c) {
         return new CategoryResponse(c.getId(), c.getName(), c.getDescription(),
-                c.getStatus().name(), c.getCreatedAt(), c.getUpdatedAt());
+                c.getStatus().name(), c.getCreatedAt(), c.getUpdatedAt(),
+                courseRepository.countByCategoryId(c.getId()));
     }
 }
