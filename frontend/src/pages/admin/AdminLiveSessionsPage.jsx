@@ -19,7 +19,8 @@ import {
   getSessionAttendance,
   markAdminSessionAttendance,
   getLiveParticipantCount,
-  exportSessionAttendance
+  exportSessionAttendance,
+  generateZoomLink
 } from '../../api/live';
 import { listMedia, uploadMedia } from '../../api/media';
 import { listAdminCourses } from '../../api/courses';
@@ -315,6 +316,7 @@ export default function AdminLiveSessionsPage() {
     description: '',
     scheduledAt: '',
     endTime: '',
+    meetingUrl: '',
   });
 
   const [editForm, setEditForm] = useState({
@@ -324,8 +326,38 @@ export default function AdminLiveSessionsPage() {
     description: '',
     scheduledAt: '',
     endTime: '',
+    meetingUrl: '',
     status: 'upcoming'
   });
+
+  const [generatingCreateLink, setGeneratingCreateLink] = useState(false);
+  const [generatingEditLink, setGeneratingEditLink] = useState(false);
+  const [generatedHostLink, setGeneratedHostLink] = useState('');
+
+  async function handleGenerateZoomLink(mode) {
+    const form = mode === 'create' ? createForm : editForm;
+    const setForm = mode === 'create' ? setCreateForm : setEditForm;
+    const setGenerating = mode === 'create' ? setGeneratingCreateLink : setGeneratingEditLink;
+    if (!form.title.trim() || !form.scheduledAt) {
+      toast.error('Enter a session title and start time first');
+      return;
+    }
+    setGenerating(true);
+    try {
+      const result = await generateZoomLink({
+        title: form.title.trim(),
+        scheduledAt: new Date(form.scheduledAt).toISOString(),
+        endTime: form.endTime ? new Date(form.endTime).toISOString() : null,
+      });
+      setForm({ ...form, meetingUrl: result.joinUrl || '' });
+      setGeneratedHostLink(result.startUrl || '');
+      toast.success('Zoom link generated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to generate Zoom link');
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   const [createBatches, setCreateBatches] = useState([]);
   const [editBatches, setEditBatches] = useState([]);
@@ -642,9 +674,11 @@ export default function AdminLiveSessionsPage() {
         description: createForm.description.trim(),
         scheduledAt: new Date(createForm.scheduledAt).toISOString(),
         endTime: createForm.endTime ? new Date(createForm.endTime).toISOString() : null,
+        meetingUrl: createForm.meetingUrl.trim() || undefined,
       });
       setShowCreateModal(false);
-      setCreateForm({ courseId: '', batchId: '', title: '', description: '', scheduledAt: '', endTime: '' });
+      setCreateForm({ courseId: '', batchId: '', title: '', description: '', scheduledAt: '', endTime: '', meetingUrl: '' });
+      setGeneratedHostLink('');
       toast.success('Live session scheduled successfully!');
       loadSessions();
     } catch (err) {
@@ -662,8 +696,14 @@ export default function AdminLiveSessionsPage() {
       description: cleanDescription(session.description || ''),
       scheduledAt: toDatetimeLocal(session.scheduledAt),
       endTime: toDatetimeLocal(session.endTime),
+      // Left blank on purpose: the current link (auto-Zoom or manual) is shown as read-only
+      // reference text instead. Only fill this in to deliberately switch/replace the link —
+      // pre-filling it from the resolved link would silently convert an auto-managed Zoom
+      // session into a frozen manual link (and delete the real Zoom meeting) on every save.
+      meetingUrl: '',
       status: getEffectiveStatus(session)
     });
+    setGeneratedHostLink('');
     setShowEditModal(session);
   }
 
@@ -695,6 +735,7 @@ export default function AdminLiveSessionsPage() {
         description: finalDesc,
         scheduledAt: scheduledDate.toISOString(),
         endTime: editForm.endTime ? new Date(editForm.endTime).toISOString() : null,
+        meetingUrl: editForm.meetingUrl.trim() || undefined,
         status: finalStatus
       });
       setShowEditModal(null);
@@ -1825,11 +1866,35 @@ export default function AdminLiveSessionsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" style={{ margin: 0 }}>Zoom Meeting</label>
+                  <label className="form-label">Meeting Link (optional)</label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Paste a Zoom/Meet link, or click Generate to create one"
+                      value={createForm.meetingUrl}
+                      onChange={(e) => setCreateForm({ ...createForm, meetingUrl: e.target.value })}
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => handleGenerateZoomLink('create')}
+                      disabled={generatingCreateLink}
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      {generatingCreateLink ? 'Generating…' : 'Generate Zoom Link'}
+                    </button>
+                  </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                     <i className="fa-solid fa-video" style={{ marginRight: '6px' }} />
-                    A Zoom meeting is created automatically when you schedule this session. The join link and host start link will appear in the session list once saved.
+                    Leave blank to auto-create a Zoom meeting with tracked attendance, or click Generate / paste any link to use manually (no attendance tracking).
                   </div>
+                  {generatedHostLink && (
+                    <div style={{ fontSize: '0.8rem', marginTop: '6px' }}>
+                      Host start link (for you only): <a href={generatedHostLink} target="_blank" rel="noopener noreferrer">{generatedHostLink}</a>
+                    </div>
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -2032,11 +2097,40 @@ export default function AdminLiveSessionsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" style={{ margin: 0 }}>Zoom Meeting</label>
+                  <label className="form-label">Meeting Link</label>
+                  {showEditModal?.meetingUrl && (
+                    <div style={{ fontSize: '0.8rem', marginBottom: '6px' }}>
+                      Current link: <a href={showEditModal.meetingUrl} target="_blank" rel="noopener noreferrer">{showEditModal.meetingUrl}</a>
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Leave blank to keep the current link unchanged"
+                      value={editForm.meetingUrl}
+                      onChange={(e) => setEditForm({ ...editForm, meetingUrl: e.target.value })}
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => handleGenerateZoomLink('edit')}
+                      disabled={generatingEditLink}
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      {generatingEditLink ? 'Generating…' : 'Generate New Zoom Link'}
+                    </button>
+                  </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                     <i className="fa-solid fa-video" style={{ marginRight: '6px' }} />
-                    Changing the date/time keeps the same Zoom meeting and syncs its schedule automatically.
+                    Leave blank to keep syncing the current Zoom meeting (date/time changes sync automatically). Fill this in only to replace it with a different/manual link (switches off automatic attendance tracking for this session).
                   </div>
+                  {generatedHostLink && (
+                    <div style={{ fontSize: '0.8rem', marginTop: '6px' }}>
+                      Host start link (for you only): <a href={generatedHostLink} target="_blank" rel="noopener noreferrer">{generatedHostLink}</a>
+                    </div>
+                  )}
                 </div>
 
                 <div className="form-group">

@@ -194,13 +194,23 @@ public class LiveSessionService {
         session.setEndTime(req.endTime());
         session.setStatus(LiveSessionStatus.upcoming);
 
+        // A manually-supplied link (pasted Zoom link, Google Meet, etc.) always wins: skip
+        // auto-creating a Zoom meeting entirely so the manual link isn't shadowed by it.
+        boolean manualLink = req.meetingUrl() != null && !req.meetingUrl().isBlank();
+        if (manualLink) {
+            session.setMeetingUrl(req.meetingUrl().trim());
+        }
+
         liveSessionRepository.save(session);
 
-        // Auto-create the backing Zoom meeting. Best-effort: if Zoom isn't configured yet (e.g.
-        // during initial rollout) we still let the session get created so course management isn't
-        // blocked — getJoinInfo/adminList fall back gracefully when no ZoomMeeting exists.
+        // Auto-create the backing Zoom meeting, unless a manual link was given. Best-effort: if
+        // Zoom isn't configured yet (e.g. during initial rollout) we still let the session get
+        // created so course management isn't blocked — getJoinInfo/adminList fall back gracefully
+        // when no ZoomMeeting exists.
         try {
-            zoomMeetingService.createForSession(session);
+            if (!manualLink) {
+                zoomMeetingService.createForSession(session);
+            }
         } catch (Exception e) {
             log.warn("[LiveSessionService] Failed to auto-create Zoom meeting for session #{}: {}", session.getId(), e.getMessage());
         }
@@ -273,6 +283,14 @@ public class LiveSessionService {
             }
         }
 
+        // A manually-supplied link always wins: switch the session to manual mode and drop any
+        // auto-created Zoom meeting so it doesn't keep shadowing the manual link (getJoinUrlForSession
+        // prefers the ZoomMeeting's join URL over session.meetingUrl whenever one exists).
+        boolean switchedToManualLink = req.meetingUrl() != null && !req.meetingUrl().isBlank();
+        if (switchedToManualLink) {
+            session.setMeetingUrl(req.meetingUrl().trim());
+            zoomMeetingService.findBySession(session).ifPresent(zoomMeetingService::deleteForSession);
+        }
 
         // If scheduled time is in the future, it must be 'upcoming' unless explicitly cancelled or completed
         if (session.getScheduledAt() != null && session.getScheduledAt().isAfter(Instant.now())) {
@@ -285,7 +303,7 @@ public class LiveSessionService {
         auditService.log(actor, "UPDATE_LIVE_SESSION", "LiveSession", session.getId(),
                 "Updated live session: " + session.getTitle());
 
-        if (scheduleChanged) {
+        if (scheduleChanged && !switchedToManualLink) {
             try {
                 zoomMeetingService.syncForSessionUpdate(session, zoomMeetingService.findBySession(session).orElse(null));
             } catch (Exception e) {
@@ -1409,6 +1427,10 @@ public class LiveSessionService {
                 liveParticipantCount,
                 studentItems
         );
+    }
+
+    public com.onetutor.live.service.ZoomApiClient.CreatedMeeting generateStandaloneZoomLink(com.onetutor.live.dto.GenerateZoomLinkRequest req) {
+        return zoomMeetingService.generateStandaloneMeeting(req.title().trim(), req.scheduledAt(), req.endTime());
     }
 
     @Transactional(readOnly = true)

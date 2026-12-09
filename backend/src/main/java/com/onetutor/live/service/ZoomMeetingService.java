@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -102,15 +103,21 @@ public class ZoomMeetingService {
 
     @Transactional
     public void deleteForSession(ZoomMeeting meeting) {
-        if (meeting == null || !zoomProperties.isConfigured()) {
+        if (meeting == null) {
             return;
         }
-        try {
-            zoomApiClient.deleteMeeting(meeting.getZoomMeetingId());
-        } catch (Exception e) {
-            log.warn("[Zoom] Failed to delete meeting #{} (best-effort, session is still cancelled in OneTutor): {}",
-                    meeting.getZoomMeetingId(), e.getMessage());
+        if (zoomProperties.isConfigured()) {
+            try {
+                zoomApiClient.deleteMeeting(meeting.getZoomMeetingId());
+            } catch (Exception e) {
+                log.warn("[Zoom] Failed to delete meeting #{} on Zoom's side (best-effort, removing our own record regardless): {}",
+                        meeting.getZoomMeetingId(), e.getMessage());
+            }
         }
+        // Always drop our own bookkeeping row, independent of whether the Zoom-side call
+        // succeeded, so findBySession/getJoinUrlForSession stop pointing at it (e.g. when a
+        // session switches to a manually-supplied link that must take over as the join URL).
+        zoomMeetingRepository.delete(meeting);
     }
 
     /**
@@ -172,6 +179,25 @@ public class ZoomMeetingService {
             return new String[]{trimmed, ""};
         }
         return new String[]{trimmed.substring(0, idx), trimmed.substring(idx + 1).trim()};
+    }
+
+    /**
+     * Creates a one-off Zoom meeting not tied to any OneTutor session (no ZoomMeeting row is
+     * persisted) — used by the admin's "Generate Zoom Link" button so the resulting join link can
+     * be reviewed/edited before the session itself is saved, same as pasting any other manual
+     * meeting link. Attendance isn't tracked for sessions created this way, exactly like any other
+     * manually-supplied link.
+     */
+    public ZoomApiClient.CreatedMeeting generateStandaloneMeeting(String topic, Instant startTime, Instant endTime) {
+        if (!zoomProperties.isConfigured()) {
+            throw new BadRequestException("ZOOM_NOT_CONFIGURED",
+                    "Zoom integration is not configured on the server (missing account/client credentials or host email).");
+        }
+        int durationMinutes = 60;
+        if (startTime != null && endTime != null && endTime.isAfter(startTime)) {
+            durationMinutes = (int) Math.max(15, Duration.between(startTime, endTime).toMinutes());
+        }
+        return zoomApiClient.createMeeting(topic, startTime != null ? startTime : Instant.now(), durationMinutes);
     }
 
     /** The Zoom meeting backing this session, if one was created (absent for legacy/pre-Zoom sessions). */

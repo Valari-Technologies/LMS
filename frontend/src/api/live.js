@@ -69,6 +69,11 @@ export async function createLiveSession(data) {
   return res.data.data;
 }
 
+export async function generateZoomLink({ title, scheduledAt, endTime }) {
+  const res = await api.post('/admin/live-sessions/zoom/generate-link', { title, scheduledAt, endTime });
+  return res.data.data;
+}
+
 export async function updateLiveSession(id, data) {
   const res = await api.put(`/admin/live-sessions/${id}`, data);
   emitSyncEvent(SYNC_EVENTS.LIVE_SESSIONS_CHANGED);

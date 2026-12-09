@@ -92,6 +92,21 @@ public class AdminLiveSessionController {
         return ApiResponse.ok("Live session scheduled successfully", liveSessionService.create(req, actor));
     }
 
+    /**
+     * Generates a standalone Zoom meeting (no session attached yet) so the admin can preview/edit
+     * the resulting link in the "Meeting Link" field before saving — same manual-link path as
+     * pasting any other URL. Attendance isn't tracked for sessions created this way.
+     */
+    @PostMapping("/zoom/generate-link")
+    public ApiResponse<Map<String, Object>> generateZoomLink(@jakarta.validation.Valid @RequestBody com.onetutor.live.dto.GenerateZoomLinkRequest req) {
+        var created = liveSessionService.generateStandaloneZoomLink(req);
+        return ApiResponse.ok(Map.of(
+                "joinUrl", created.joinUrl() != null ? created.joinUrl() : "",
+                "startUrl", created.startUrl() != null ? created.startUrl() : "",
+                "password", created.password() != null ? created.password() : ""
+        ));
+    }
+
     @PutMapping("/{id}")
     public ApiResponse<LiveSessionResponse> update(@PathVariable Long id,
                                                    @RequestBody UpdateLiveSessionRequest req,
