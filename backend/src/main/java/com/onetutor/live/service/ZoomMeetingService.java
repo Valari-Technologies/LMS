@@ -55,7 +55,10 @@ public class ZoomMeetingService {
         return 60;
     }
 
-    @Transactional
+    // Not @Transactional: always called from within LiveSessionService.create()'s own transaction
+    // and wrapped in a try/catch there. If this were transactional, a Zoom API failure would mark
+    // the shared transaction rollback-only even though the caller swallows the exception, causing
+    // an UnexpectedRollbackException (surfacing as a 500) once the caller's transaction commits.
     public ZoomMeeting createForSession(LiveSession session) {
         if (!zoomProperties.isConfigured()) {
             throw new BadRequestException("ZOOM_NOT_CONFIGURED",
