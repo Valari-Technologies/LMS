@@ -37,7 +37,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     @Query("SELECT b FROM Batch b WHERE " +
            "(:courseId IS NULL OR b.course.id = :courseId) AND " +
            "(:status IS NULL OR b.status = :status) AND " +
-           "(:trainerId IS NULL OR b.trainer.id = :trainerId)")
+           "(:trainerId IS NULL OR (b.trainer.id = :trainerId AND b.course.status = com.onetutor.courses.entity.CourseStatus.published))")
     Page<Batch> filterBatches(@Param("courseId") Long courseId,
                               @Param("status") BatchStatus status,
                               @Param("trainerId") Long trainerId,
@@ -46,7 +46,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     @Query("SELECT b FROM Batch b WHERE " +
            "(:courseId IS NULL OR b.course.id = :courseId) AND " +
            "(:status IS NULL OR b.status = :status) AND " +
-           "(:trainerId IS NULL OR b.trainer.id = :trainerId) AND " +
+           "(:trainerId IS NULL OR (b.trainer.id = :trainerId AND b.course.status = com.onetutor.courses.entity.CourseStatus.published)) AND " +
            "(LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(b.code) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<Batch> searchBatches(@Param("courseId") Long courseId,
                               @Param("status") BatchStatus status,
@@ -54,7 +54,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
                               @Param("search") String search,
                               Pageable pageable);
 
-    @Query("SELECT DISTINCT b.course.id FROM Batch b WHERE b.trainer.id = :trainerId")
+    @Query("SELECT DISTINCT b.course.id FROM Batch b WHERE b.trainer.id = :trainerId AND b.course.status = com.onetutor.courses.entity.CourseStatus.published")
     List<Long> findDistinctCourseIdsByTrainerId(@Param("trainerId") Long trainerId);
 
     List<Batch> findByTrainerId(Long trainerId);

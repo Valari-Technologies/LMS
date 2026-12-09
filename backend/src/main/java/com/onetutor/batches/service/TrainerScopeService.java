@@ -3,6 +3,8 @@ package com.onetutor.batches.service;
 import com.onetutor.batches.entity.Batch;
 import com.onetutor.batches.repository.BatchRepository;
 import com.onetutor.common.exceptions.ForbiddenException;
+import com.onetutor.courses.entity.Course;
+import com.onetutor.courses.entity.CourseStatus;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
 import org.springframework.stereotype.Service;
@@ -11,8 +13,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Centralizes "does this trainer own that course/batch" checks so every
- * controller that broadens a read endpoint to TRAINER enforces the same rule.
+ * Centralizes "does this trainer own that published course/batch" checks so every
+ * controller that broadens a read endpoint to TRAINER enforces the same rule:
+ * allocated courses and batches only become visible to trainers once published.
  */
 @Service
 public class TrainerScopeService {
@@ -27,6 +30,10 @@ public class TrainerScopeService {
         return actor != null && actor.getRole() == UserRole.trainer;
     }
 
+    private boolean isPublishedCourse(Course course) {
+        return course != null && course.getStatus() == CourseStatus.published;
+    }
+
     public Set<Long> ownedCourseIds(Long trainerId) {
         return new HashSet<>(batchRepository.findDistinctCourseIdsByTrainerId(trainerId));
     }
@@ -34,7 +41,9 @@ public class TrainerScopeService {
     public Set<Long> ownedBatchIds(Long trainerId) {
         Set<Long> ids = new HashSet<>();
         for (Batch b : batchRepository.findByTrainerId(trainerId)) {
-            ids.add(b.getId());
+            if (isPublishedCourse(b.getCourse())) {
+                ids.add(b.getId());
+            }
         }
         return ids;
     }
@@ -44,7 +53,10 @@ public class TrainerScopeService {
     }
 
     public boolean ownsBatch(Batch batch, Long trainerId) {
-        return batch != null && batch.getTrainer() != null && batch.getTrainer().getId().equals(trainerId);
+        return batch != null
+                && batch.getTrainer() != null
+                && batch.getTrainer().getId().equals(trainerId)
+                && isPublishedCourse(batch.getCourse());
     }
 
     public void assertOwnsCourse(User actor, Long courseId) {

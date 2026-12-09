@@ -97,13 +97,14 @@ public class CourseService {
     /** Admin listing — all statuses (SRS section 27/31), optionally filtered by status. */
     public PageResponse<CourseDetailResponse> adminList(String status, Pageable pageable, User actor) {
         if (trainerScopeService.isTrainer(actor)) {
+            if (status != null && !status.isBlank() && !"published".equalsIgnoreCase(status.trim())) {
+                return PageResponse.from(Page.empty(pageable));
+            }
             java.util.Set<Long> ownedIds = trainerScopeService.ownedCourseIds(actor.getId());
             if (ownedIds.isEmpty()) {
                 return PageResponse.from(Page.empty(pageable));
             }
-            Page<Course> page = (status == null || status.isBlank())
-                    ? courseRepository.findByIdIn(ownedIds, pageable)
-                    : courseRepository.findByIdInAndStatus(ownedIds, CourseStatus.valueOf(status), pageable);
+            Page<Course> page = courseRepository.findByIdInAndStatus(ownedIds, CourseStatus.published, pageable);
             return PageResponse.from(page.map(this::toDetail));
         }
         Page<Course> page = (status == null || status.isBlank())

@@ -71,7 +71,8 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, Long> 
     List<LiveSession> findUpcomingByCourseIds(@Param("courseIds") List<Long> courseIds);
 
     @Query("SELECT s FROM LiveSession s " +
-           "WHERE s.status IN (com.onetutor.live.entity.LiveSessionStatus.upcoming, com.onetutor.live.entity.LiveSessionStatus.live) " +
+           "WHERE s.course.status = com.onetutor.courses.entity.CourseStatus.published " +
+           "AND s.status IN (com.onetutor.live.entity.LiveSessionStatus.upcoming, com.onetutor.live.entity.LiveSessionStatus.live) " +
            "ORDER BY s.scheduledAt ASC")
     List<LiveSession> findAllUpcoming();
 
@@ -80,6 +81,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, Long> 
            "LEFT JOIN FETCH s.course " +
            "LEFT JOIN FETCH s.batch " +
            "WHERE s.status != com.onetutor.live.entity.LiveSessionStatus.cancelled " +
+           "AND s.course.status = com.onetutor.courses.entity.CourseStatus.published " +
            "ORDER BY s.scheduledAt DESC")
     List<LiveSession> findAllForStudent();
 

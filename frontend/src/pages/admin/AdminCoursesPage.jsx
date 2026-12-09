@@ -19,6 +19,7 @@ export default function AdminCoursesPage() {
   const { isReadOnly } = usePermission();
   const { user } = useAuth();
   const isSuperAdmin = ['super_admin', 'superadmin'].includes((user?.role || '').toLowerCase());
+  const isTrainer = (user?.role || '').toLowerCase() === 'trainer';
   const { toast, confirm } = useNotification();
   const [courses, setCourses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -245,7 +246,7 @@ export default function AdminCoursesPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             {/* Status Tabs */}
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {['ALL', 'PUBLISHED', 'DRAFT', 'ARCHIVED'].map((st) => (
+              {(isTrainer ? ['ALL', 'PUBLISHED'] : ['ALL', 'PUBLISHED', 'DRAFT', 'ARCHIVED']).map((st) => (
                 <button
                   key={st}
                   onClick={() => setStatusFilter(st)}

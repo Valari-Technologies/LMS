@@ -13,6 +13,7 @@ import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ConflictException;
 import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.courses.entity.Course;
+import com.onetutor.courses.entity.CourseStatus;
 import com.onetutor.courses.repository.CourseRepository;
 import com.onetutor.enrollment.entity.Enrollment;
 import com.onetutor.enrollment.entity.EnrollmentStatus;
@@ -198,6 +199,24 @@ public class BatchService {
 
     @Transactional(readOnly = true)
     public List<BatchResponse> listBatchesForCourse(Long courseId, boolean activeOnly) {
+        return listBatchesForCourse(courseId, activeOnly, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BatchResponse> listBatchesForCourse(Long courseId, boolean activeOnly, User caller) {
+        Course course = courseRepository.findById(courseId).orElse(null);
+        if (course != null && course.getStatus() != CourseStatus.published) {
+            boolean isAdminOrCreator = caller != null && (caller.getRole() == UserRole.admin
+                    || caller.getRole() == UserRole.super_admin
+                    || caller.getRole() == UserRole.content_creator);
+            boolean isEnrolledStudent = caller != null
+                    && caller.getRole() == UserRole.student
+                    && enrollmentRepository.findByStudentIdAndCourseIdAndStatus(caller.getId(), courseId, EnrollmentStatus.active).isPresent();
+            if (!isAdminOrCreator && !isEnrolledStudent) {
+                return List.of();
+            }
+        }
+
         List<Batch> batches = batchRepository.findByCourseIdOrderByIdAsc(courseId);
 
         if (activeOnly) {
