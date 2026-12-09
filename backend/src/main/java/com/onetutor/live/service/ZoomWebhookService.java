@@ -164,9 +164,9 @@ public class ZoomWebhookService {
     private void handleParticipantJoined(JsonNode payloadObject) {
         findMeeting(payloadObject).ifPresent(meeting -> {
             JsonNode p = payloadObject.path("participant");
-            String joinInstanceId = p.path("id").asText(null);
+            String joinInstanceId = resolveJoinInstanceId(p);
             if (joinInstanceId == null || joinInstanceId.isBlank()) {
-                log.warn("[Zoom] participant_joined event missing participant.id for meeting #{}, skipping", meeting.getZoomMeetingId());
+                log.warn("[Zoom] participant_joined event missing both participant.id and participant.user_id for meeting #{}, skipping", meeting.getZoomMeetingId());
                 return;
             }
             // Idempotent: Zoom may redeliver the same event.
@@ -189,7 +189,7 @@ public class ZoomWebhookService {
     private void handleParticipantLeft(JsonNode payloadObject) {
         findMeeting(payloadObject).ifPresent(meeting -> {
             JsonNode p = payloadObject.path("participant");
-            String joinInstanceId = p.path("id").asText(null);
+            String joinInstanceId = resolveJoinInstanceId(p);
             Instant leaveTime = parseEpochOrIso(p.path("leave_time").asText(null));
             if (leaveTime == null) {
                 leaveTime = Instant.now();
@@ -220,6 +220,20 @@ public class ZoomWebhookService {
             session.setSource(ZoomAttendanceSource.WEBHOOK);
             zoomAttendanceSessionRepository.save(session);
         });
+    }
+
+    /**
+     * The per-join-instance identifier for a webhook's participant object. Zoom only populates
+     * participant.id for participants who are logged-in Zoom users within the host's own account;
+     * for guest joins (virtually every student, since they aren't Zoom-account members of the
+     * host's org) that field is blank and participant.user_id is the one actually populated.
+     */
+    private String resolveJoinInstanceId(JsonNode p) {
+        String id = p.path("id").asText(null);
+        if (id != null && !id.isBlank()) {
+            return id;
+        }
+        return p.path("user_id").asText(null);
     }
 
     /** Resolves (find-or-create) the participant identity for a webhook's participant object. */
