@@ -6,83 +6,89 @@ function getRoleOnly(roleStr) {
   return roleStr.split(/[@•]/)[0].trim();
 }
 
-const INDIAN_NAME_MAP = {
-  'David Chen': 'Rohan Verma',
-  'Marcus Vance': 'Rahul Mehta',
-  'Elena Rostova': 'Sneha Kulkarni'
-};
-
 const INITIAL_TESTIMONIALS = [
   {
     id: 'rev-1',
     name: 'Priya Sharma',
-    role: 'Full Stack Engineer',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=160&q=80',
+    role: 'Full Stack Engineer, Bengaluru',
+    avatar: null,
     rating: 5,
     date: '3 days ago',
-    title: 'The best end-to-end tech learning platform I have ever used!',
-    comment: 'OneTutor completely transformed how I learn. The structured curriculum roadmaps, hands-on production projects, and direct mentor guidance helped me transition from a confused beginner to a confident software engineer. Everything on the platform is built for real-world industry standards.',
+    title: 'Finally a platform that teaches how production code actually works',
+    comment: "I'd tried a couple of other course sites before OneTutor and kept dropping off halfway. What kept me going here was how every module ties back to a real project instead of just quizzes. I shipped my first deployed app in month two, and that's what got me my first developer role.",
     likes: 42,
     verified: true
   },
   {
     id: 'rev-2',
     name: 'Rohan Verma',
-    role: 'Cloud Solutions Architect',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80',
+    role: 'Cloud Solutions Architect, Pune',
+    avatar: null,
     rating: 5,
     date: '1 week ago',
-    title: 'Industry-standard curriculum with zero fluff or outdated content.',
-    comment: 'What sets OneTutor apart from other platforms is the practical depth of the material. Instructors teach actual enterprise architectural patterns rather than toy examples. The live sessions and community discussions add immense value to your daily learning.',
+    title: 'The live doubt-clearing sessions alone are worth it',
+    comment: "I was moving from a networking background into cloud engineering. The recorded content was solid, but what actually helped was hopping into a live session and asking a mentor why my Terraform state kept breaking - got an answer in ten minutes instead of three days on a forum.",
     likes: 38,
     verified: true
   },
   {
     id: 'rev-3',
     name: 'Ananya Patel',
-    role: 'Frontend Developer',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=160&q=80',
-    rating: 5,
+    role: 'Frontend Developer, Ahmedabad',
+    avatar: null,
+    rating: 4,
     date: '2 weeks ago',
-    title: 'Engaging live sessions and incredible mentor support!',
-    comment: 'Whenever I got stuck on complex programming concepts, the interactive live sessions and mentor doubt-clearing made all the difference. OneTutor makes self-paced study feel truly guided and motivating every single day.',
+    title: 'Solid curriculum, wish there was offline video download',
+    comment: "Content quality is genuinely good - the React module is one of the best I've gone through, paid or free. The one thing I'd change is offline downloads for when my connection drops during power cuts. Support did resolve every ticket I raised within a day though.",
     likes: 29,
     verified: true
   },
   {
     id: 'rev-4',
     name: 'Rahul Mehta',
-    role: 'Career Switcher',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=80',
+    role: 'Career Switcher, Delhi NCR',
+    avatar: null,
     rating: 5,
     date: '3 weeks ago',
-    title: 'Switched into tech at 32 with zero prior coding background!',
-    comment: 'As someone switching careers into tech, I was overwhelmed by random online videos. OneTutor provided a clear, step-by-step pathway from fundamentals to production applications. The platform helped me land my first software developer role in under 8 months.',
+    title: 'Switched into tech at 32 with zero coding background',
+    comment: "I was in sales for nine years before this. The structured path from HTML basics up to a full MERN project removed the guesswork I kept hitting with random YouTube tutorials. Landed my first developer role at a Gurugram startup within eight months of starting.",
     likes: 54,
     verified: true
   },
   {
     id: 'rev-5',
     name: 'Sneha Kulkarni',
-    role: 'Software Engineer',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80',
+    role: 'Software Engineer, Pune',
+    avatar: null,
     rating: 5,
     date: '1 month ago',
-    title: 'Exceptional learning experience, video streaming, and progress tracking.',
-    comment: 'The overall platform experience on OneTutor is world-class. Clean, distraction-free video playback, precise progress tracking, and interactive quizzes. It sets a very high bar for what a modern edutech platform should be.',
+    title: 'Better structured than my actual college curriculum',
+    comment: "Video quality and progress tracking are great, but what surprised me is how current the material is - they cover tools companies are actually using right now, not what was popular five years ago. The quizzes after each section caught gaps in my understanding before interviews did.",
     likes: 31,
     verified: true
   },
   {
     id: 'rev-6',
     name: 'Vikram Malhotra',
-    role: 'Full Stack Graduate',
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=160&q=80',
+    role: 'Full Stack Graduate, Chennai',
+    avatar: null,
     rating: 5,
     date: '1 month ago',
-    title: 'Practical, career-focused learning with real industry impact.',
-    comment: 'Unlike generic tutorial sites that only teach syntax, OneTutor emphasizes real-world engineering practices, Git workflows, debugging techniques, and deployment pipelines. The skills I gained here were directly applicable on day one at my job.',
+    title: 'Git workflows and deployment - the part most courses skip',
+    comment: "Most tutorial sites stop at 'here's how you write a function'. OneTutor's projects made me actually push to GitHub, handle merge conflicts, and deploy to a real server. That's close to exactly what my first week on the job looked like, so I walked in already knowing the workflow.",
     likes: 25,
+    verified: true
+  },
+  {
+    id: 'rev-7',
+    name: 'Kavya Reddy',
+    role: 'B.Tech Student, Hyderabad',
+    avatar: null,
+    rating: 5,
+    date: '2 months ago',
+    title: 'Perfect alongside my college semester',
+    comment: "I use this between college classes to actually understand what my professors rush through in lectures. The pacing is way better and I can replay the DBMS module as many times as I need before exams.",
+    likes: 19,
     verified: true
   }
 ];
@@ -93,15 +99,11 @@ export default function StudentReviewsSection({ courses = [] }) {
   // Stored Reviews
   const [reviews, setReviews] = useState(() => {
     try {
-      const saved = localStorage.getItem('onetutor_platform_reviews_v3') || localStorage.getItem('onetutor_platform_reviews_v2') || localStorage.getItem('onetutor_platform_reviews_v1');
+      const saved = localStorage.getItem('onetutor_platform_reviews_v4');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map(r => ({
-            ...r,
-            name: INDIAN_NAME_MAP[r.name] || r.name,
-            role: getRoleOnly(r.role)
-          }));
+          return parsed;
         }
       }
     } catch {
@@ -161,7 +163,7 @@ export default function StudentReviewsSection({ courses = [] }) {
   // Save reviews to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem('onetutor_platform_reviews_v3', JSON.stringify(reviews));
+      localStorage.setItem('onetutor_platform_reviews_v4', JSON.stringify(reviews));
     } catch {
       // ignore storage issues
     }
@@ -407,7 +409,7 @@ export default function StudentReviewsSection({ courses = [] }) {
                           ></i>
                         ))}
                         <span style={{ marginLeft: '6px', fontSize: '0.85rem', fontWeight: 800, color: 'var(--ud-black)' }}>
-                          5.0
+                          {r.rating.toFixed(1)}
                         </span>
                       </div>
                       <div className="ud-review-quote-mark">
