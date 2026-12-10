@@ -42,7 +42,7 @@ export default function AdminEnrollmentsPage() {
 
   function showToast(msg) {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3500);
+    setTimeout(() => setToastMsg(''), 1000);
   }
 
   // Load categories once

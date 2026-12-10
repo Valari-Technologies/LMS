@@ -81,7 +81,7 @@ export default function StudentLiveClassesPage() {
     if (nextMuted) {
       toast.info('Live class notifications muted', { duration: 2500 });
     } else {
-      toast.success('Live class notifications unmuted', { duration: 2500 });
+      toast.success('Live class notifications unmuted');
     }
   };
 
@@ -95,7 +95,7 @@ export default function StudentLiveClassesPage() {
     if (isNowMuted) {
       toast.info('Alerts muted for this live class', { duration: 2000 });
     } else {
-      toast.success('Alerts unmuted for this live class', { duration: 2000 });
+      toast.success('Alerts unmuted for this live class');
     }
   };
 
