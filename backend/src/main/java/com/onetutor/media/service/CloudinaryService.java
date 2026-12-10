@@ -73,7 +73,9 @@ public class CloudinaryService {
      */
     public Map<String, Object> uploadFile(MultipartFile file, String subfolder) throws IOException {
         if (!isConfigured) {
-            throw new IllegalStateException("Cloudinary is not configured with API key and secret");
+            throw new com.onetutor.common.exceptions.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "CLOUDINARY_NOT_CONFIGURED",
+                    "File uploads are temporarily unavailable: Cloudinary is not configured on the server (missing CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET).");
         }
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Cannot upload empty or null file");
@@ -169,7 +171,9 @@ public class CloudinaryService {
      */
     public Map<String, Object> uploadBytes(byte[] fileBytes, String originalName, String mimeType, String subfolder) throws IOException {
         if (!isConfigured) {
-            throw new IllegalStateException("Cloudinary is not configured with API key and secret");
+            throw new com.onetutor.common.exceptions.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "CLOUDINARY_NOT_CONFIGURED",
+                    "File uploads are temporarily unavailable: Cloudinary is not configured on the server (missing CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET).");
         }
         if (fileBytes == null || fileBytes.length == 0) {
             throw new IllegalArgumentException("Cannot upload empty byte array");
@@ -253,7 +257,9 @@ public class CloudinaryService {
      */
     public Map<String, Object> uploadAuthenticatedVideo(MultipartFile file, String subfolder) throws IOException {
         if (!isConfigured) {
-            throw new IllegalStateException("Cloudinary is not configured with API key and secret");
+            throw new com.onetutor.common.exceptions.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "CLOUDINARY_NOT_CONFIGURED",
+                    "File uploads are temporarily unavailable: Cloudinary is not configured on the server (missing CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET).");
         }
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Cannot upload empty or null file");
