@@ -1,5 +1,6 @@
 -- ============================================================
 -- Flyway Migration V54: Remove placeholder/seed data
+-- (retriggering deploy after a transient SSH upload failure)
 -- ============================================================
 -- Earlier migrations (V2, V4, V11, V34) auto-inserted placeholder rows so
 -- the app wasn't empty on first run. Now that the site has real content,
