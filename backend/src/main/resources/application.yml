@@ -55,9 +55,9 @@ app:
     provider: ${STORAGE_PROVIDER:cloudinary}
     path: ${STORAGE_PATH:./uploads}
   cloudinary:
-    cloud-name: ${CLOUDINARY_CLOUD_NAME:q9yidryy}
-    api-key: ${CLOUDINARY_API_KEY:148762832864723}
-    api-secret: ${CLOUDINARY_API_SECRET:KprNV5T5a7TKDMDFjmO_tQIWvX4}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
     # Optional: Cloudinary "Token-based Authentication" key (Settings -> Security in the
     # Cloudinary dashboard). When set, signed recording URLs also carry a real expiry.
     # Left blank, recording URLs are still signature-gated but do not expire by time.
