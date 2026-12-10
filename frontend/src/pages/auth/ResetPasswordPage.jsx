@@ -16,7 +16,7 @@ export default function ResetPasswordPage() {
     setError('');
     setSubmitting(true);
     try {
-      await resetPassword({ token, newPassword });
+      await resetPassword({ token, newPassword: newPassword.trim() });
       setDone(true);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not reset password. The link may have expired.');

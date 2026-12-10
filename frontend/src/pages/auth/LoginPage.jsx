@@ -69,8 +69,9 @@ export default function LoginPage() {
     setSubmitting(true);
     const resolvedEmail = withDefaultEmailDomain(email);
     setEmail(resolvedEmail);
+    const resolvedPassword = password.trim();
     try {
-      const user = await login({ email: resolvedEmail, password });
+      const user = await login({ email: resolvedEmail, password: resolvedPassword });
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {
@@ -119,11 +120,6 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemo = (demoEmail, demoPass) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
   };
 
   return (
@@ -271,39 +267,6 @@ export default function LoginPage() {
             </form>
           </>
         )}
-
-        {/* Quick Demo Fill Buttons */}
-        <div style={{ marginTop: '20px', padding: '12px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '8px', fontWeight: 600 }}>
-            Quick fill demo accounts:
-          </span>
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-            <button 
-              type="button" 
-              onClick={() => fillDemo('admin@onetutor.local', 'Admin@12345')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.76rem' }}
-            >
-              Demo One Tutor Admin
-            </button>
-            <button 
-              type="button" 
-              onClick={() => fillDemo('creator@onetutor.local', 'Creator@12345')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.76rem' }}
-            >
-              Demo Content Creator
-            </button>
-            <button 
-              type="button" 
-              onClick={() => fillDemo('student@onetutor.local', 'Student@12345')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.76rem' }}
-            >
-              Demo Student
-            </button>
-          </div>
-        </div>
 
         <div className="auth-links">
           <span style={{ color: 'var(--text-secondary)' }}>Don't have an account?</span>

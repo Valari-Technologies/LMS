@@ -165,7 +165,7 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(loginEmail);
     setLoginEmail(resolvedEmail);
     try {
-      const user = await login({ email: resolvedEmail, password: loginPassword });
+      const user = await login({ email: resolvedEmail, password: loginPassword.trim() });
       closeAuthModal();
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       if (authRedirectUrl) {
@@ -231,12 +231,6 @@ export default function FloatingAuthModal() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemo = (email, pass) => {
-    setLoginEmail(email);
-    setLoginPassword(pass);
-    setError('');
   };
 
   // --- REGISTER HANDLERS ---
@@ -314,7 +308,7 @@ export default function FloatingAuthModal() {
         email: resolvedEmail,
         dateOfBirth: regDob,
         phoneNumber: regPhone.trim(),
-        password: regPassword,
+        password: regPassword.trim(),
         otp: regOtp.trim()
       });
       setSessionUser(authData.user);
@@ -377,11 +371,12 @@ export default function FloatingAuthModal() {
       setError('Please enter the 6-digit verification code.');
       return;
     }
-    if (forgotNewPassword.length < 8) {
+    const resolvedPassword = forgotNewPassword.trim();
+    if (resolvedPassword.length < 8) {
       setError('Password must be at least 8 characters long.');
       return;
     }
-    if (forgotNewPassword !== forgotConfirmPassword) {
+    if (resolvedPassword !== forgotConfirmPassword.trim()) {
       setError('Passwords do not match.');
       return;
     }
@@ -393,7 +388,7 @@ export default function FloatingAuthModal() {
       await verifyForgotPasswordOtp({
         email: resolvedEmail,
         otp: forgotOtp.trim(),
-        newPassword: forgotNewPassword
+        newPassword: resolvedPassword
       });
       setForgotStep(3);
     } catch (err) {
@@ -585,34 +580,6 @@ export default function FloatingAuthModal() {
                 </div>
               )}
             </form>
-
-            {/* Quick Demo Fill Buttons */}
-            <div className="ot-auth-demo-box">
-              <span className="ot-auth-demo-label">Quick Fill Demo Roles:</span>
-              <div className="ot-auth-demo-btns">
-                <button
-                  type="button"
-                  onClick={() => fillDemo('admin@onetutor.local', 'Admin@12345')}
-                  className="ot-auth-demo-pill"
-                >
-                  ⚡ Admin
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo('creator@onetutor.local', 'Creator@12345')}
-                  className="ot-auth-demo-pill"
-                >
-                  ⚡ Creator
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo('student@onetutor.local', 'Student@12345')}
-                  className="ot-auth-demo-pill"
-                >
-                  ⚡ Student
-                </button>
-              </div>
-            </div>
 
             <div style={{ textAlign: 'center', marginTop: '18px', fontSize: '0.86rem', color: '#64748b' }}>
               Don't have an account?{' '}

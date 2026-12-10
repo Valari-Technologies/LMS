@@ -120,7 +120,7 @@ export default function RegisterPage() {
         email: resolvedEmail,
         dateOfBirth: form.dateOfBirth,
         phoneNumber: form.phoneNumber.trim(),
-        password: form.password,
+        password: form.password.trim(),
         otp: otp.trim()
       });
       setSessionUser(authData.user);

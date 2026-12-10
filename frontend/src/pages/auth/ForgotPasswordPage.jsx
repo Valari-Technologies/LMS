@@ -100,11 +100,12 @@ export default function ForgotPasswordPage() {
       setError('Please enter the 6-digit verification code.');
       return;
     }
-    if (newPassword.length < 8) {
+    const resolvedPassword = newPassword.trim();
+    if (resolvedPassword.length < 8) {
       setError('Password must be at least 8 characters long.');
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (resolvedPassword !== confirmPassword.trim()) {
       setError('Passwords do not match. Please ensure both fields are identical.');
       return;
     }
@@ -117,7 +118,7 @@ export default function ForgotPasswordPage() {
       await verifyForgotPasswordOtp({
         email: resolvedEmail,
         otp: otp.trim(),
-        newPassword
+        newPassword: resolvedPassword
       });
       setStep(3);
     } catch (err) {

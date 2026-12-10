@@ -209,24 +209,6 @@ export default function GoogleAuthButton({ mode = 'signup', onAuthSuccess, onErr
               ...(!googleReady ? { position: 'absolute', opacity: 0, pointerEvents: 'none', height: 0, overflow: 'hidden' } : {})
             }}
           />
-          <div style={{ textAlign: 'center', marginTop: '2px' }}>
-            <button
-              type="button"
-              onClick={() => setShowConfigModal(true)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: '0.73rem',
-                cursor: 'pointer',
-                textDecoration: 'underline',
-                padding: '2px 4px',
-              }}
-              title="Click for Google Cloud Console origin instructions or to use instant test mode"
-            >
-              Origin 403 error? Click for setup help & test mode
-            </button>
-          </div>
         </div>
       )}
 
