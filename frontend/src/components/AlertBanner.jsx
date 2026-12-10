@@ -1,9 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 /**
  * Animated AlertBanner component for inline notifications in forms and pages.
+ * Success banners auto-dismiss shortly after appearing; other types stay until closed.
  */
 export default function AlertBanner({ type = 'info', message, onClose, style = {} }) {
+  useEffect(() => {
+    if (type !== 'success' || !message || !onClose) return;
+    const timer = setTimeout(onClose, 1000);
+    return () => clearTimeout(timer);
+  }, [type, message, onClose]);
+
   if (!message) return null;
 
   const config = {
