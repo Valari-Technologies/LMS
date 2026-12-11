@@ -83,7 +83,6 @@ export default function FcmNotificationManager() {
           } catch (apiErr) {
             console.warn('[FCM] Backend token registration notice:', apiErr.message);
           }
-          toast.success('Push notifications enabled successfully!');
         }
       } catch (err) {
         console.warn('[FCM] Failed to enable push notifications in background:', err);
