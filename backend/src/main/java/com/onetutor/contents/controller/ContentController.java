@@ -51,13 +51,54 @@ public class ContentController {
     public ApiResponse<List<ContentResponse>> listBySection(@PathVariable Long sectionId,
                                                             @RequestParam(defaultValue = "false") boolean includeArchived,
                                                             @AuthenticationPrincipal User caller) {
-        assertCanView(sectionId, caller);
+        boolean hasFullAccess = resolveSectionAccess(sectionId, caller);
         List<ContentResponse> contents = contentService.listBySection(sectionId);
         if (caller == null || caller.getRole() == UserRole.student || !includeArchived) {
             // Students and default view only see active content items
             contents = contents.stream().filter(c -> "active".equalsIgnoreCase(c.status())).toList();
         }
+        if (!hasFullAccess) {
+            // Not enrolled: expose the syllabus outline (titles, types, lesson counts) like any
+            // course landing page, but strip the media/resource fields so content can't be
+            // accessed without enrolling -- actually opening a lesson still requires it via
+            // assertCanView() in get() below.
+            contents = contents.stream().map(ContentResponse::withoutMedia).toList();
+        }
         return ApiResponse.ok(contents);
+    }
+
+    /**
+     * Returns true if the caller has full access to a section's content (admin, content creator,
+     * trainer who owns the course, or an actively-enrolled student). Returns false (outline-only,
+     * no media) rather than throwing when the owning course is published and the caller just isn't
+     * enrolled yet -- the opposite of assertCanView(), which is used where actual content access is
+     * granted and must throw for a non-enrolled caller.
+     */
+    private boolean resolveSectionAccess(Long sectionId, User caller) {
+        var section = sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new NotFoundException("SECTION_NOT_FOUND", "Section not found"));
+        var course = section.getCourse();
+
+        if (caller != null) {
+            if (caller.getRole() == UserRole.admin || caller.getRole() == UserRole.super_admin
+                    || caller.getRole() == UserRole.content_creator || caller.getRole() == UserRole.readonly_admin) {
+                return true;
+            }
+            if (caller.getRole() == UserRole.trainer) {
+                trainerScopeService.assertOwnsCourse(caller, course.getId());
+                return true;
+            }
+            if (enrollmentService.isActivelyEnrolled(caller.getId(), course.getId())) {
+                return true;
+            }
+        }
+
+        if (course != null && course.getStatus() == CourseStatus.published) {
+            return false;
+        }
+        throw new ForbiddenException("AUTHENTICATION_REQUIRED", caller == null
+                ? "Please log in to view course content"
+                : "Active enrollment required to view this course's content");
     }
 
     /** Opening a content item records last-accessed for "Continue Learning" (SRS section 21), then returns it. */
