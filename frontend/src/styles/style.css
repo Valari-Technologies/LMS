@@ -7946,6 +7946,14 @@ h6,
   .ot-banner-carousel-wrap {
     height: auto;
     min-height: unset;
+    /* Taller than the course cover cards below (16/9) so the hero never looks
+       squashed next to them, and object-fit: contain (below) means a banner
+       image of any shape is shown in full — never cropped — inside this box. */
+    aspect-ratio: 4 / 3;
+  }
+
+  .ot-banner-hero-img {
+    object-fit: contain;
   }
 
   .ot-hero-content-container {
@@ -8017,6 +8025,11 @@ h6,
     height: auto;
     min-height: unset;
     border-radius: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .ot-banner-hero-img {
+    object-fit: contain;
   }
 
   .ot-banner-arrow {
