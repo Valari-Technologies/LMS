@@ -6,6 +6,8 @@ import { getUnreadNotificationCount, getNotifications, markNotificationRead, mar
 import { getUnreadChatCount, getUnreadDoubtCount } from '../api/community';
 import { getAdminLiveSessions, getUpcomingLiveSessionCount } from '../api/live';
 import { getAdminContactStats } from '../api/contact';
+import { listAdminCourses } from '../api/courses';
+import { subscribeSyncEvents, SYNC_EVENTS } from '../utils/syncEvents';
 import CommunityToastNotifier from './CommunityToastNotifier';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 
@@ -23,6 +25,7 @@ export default function AdminLayout() {
   const [liveClassCount, setLiveClassCount] = useState(0);
   const [needsVerificationCount, setNeedsVerificationCount] = useState(0);
   const [pendingContactCount, setPendingContactCount] = useState(0);
+  const [pendingPublishCount, setPendingPublishCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [recentNotifications, setRecentNotifications] = useState([]);
   const [avatarImgError, setAvatarImgError] = useState(false);
@@ -200,6 +203,37 @@ export default function AdminLayout() {
   const isReadOnlyAdmin = userRole === 'readonly_admin' || userRole === 'read_only_admin';
   const isTrainer = userRole === 'trainer';
 
+  // Count courses still pending publish (draft) or pending One Tutor approval
+  // (content-creator-submitted edits), shown as a badge on the Courses nav link.
+  async function loadPendingPublishCount() {
+    if (!localStorage.getItem('accessToken')) return;
+    if (isTrainer) return;
+    try {
+      const data = await listAdminCourses({ size: 100 });
+      const list = data?.content || [];
+      const count = list.filter(c => c.status === 'draft' || c.pendingApproval || c.pending_approval).length;
+      setPendingPublishCount(count);
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return;
+    loadPendingPublishCount();
+    const interval = setInterval(loadPendingPublishCount, 30000);
+    const unsubscribe = subscribeSyncEvents((payload) => {
+      if (payload?.type === SYNC_EVENTS.COURSES_CHANGED) {
+        loadPendingPublishCount();
+      }
+    });
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   let parsedPermissions = null;
   const hasCustomPermissions = user?.permissions !== null && user?.permissions !== undefined && user?.permissions !== '';
   if (hasCustomPermissions) {
@@ -243,7 +277,14 @@ export default function AdminLayout() {
     {
       title: 'ACADEMICS & CONTENT',
       items: [
-        { to: '/admin/courses', label: 'Courses', icon: <i className="fa-solid fa-book-open"></i> },
+        {
+          to: '/admin/courses',
+          label: 'Courses',
+          icon: <i className="fa-solid fa-book-open"></i>,
+          badge: pendingPublishCount > 0 ? (pendingPublishCount > 99 ? '99+' : pendingPublishCount) : null,
+          badgeColor: '#f59e0b',
+          badgeTitle: `${pendingPublishCount} course${pendingPublishCount > 1 ? 's' : ''} pending publish / approval`
+        },
         { to: '/admin/reviews', label: 'Course Reviews', icon: <i className="fa-solid fa-star"></i> },
         { to: '/admin/batches', label: 'Batches', icon: <i className="fa-solid fa-users-rectangle"></i> },
         { to: '/admin/categories', label: 'Categories', icon: <i className="fa-solid fa-tags"></i> },
@@ -309,7 +350,14 @@ export default function AdminLayout() {
         {
           title: 'CONTENT MANAGEMENT',
           items: [
-            { to: '/admin/courses', label: 'Courses', icon: <i className="fa-solid fa-book-open"></i> },
+            {
+              to: '/admin/courses',
+              label: 'Courses',
+              icon: <i className="fa-solid fa-book-open"></i>,
+              badge: pendingPublishCount > 0 ? (pendingPublishCount > 99 ? '99+' : pendingPublishCount) : null,
+              badgeColor: '#f59e0b',
+              badgeTitle: `${pendingPublishCount} course${pendingPublishCount > 1 ? 's' : ''} pending publish / approval`
+            },
             { to: '/admin/reviews', label: 'Course Reviews', icon: <i className="fa-solid fa-star"></i> },
             { to: '/admin/categories', label: 'Categories', icon: <i className="fa-solid fa-tags"></i> },
             { to: '/admin/media', label: 'Cloudinary Media', icon: <i className="fa-solid fa-cloud-arrow-up"></i> },
