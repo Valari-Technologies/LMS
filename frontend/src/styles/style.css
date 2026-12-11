@@ -7946,6 +7946,12 @@ h6,
   .ot-banner-carousel-wrap {
     height: auto;
     min-height: unset;
+    aspect-ratio: auto;
+  }
+
+  .ot-banner-hero-img {
+    height: auto;
+    object-fit: contain;
   }
 
   .ot-hero-content-container {
@@ -8017,6 +8023,7 @@ h6,
     height: auto;
     min-height: unset;
     border-radius: 0;
+    aspect-ratio: auto;
   }
 
   .ot-banner-arrow {
