@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { getAdminBatch, getBatchStudents, updateBatch, removeBatchStudent, changeBatchStudent, getCourseBatches } from '../../api/batches';
 import { getCourse } from '../../api/courses';
 import { getStudentDetail } from '../../api/users';
@@ -99,6 +99,7 @@ export default function AdminBatchDetailsPage() {
   const isTrainer = ['trainer', 'tutor'].includes((user?.role || '').toLowerCase());
   const { batchId } = useParams();
   const navigate = useNavigate();
+  const { setBreadcrumbExtra } = useOutletContext() || {};
 
   const [batch, setBatch] = useState(null);
   const [courseInfo, setCourseInfo] = useState(null);
@@ -378,6 +379,14 @@ export default function AdminBatchDetailsPage() {
   useEffect(() => {
     loadBatchData();
   }, [batchId]);
+
+  // Registers this batch's name as the final segment of the shared topbar
+  // breadcrumb (Dashboard / Batches / <name>) instead of a separate in-page one.
+  useEffect(() => {
+    if (batch?.name && setBreadcrumbExtra) {
+      setBreadcrumbExtra(batch.name);
+    }
+  }, [batch?.name, setBreadcrumbExtra]);
 
   // Re-fetches each live session's real Zoom-measured attendance from the backend and flattens
   // it into attendanceRecords state (no localStorage — this is the single source of truth).
@@ -732,13 +741,6 @@ export default function AdminBatchDetailsPage() {
           box-shadow: 0 2px 8px rgba(90, 112, 211, 0.3);
         }
       `}</style>
-
-      {/* Breadcrumb & Navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-        <Link to="/admin/batches" style={{ color: 'inherit', textDecoration: 'none' }}>Batches</Link>
-        <span>/</span>
-        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{batch.name}</span>
-      </div>
 
       {/* CRM Header */}
       <div className="page-header" style={{ marginBottom: '22px' }}>

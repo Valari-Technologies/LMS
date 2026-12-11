@@ -27,12 +27,22 @@ export default function AdminLayout() {
   const [recentNotifications, setRecentNotifications] = useState([]);
   const [avatarImgError, setAvatarImgError] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  // Lets a detail page (e.g. a specific batch/course) register its own name as
+  // the final breadcrumb segment in the shared topbar, instead of rendering a
+  // second, duplicate breadcrumb row inside the page itself.
+  const [breadcrumbExtra, setBreadcrumbExtra] = useState(null);
   const notifDropdownRef = useRef(null);
   const userMenuRef = useRef(null);
 
   useEffect(() => {
     setAvatarImgError(false);
   }, [user?.profileImage]);
+
+  // Clear any page-registered breadcrumb label whenever the route changes, so
+  // a stale name never carries over to a different page.
+  useEffect(() => {
+    setBreadcrumbExtra(null);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!user) return;
@@ -385,8 +395,8 @@ export default function AdminLayout() {
     const path = location.pathname; // e.g. /admin/courses/2/preview
     const crumbs = [];
 
-    // Root is always Console -> /admin
-    crumbs.push({ label: 'Console', to: '/admin' });
+    // Root is always Dashboard -> /admin
+    crumbs.push({ label: 'Dashboard', to: '/admin' });
 
     // All known top-level admin sections
     const sections = navGroups.flatMap(g => g.items);
@@ -415,6 +425,8 @@ export default function AdminLayout() {
       crumbs.push({ label: 'New Course', to: null });
     } else if (/\/admin\/courses\/\d+/.test(path)) {
       crumbs.push({ label: 'Course Detail', to: null });
+    } else if (/\/admin\/batches\/\d+/.test(path)) {
+      crumbs.push({ label: breadcrumbExtra || 'Batch Detail', to: null });
     }
 
     return crumbs;
@@ -968,7 +980,7 @@ export default function AdminLayout() {
               </button>
             </div>
           ) : (
-            <Outlet context={{ isReadOnlyPage: isCurrentPageReadOnly }} />
+            <Outlet context={{ isReadOnlyPage: isCurrentPageReadOnly, setBreadcrumbExtra }} />
           )}
         </main>
         {!isContentCreator && !isTrainer && <CommunityToastNotifier role="admin" />}
