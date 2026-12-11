@@ -559,6 +559,16 @@ export default function AdminLiveSessionsPage() {
       setSessions(fetchedSessions);
       setTotalPages(res?.totalPages || 1);
 
+      // Keep an already-open "Manage Recordings" modal in sync with polled data --
+      // it holds its own snapshot of the session, which otherwise never advances past
+      // whatever progress/status it had at the moment it was opened (e.g. subtitle
+      // generation progress would look stuck forever even once the backend finishes).
+      setManageRecordingsModal(prev => {
+        if (!prev) return prev;
+        const fresh = fetchedSessions.find(s => s.id === prev.id);
+        return fresh ? { ...prev, ...fresh } : prev;
+      });
+
       // Fetch real student ratings & reviews for all session recordings
       const recIds = fetchedSessions
         .flatMap(s => s.recordings || [])
