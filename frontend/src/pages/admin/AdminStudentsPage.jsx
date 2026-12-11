@@ -1224,6 +1224,7 @@ export default function AdminStudentsPage() {
                           const latestPlanName = latestPayment
                             ? (PLAN_DEFINITIONS.find(d => d.id === latestPayment.planType)?.shortName || latestPayment.planType)
                             : null;
+                          const isVideoCourse = (c.totalContents || 0) > 0;
                           return (
                             <div
                               key={c.enrollmentId}
@@ -1285,21 +1286,23 @@ export default function AdminStudentsPage() {
                                   </div>
 
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                    <span style={{
-                                      fontSize: '0.88rem',
-                                      fontWeight: 800,
-                                      color: pct >= 100 ? '#059669' : 'var(--accent-primary, #4f46e5)',
-                                      background: pct >= 100 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(79, 70, 229, 0.08)',
-                                      padding: '3px 9px',
-                                      borderRadius: '6px'
-                                    }}>
-                                      {pct}%
-                                    </span>
+                                    {isVideoCourse && (
+                                      <span style={{
+                                        fontSize: '0.88rem',
+                                        fontWeight: 800,
+                                        color: pct >= 100 ? '#059669' : 'var(--accent-primary, #4f46e5)',
+                                        background: pct >= 100 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(79, 70, 229, 0.08)',
+                                        padding: '3px 9px',
+                                        borderRadius: '6px'
+                                      }}>
+                                        {pct}%
+                                      </span>
+                                    )}
                                     <i className={`fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}></i>
                                   </div>
                                 </div>
 
-                                {(c.totalContents || 0) === 0 ? (
+                                {!isVideoCourse ? (
                                   <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-muted)', background: 'var(--bg-surface, #f1f5f9)', border: '1px solid var(--border-default, #cbd5e1)', padding: '3px 8px', borderRadius: '6px' }}>
                                     <i className="fa-solid fa-video-slash" style={{ fontSize: '0.72rem' }}></i>
                                     <span>No videos (Recordings only)</span>
@@ -1332,52 +1335,104 @@ export default function AdminStudentsPage() {
 
                               {/* Expanded Section Details */}
                               {isExpanded && (
-                                <div style={{ padding: '16px 20px', background: 'var(--bg-surface, #f8fafc)' }}>
-                                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                                    Curriculum Sections Breakdown
-                                  </div>
-                                  {(!c.sections || c.sections.length === 0) ? (
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                                      No detailed section telemetry available for this course.
-                                    </div>
-                                  ) : (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                      {c.sections.map((sec) => (
-                                        <div key={sec.sectionId} style={{
-                                          padding: '10px 14px',
-                                          borderRadius: '8px',
-                                          background: 'var(--bg-card, #ffffff)',
-                                          border: '1px solid var(--border-subtle, #f1f5f9)',
-                                          display: 'flex',
-                                          justifyContent: 'space-between',
-                                          alignItems: 'center'
-                                        }}>
-                                          <div style={{ flex: 1, marginRight: '16px' }}>
-                                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                                              {sec.sectionTitle}
-                                            </div>
-                                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                                              {sec.completedContents} / {sec.totalContents} lessons done
-                                            </div>
-                                          </div>
-                                          <div style={{ width: '110px', textAlign: 'right' }}>
-                                            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: sec.progressPercent >= 100 ? '#059669' : 'var(--text-primary)' }}>
-                                              {Math.round(sec.progressPercent)}%
-                                            </div>
-                                            <div className="progress-bar-wrap" style={{ height: '5px', marginTop: '4px' }}>
-                                              <div
-                                                className="progress-bar-fill"
-                                                style={{
-                                                  width: `${sec.progressPercent}%`,
-                                                  background: sec.progressPercent >= 100 ? '#10b981' : undefined
-                                                }}
-                                              />
-                                            </div>
-                                          </div>
+                                <div style={{ padding: '16px 20px', background: 'var(--bg-surface, #f8fafc)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                                  {isVideoCourse && (
+                                    <div>
+                                      <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                        Curriculum Sections Breakdown
+                                      </div>
+                                      {(!c.sections || c.sections.length === 0) ? (
+                                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                                          No detailed section telemetry available for this course.
                                         </div>
-                                      ))}
+                                      ) : (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                          {c.sections.map((sec) => (
+                                            <div key={sec.sectionId} style={{
+                                              padding: '10px 14px',
+                                              borderRadius: '8px',
+                                              background: 'var(--bg-card, #ffffff)',
+                                              border: '1px solid var(--border-subtle, #f1f5f9)',
+                                              display: 'flex',
+                                              justifyContent: 'space-between',
+                                              alignItems: 'center'
+                                            }}>
+                                              <div style={{ flex: 1, marginRight: '16px' }}>
+                                                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                                  {sec.sectionTitle}
+                                                </div>
+                                                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                                  {sec.completedContents} / {sec.totalContents} lessons done
+                                                </div>
+                                              </div>
+                                              <div style={{ width: '110px', textAlign: 'right' }}>
+                                                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: sec.progressPercent >= 100 ? '#059669' : 'var(--text-primary)' }}>
+                                                  {Math.round(sec.progressPercent)}%
+                                                </div>
+                                                <div className="progress-bar-wrap" style={{ height: '5px', marginTop: '4px' }}>
+                                                  <div
+                                                    className="progress-bar-fill"
+                                                    style={{
+                                                      width: `${sec.progressPercent}%`,
+                                                      background: sec.progressPercent >= 100 ? '#10b981' : undefined
+                                                    }}
+                                                  />
+                                                </div>
+                                              </div>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
                                     </div>
                                   )}
+
+                                  <div>
+                                    <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                      Payment History
+                                    </div>
+                                    {coursePayments.length === 0 ? (
+                                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                                        No payment transactions recorded for this course.
+                                      </div>
+                                    ) : (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                        {coursePayments.map((p) => {
+                                          const planName = PLAN_DEFINITIONS.find(d => d.id === p.planType)?.name || p.planType || 'Plan';
+                                          return (
+                                            <div key={p.paymentId} style={{
+                                              padding: '10px 14px',
+                                              borderRadius: '8px',
+                                              background: 'var(--bg-card, #ffffff)',
+                                              border: '1px solid var(--border-subtle, #f1f5f9)',
+                                              display: 'flex',
+                                              justifyContent: 'space-between',
+                                              alignItems: 'center',
+                                              gap: '12px',
+                                              flexWrap: 'wrap'
+                                            }}>
+                                              <div>
+                                                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                                  {p.isUpgrade ? 'Upgraded to ' : 'Purchased '}{planName}
+                                                </div>
+                                                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                                  {p.paidAt ? new Date(p.paidAt).toLocaleString() : 'N/A'} • {p.paymentMethod}
+                                                  {p.transactionId ? ` • Txn: ${p.transactionId}` : ''}
+                                                </div>
+                                              </div>
+                                              <div style={{ textAlign: 'right' }}>
+                                                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                                  {p.currency || 'INR'} {Number(p.amount || 0).toLocaleString()}
+                                                </div>
+                                                <span style={{ fontSize: '0.7rem', fontWeight: 800, color: p.status === 'SUCCESS' ? '#059669' : '#dc2626' }}>
+                                                  {p.status}
+                                                </span>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                               )}
                             </div>
