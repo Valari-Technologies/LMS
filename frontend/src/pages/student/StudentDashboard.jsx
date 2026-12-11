@@ -555,18 +555,16 @@ export default function StudentDashboard() {
                   </span>
                   <i className="fa-solid fa-arrow-right"></i>
                 </Link>
-                <Link
-                  to={
-                    activeContinueIsVideo
-                      ? `/student/courses/${activeContinueCourseId}/dashboard`
-                      : `/student/learn/${activeContinueCourseId}`
-                  }
-                  className="ot-continue-mylearning-link"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <i className={activeContinueIsVideo ? 'fa-solid fa-chart-pie' : 'fa-solid fa-play'} style={{ fontSize: '0.74rem' }}></i>
-                  <span>{activeContinueIsVideo ? 'Course Dashboard' : 'Direct Lesson Player'}</span>
-                </Link>
+                {activeContinueIsVideo && (
+                  <Link
+                    to={`/student/courses/${activeContinueCourseId}/dashboard`}
+                    className="ot-continue-mylearning-link"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <i className="fa-solid fa-chart-pie" style={{ fontSize: '0.74rem' }}></i>
+                    <span>Course Dashboard</span>
+                  </Link>
+                )}
               </div>
             </div>
           </div>
