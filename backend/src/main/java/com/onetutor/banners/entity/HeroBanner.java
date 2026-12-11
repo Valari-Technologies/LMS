@@ -32,6 +32,17 @@ public class HeroBanner {
     @Column(name = "cloudinary_public_id")
     private String cloudinaryPublicId;
 
+    /**
+     * Optional dedicated image shown instead of imageUrl on small/mobile screens,
+     * so admins can upload a crop/composition suited to a narrow viewport rather
+     * than relying on object-fit against the desktop image.
+     */
+    @Column(name = "mobile_image_url", length = 1024)
+    private String mobileImageUrl;
+
+    @Column(name = "mobile_cloudinary_public_id")
+    private String mobileCloudinaryPublicId;
+
     @Column(name = "cta_text", length = 100)
     private String ctaText;
 

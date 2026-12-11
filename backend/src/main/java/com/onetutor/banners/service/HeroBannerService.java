@@ -52,6 +52,8 @@ public class HeroBannerService {
                 .subtitle(req.getSubtitle())
                 .imageUrl(req.getImageUrl())
                 .cloudinaryPublicId(req.getCloudinaryPublicId())
+                .mobileImageUrl(req.getMobileImageUrl())
+                .mobileCloudinaryPublicId(req.getMobileCloudinaryPublicId())
                 .ctaText(req.getCtaText() != null && !req.getCtaText().isBlank() ? req.getCtaText() : "Explore Courses")
                 .ctaLink(req.getCtaLink() != null && !req.getCtaLink().isBlank() ? req.getCtaLink() : "/student/courses")
                 .badgeText(req.getBadgeText() != null && !req.getBadgeText().isBlank() ? req.getBadgeText() : "Featured")
@@ -81,6 +83,24 @@ public class HeroBannerService {
         }
         if (req.getCloudinaryPublicId() != null) {
             banner.setCloudinaryPublicId(req.getCloudinaryPublicId());
+        }
+        if (req.getMobileImageUrl() != null && !req.getMobileImageUrl().isBlank() && !req.getMobileImageUrl().equals(banner.getMobileImageUrl())) {
+            if (banner.getMobileCloudinaryPublicId() != null) {
+                cloudinaryService.deleteBannerImage(banner.getMobileCloudinaryPublicId());
+            } else if (banner.getMobileImageUrl() != null && banner.getMobileImageUrl().contains("cloudinary.com/")) {
+                cloudinaryService.deleteFileByUrl(banner.getMobileImageUrl());
+            }
+            banner.setMobileImageUrl(req.getMobileImageUrl());
+        } else if (req.getMobileImageUrl() != null && req.getMobileImageUrl().isBlank()) {
+            // Explicit clear: admin removed the mobile override, fall back to the desktop image
+            if (banner.getMobileCloudinaryPublicId() != null) {
+                cloudinaryService.deleteBannerImage(banner.getMobileCloudinaryPublicId());
+            }
+            banner.setMobileImageUrl(null);
+            banner.setMobileCloudinaryPublicId(null);
+        }
+        if (req.getMobileCloudinaryPublicId() != null && !req.getMobileCloudinaryPublicId().isBlank()) {
+            banner.setMobileCloudinaryPublicId(req.getMobileCloudinaryPublicId());
         }
         if (req.getCtaText() != null) banner.setCtaText(req.getCtaText());
         if (req.getCtaLink() != null) banner.setCtaLink(req.getCtaLink());
@@ -114,6 +134,11 @@ public class HeroBannerService {
         }
         if (banner.getImageUrl() != null && banner.getImageUrl().contains("cloudinary.com/")) {
             cloudinaryService.deleteFileByUrl(banner.getImageUrl());
+        }
+        if (banner.getMobileCloudinaryPublicId() != null) {
+            cloudinaryService.deleteBannerImage(banner.getMobileCloudinaryPublicId());
+        } else if (banner.getMobileImageUrl() != null && banner.getMobileImageUrl().contains("cloudinary.com/")) {
+            cloudinaryService.deleteFileByUrl(banner.getMobileImageUrl());
         }
 
         bannerRepository.delete(banner);

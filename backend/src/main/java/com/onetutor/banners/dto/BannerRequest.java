@@ -10,6 +10,8 @@ public class BannerRequest {
     private String subtitle;
     private String imageUrl;
     private String cloudinaryPublicId;
+    private String mobileImageUrl;
+    private String mobileCloudinaryPublicId;
     private String ctaText;
     private String ctaLink;
     private String badgeText;

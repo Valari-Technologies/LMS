@@ -7357,9 +7357,7 @@ h6,
   overflow: hidden;
   box-shadow: none;
   background: #ffffff;
-  /* Taller than the old 1024/409 billboard ratio so the hero reads as bigger
-     than the 16/9 course cover cards below it, at every screen size. */
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 1024 / 409;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7413,9 +7411,7 @@ h6,
 .ot-banner-hero-img {
   width: 100%;
   height: 100%;
-  /* contain, not cover: the full banner image must always be visible, never
-     cropped, whatever its native aspect ratio. */
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   display: block;
   transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), filter 0.75s ease;
@@ -7950,9 +7946,6 @@ h6,
   .ot-banner-carousel-wrap {
     height: auto;
     min-height: unset;
-    /* Even taller than the desktop 2/1 ratio, since course cards stack to a
-       single near-full-width column here and would otherwise look taller. */
-    aspect-ratio: 4 / 3;
   }
 
   .ot-hero-content-container {
@@ -8024,7 +8017,6 @@ h6,
     height: auto;
     min-height: unset;
     border-radius: 0;
-    aspect-ratio: 4 / 3;
   }
 
   .ot-banner-arrow {

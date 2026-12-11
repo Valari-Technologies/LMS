@@ -47,6 +47,10 @@ export default function AdminBannersPage() {
   const [cloudinaryPublicId, setCloudinaryPublicId] = useState('');
   const uploadPromiseRef = useRef(null);
   const pendingFileRef = useRef(null);
+  const [mobileImageUrl, setMobileImageUrl] = useState('');
+  const [mobileCloudinaryPublicId, setMobileCloudinaryPublicId] = useState('');
+  const mobileUploadPromiseRef = useRef(null);
+  const mobilePendingFileRef = useRef(null);
   const [ctaText, setCtaText] = useState('');
   const [ctaLink, setCtaLink] = useState('/student/courses');
   const [badgeText, setBadgeText] = useState('');
@@ -112,6 +116,8 @@ export default function AdminBannersPage() {
     setSubtitle('');
     setImageUrl('');
     setCloudinaryPublicId('');
+    setMobileImageUrl('');
+    setMobileCloudinaryPublicId('');
     setCtaText('');
     setCtaLink('/student/courses');
     setBadgeText('');
@@ -126,6 +132,8 @@ export default function AdminBannersPage() {
     setSuccessMsg(null);
     uploadPromiseRef.current = null;
     pendingFileRef.current = null;
+    mobileUploadPromiseRef.current = null;
+    mobilePendingFileRef.current = null;
   }
 
   function openEditModal(banner) {
@@ -134,6 +142,8 @@ export default function AdminBannersPage() {
     setSubtitle(banner.subtitle || '');
     setImageUrl(banner.imageUrl);
     setCloudinaryPublicId(banner.cloudinaryPublicId || '');
+    setMobileImageUrl(banner.mobileImageUrl || '');
+    setMobileCloudinaryPublicId(banner.mobileCloudinaryPublicId || '');
     setCtaText(banner.ctaText || '');
     const link = banner.ctaLink || '/student/courses';
     setCtaLink(link);
@@ -178,6 +188,8 @@ export default function AdminBannersPage() {
     setSuccessMsg(null);
     uploadPromiseRef.current = null;
     pendingFileRef.current = null;
+    mobileUploadPromiseRef.current = null;
+    mobilePendingFileRef.current = null;
   }
 
   async function handleFileUpload(e) {
@@ -209,6 +221,41 @@ export default function AdminBannersPage() {
       });
   }
 
+  async function handleMobileFileUpload(e) {
+    if (isReadOnly) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const localUrl = URL.createObjectURL(file);
+    setMobileImageUrl(localUrl);
+    setError(null);
+    mobilePendingFileRef.current = file;
+
+    const promise = uploadBannerImage(file);
+    mobileUploadPromiseRef.current = promise;
+    promise
+      .then(res => {
+        if (res && res.url) {
+          setMobileImageUrl(res.url);
+          setMobileCloudinaryPublicId(res.public_id || '');
+          mobilePendingFileRef.current = null;
+          mobileUploadPromiseRef.current = null;
+          toast.success('Mobile banner image uploaded to Cloudinary successfully!');
+        }
+      })
+      .catch(err => {
+        console.warn('Cloudinary upload error:', err);
+      });
+  }
+
+  function handleRemoveMobileImage() {
+    if (isReadOnly) return;
+    setMobileImageUrl('');
+    setMobileCloudinaryPublicId('');
+    mobileUploadPromiseRef.current = null;
+    mobilePendingFileRef.current = null;
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (isReadOnly) return;
@@ -228,6 +275,9 @@ export default function AdminBannersPage() {
     const capturedEditing = editingBanner;
     const capturedFile = pendingFileRef.current;
     const capturedUploadPromise = uploadPromiseRef.current;
+    const capturedMobileImageUrl = mobileImageUrl.trim();
+    const capturedMobileFile = mobilePendingFileRef.current;
+    const capturedMobileUploadPromise = mobileUploadPromiseRef.current;
     const tempId = capturedEditing ? capturedEditing.id : 'temp-' + Date.now();
 
     // 1. INSTANT OPTIMISTIC UI: close modal & update state immediately (0ms delay)
@@ -240,6 +290,8 @@ export default function AdminBannersPage() {
       subtitle,
       imageUrl: initialImageUrl,
       cloudinaryPublicId,
+      mobileImageUrl: capturedMobileImageUrl,
+      mobileCloudinaryPublicId,
       ctaText,
       ctaLink,
       badgeText,
@@ -271,11 +323,28 @@ export default function AdminBannersPage() {
           }
         }
 
+        let finalMobileImageUrl = capturedMobileImageUrl;
+        let finalMobileCloudinaryId = mobileCloudinaryPublicId;
+        if (finalMobileImageUrl.startsWith('blob:') || capturedMobileUploadPromise) {
+          const res = capturedMobileUploadPromise
+            ? await capturedMobileUploadPromise
+            : (capturedMobileFile ? await uploadBannerImage(capturedMobileFile) : null);
+          if (res?.url) {
+            finalMobileImageUrl = res.url;
+            finalMobileCloudinaryId = res.public_id || '';
+          } else {
+            finalMobileImageUrl = '';
+            finalMobileCloudinaryId = '';
+          }
+        }
+
         const payload = {
           title: currentTitle,
           subtitle,
           imageUrl: finalImageUrl,
           cloudinaryPublicId: finalCloudinaryId,
+          mobileImageUrl: finalMobileImageUrl,
+          mobileCloudinaryPublicId: finalMobileCloudinaryId,
           ctaText,
           ctaLink,
           badgeText,
@@ -1158,6 +1227,147 @@ export default function AdminBannersPage() {
                       >
                         <i className="fa-solid fa-eye"></i>
                         Live Image Preview
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Mobile/Small Screen Banner Image (optional override) */}
+                <div
+                  style={{
+                    background: '#F8FAFC',
+                    padding: '18px',
+                    borderRadius: '14px',
+                    border: '1px solid #E2E8F0'
+                  }}
+                >
+                  <label
+                    className="form-label"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      fontWeight: 700,
+                      fontSize: '0.86rem',
+                      color: '#1E293B',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    <i className="fa-solid fa-mobile-screen" style={{ color: '#0EA5E9' }}></i>
+                    Mobile Banner Image (Optional)
+                  </label>
+                  <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.5 }}>
+                    Shown instead of the image above on phones (screen width under 768px). Recommended size:{' '}
+                    <strong>750 × 560px (4:3)</strong>. Leave empty to reuse the main banner image on mobile.
+                  </p>
+
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap' }}>
+                    <label
+                      style={{
+                        cursor: 'pointer',
+                        margin: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 16px',
+                        borderRadius: '10px',
+                        background: '#EEF2FF',
+                        border: '1px solid #C7D2FE',
+                        color: '#4338CA',
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <i className="fa-solid fa-cloud-arrow-up"></i>
+                      Upload Mobile Image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        style={{ display: 'none' }}
+                        onChange={handleMobileFileUpload}
+                      />
+                    </label>
+                    <span style={{ fontSize: '0.8rem', color: '#64748B' }}>
+                      or paste direct image URL below
+                    </span>
+                    {mobileImageUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveMobileImage}
+                        style={{
+                          marginLeft: 'auto',
+                          background: 'none',
+                          border: 'none',
+                          color: '#DC2626',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px'
+                        }}
+                      >
+                        <i className="fa-solid fa-xmark"></i>
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Optional — https://res.cloudinary.com/..."
+                    value={mobileImageUrl}
+                    onChange={e => setMobileImageUrl(e.target.value)}
+                    style={{
+                      borderRadius: '10px',
+                      padding: '10px 14px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '0.88rem'
+                    }}
+                  />
+
+                  {mobileImageUrl && (
+                    <div
+                      style={{
+                        marginTop: '12px',
+                        height: '220px',
+                        width: '165px',
+                        borderRadius: '10px',
+                        overflow: 'hidden',
+                        border: '1px solid #E2E8F0',
+                        background: '#0F172A',
+                        position: 'relative'
+                      }}
+                    >
+                      <img
+                        src={resolveMediaUrl(mobileImageUrl)}
+                        alt="Mobile Banner Preview"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={(e) => {
+                          console.warn('Mobile banner preview failed to load:', mobileImageUrl);
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: '8px',
+                          left: '8px',
+                          background: 'rgba(15, 23, 42, 0.75)',
+                          backdropFilter: 'blur(6px)',
+                          color: '#FFFFFF',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px'
+                        }}
+                      >
+                        <i className="fa-solid fa-mobile-screen"></i>
+                        Mobile Preview
                       </div>
                     </div>
                   )}

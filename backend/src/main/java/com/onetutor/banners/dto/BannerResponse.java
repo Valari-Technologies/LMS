@@ -14,6 +14,8 @@ public class BannerResponse {
     private String subtitle;
     private String imageUrl;
     private String cloudinaryPublicId;
+    private String mobileImageUrl;
+    private String mobileCloudinaryPublicId;
     private String ctaText;
     private String ctaLink;
     private String badgeText;
@@ -29,6 +31,8 @@ public class BannerResponse {
                 .subtitle(b.getSubtitle())
                 .imageUrl(b.getImageUrl())
                 .cloudinaryPublicId(b.getCloudinaryPublicId())
+                .mobileImageUrl(b.getMobileImageUrl())
+                .mobileCloudinaryPublicId(b.getMobileCloudinaryPublicId())
                 .ctaText(b.getCtaText() != null ? b.getCtaText() : "Explore Courses")
                 .ctaLink(b.getCtaLink() != null ? b.getCtaLink() : "/student/courses")
                 .badgeText(b.getBadgeText() != null ? b.getBadgeText() : "Featured")

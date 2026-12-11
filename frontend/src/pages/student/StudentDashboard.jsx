@@ -80,6 +80,15 @@ export default function StudentDashboard() {
   const [promoBanner, setPromoBanner] = useState(null);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [isBannerHovered, setIsBannerHovered] = useState(false);
+  const [isMobileScreen, setIsMobileScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+
+  useEffect(() => {
+    function handleResize() {
+      setIsMobileScreen(window.innerWidth < 768);
+    }
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const [continueLearning, setContinueLearning] = useState(null);
   const [enrolledCourses, setEnrolledCourses] = useState([]);
@@ -408,7 +417,7 @@ export default function StudentDashboard() {
                   style={{ cursor: banner.ctaLink ? 'pointer' : 'default' }}
                 >
                   <img
-                    src={resolveMediaUrl(banner.imageUrl)}
+                    src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl)}
                     alt={banner.title || 'OneTutor Hero Banner'}
                     className="ot-banner-hero-img"
                     onError={(e) => {
