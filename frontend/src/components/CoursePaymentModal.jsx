@@ -178,36 +178,6 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
           throw new Error('Failed to generate Razorpay order ID.');
         }
 
-        // Test/Simulated mode fallback ONLY when Razorpay keys are not configured (simulated order ID)
-        const isSimulatedOrder = (!orderData.isConfigured && orderData.isConfigured !== undefined) ||
-          orderData.orderId?.startsWith('order_sim_') ||
-          orderData.keyId?.includes('placeholder');
-
-        if (isSimulatedOrder) {
-          setProcessingStep('Processing test checkout in OneTutor sandbox mode…');
-          await new Promise(r => setTimeout(r, 900));
-
-          const verifyPayload = {
-            courseId: course.id,
-            batchId: batchId ? Number(batchId) : null,
-            amount: finalPrice,
-            currency: course.currency || 'INR',
-            razorpayOrderId: orderData.orderId,
-            razorpayPaymentId: 'pay_sim_' + Math.random().toString(36).substring(2, 12),
-            razorpaySignature: 'simulated_test_signature',
-            couponCode: appliedCoupon?.code || null,
-            planType: activePlan?.id || 'FULL_ACCESS'
-          };
-
-          setProcessingStep('Enrolling student into course…');
-          const verified = await verifyRazorpayPayment(verifyPayload);
-          const resolvedPlanId = resolveUpgradedPlanId(currentEnrolledPlanId, activePlan?.id || PLAN_TYPES.FULL_ACCESS);
-          saveStudentEnrolledPlan(course.id, user?.id || user?.email, resolvedPlanId);
-          setCompletedOrder(verified);
-          if (onSuccess) onSuccess(verified, resolvedPlanId);
-          return;
-        }
-
         // Official Razorpay Checkout Modal
         setProcessingStep('Awaiting completion in Razorpay…');
         const options = {

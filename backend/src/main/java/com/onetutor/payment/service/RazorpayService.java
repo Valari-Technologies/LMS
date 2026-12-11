@@ -42,7 +42,6 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Service
 public class RazorpayService {
@@ -116,21 +115,24 @@ public class RazorpayService {
 
         long amountInPaise = Math.round(amount * 100);
 
-        String orderId;
-        boolean isLiveMode = false;
+        // No simulated/sandbox fallback here: if real Razorpay keys aren't configured on
+        // the server, checkout must fail loudly rather than silently fabricate a fake
+        // order that the verify step would then accept without ever checking a real
+        // payment occurred. Use real Razorpay TEST-mode keys (rzp_test_...) for local/dev
+        // testing instead — those go through this exact same code path and Razorpay's own
+        // signature verification, just with test cards/UPI instead of real money.
+        if (!razorpayProperties.isConfigured()) {
+            throw new BadRequestException("RAZORPAY_NOT_CONFIGURED", "Online payments are not configured on the server yet. Please contact support.");
+        }
 
-        if (razorpayProperties.isConfigured()) {
-            try {
-                orderId = callRazorpayApiCreateOrder(amountInPaise, currency, course.getId(), student.getId(), requestedPlanType);
-                isLiveMode = !razorpayProperties.getKeyId().startsWith("rzp_test_");
-            } catch (Exception e) {
-                log.error("Failed to create Razorpay order via API: {}", e.getMessage(), e);
-                throw new BadRequestException("RAZORPAY_API_ERROR", "Could not initialize Razorpay order. " + e.getMessage());
-            }
-        } else {
-            // Simulated order ID for testing when placeholder keys are used
-            orderId = "order_sim_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8);
-            log.info("Razorpay keys not configured; using simulated order ID: {}", orderId);
+        String orderId;
+        boolean isLiveMode;
+        try {
+            orderId = callRazorpayApiCreateOrder(amountInPaise, currency, course.getId(), student.getId(), requestedPlanType);
+            isLiveMode = !razorpayProperties.getKeyId().startsWith("rzp_test_");
+        } catch (Exception e) {
+            log.error("Failed to create Razorpay order via API: {}", e.getMessage(), e);
+            throw new BadRequestException("RAZORPAY_API_ERROR", "Could not initialize Razorpay order. " + e.getMessage());
         }
 
         return new RazorpayOrderResponse(
@@ -185,17 +187,19 @@ public class RazorpayService {
             isUpgrade = true;
         }
 
-        // Verify Razorpay HMAC-SHA256 signature if real keys are configured
-        if (razorpayProperties.isConfigured()) {
-            if (req.razorpaySignature() == null || req.razorpaySignature().isBlank()) {
-                throw new BadRequestException("SIGNATURE_REQUIRED", "Razorpay payment signature is required");
-            }
+        // Verify Razorpay HMAC-SHA256 signature. No configured-keys escape hatch here:
+        // a payment can only be verified against real Razorpay credentials, never skipped.
+        if (!razorpayProperties.isConfigured()) {
+            throw new BadRequestException("RAZORPAY_NOT_CONFIGURED", "Online payments are not configured on the server yet. Please contact support.");
+        }
+        if (req.razorpaySignature() == null || req.razorpaySignature().isBlank()) {
+            throw new BadRequestException("SIGNATURE_REQUIRED", "Razorpay payment signature is required");
+        }
 
-            boolean isValid = verifySignature(req.razorpayOrderId(), req.razorpayPaymentId(), req.razorpaySignature(), razorpayProperties.getKeySecret());
-            if (!isValid) {
-                log.warn("Razorpay signature verification failed for orderId: {}, paymentId: {}", req.razorpayOrderId(), req.razorpayPaymentId());
-                throw new BadRequestException("INVALID_SIGNATURE", "Razorpay signature verification failed. Transaction cannot be validated.");
-            }
+        boolean isValid = verifySignature(req.razorpayOrderId(), req.razorpayPaymentId(), req.razorpaySignature(), razorpayProperties.getKeySecret());
+        if (!isValid) {
+            log.warn("Razorpay signature verification failed for orderId: {}, paymentId: {}", req.razorpayOrderId(), req.razorpayPaymentId());
+            throw new BadRequestException("INVALID_SIGNATURE", "Razorpay signature verification failed. Transaction cannot be validated.");
         }
 
         Double amount = (req.amount() != null && req.amount() >= 0)

@@ -126,8 +126,31 @@ public class PaymentService {
             isUpgrade = true;
         }
 
-        // Determine fee and currency (honoring coupon/discounted amount if passed)
-        Double amount = (req.amount() != null && req.amount() >= 0) ? req.amount() : (course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0);
+        // This endpoint never touches a payment gateway, so it must never be trusted to
+        // decide the amount itself — otherwise any authenticated student could POST
+        // {courseId, amount: 0} for a paid course and be enrolled for free. The only
+        // legitimate price it may resolve to is zero: either the course is genuinely free,
+        // or a coupon (re-validated here server-side, ignoring any client-supplied discount)
+        // brings it to zero. Any non-zero price must go through Razorpay instead.
+        double originalPrice = course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0;
+        double amountValue = 0.0;
+        if (originalPrice > 0) {
+            if (req.couponCode() == null || req.couponCode().isBlank()) {
+                throw new BadRequestException("PAYMENT_REQUIRED", "This course requires payment. Please complete checkout via Razorpay.");
+            }
+            var couponResult = couponService.validateCoupon(
+                    new com.onetutor.coupons.dto.CouponValidateRequest(req.couponCode(), java.math.BigDecimal.valueOf(originalPrice), course.getId()),
+                    student);
+            if (!couponResult.valid()) {
+                throw new BadRequestException("INVALID_COUPON", couponResult.message() != null ? couponResult.message() : "Invalid or inapplicable coupon.");
+            }
+            double couponFinalPrice = couponResult.finalPrice() != null ? couponResult.finalPrice().doubleValue() : originalPrice;
+            if (couponFinalPrice > 0) {
+                throw new BadRequestException("PAYMENT_REQUIRED", "This coupon does not fully cover the course price. Please complete the remaining payment via Razorpay.");
+            }
+            amountValue = 0.0;
+        }
+        Double amount = amountValue;
         String currency = course.getCurrency() != null && !course.getCurrency().isBlank() ? course.getCurrency() : (req.currency() != null ? req.currency() : "INR");
         String pricingType = course.getPricingType() != null ? course.getPricingType() : "subscription";
         String period = course.getSubscriptionPeriod() != null ? course.getSubscriptionPeriod() : "lifetime";
@@ -143,7 +166,7 @@ public class PaymentService {
         payment.setCourse(course);
         payment.setAmount(amount);
         payment.setCurrency(currency);
-        payment.setPaymentMethod(req.paymentMethod() != null && !req.paymentMethod().isBlank() ? req.paymentMethod().toUpperCase() : "CARD");
+        payment.setPaymentMethod("FREE_COUPON");
         payment.setTransactionId(txnId);
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
@@ -182,14 +205,11 @@ public class PaymentService {
             }
         }
 
-        // Record coupon redemption if coupon was applied
+        // Record coupon redemption if coupon was applied — discount is always the full
+        // server-computed original price here, since this endpoint only ever accepts
+        // coupons that fully cover the course price (see the validation above).
         if (req.couponCode() != null && !req.couponCode().isBlank()) {
-            Double origPrice = course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0;
-            Double paidAmount = amount != null ? amount : 0.0;
-            java.math.BigDecimal discount = req.couponDiscount() != null
-                    ? java.math.BigDecimal.valueOf(req.couponDiscount())
-                    : java.math.BigDecimal.valueOf(Math.max(0.0, origPrice - paidAmount));
-            couponService.recordRedemption(req.couponCode(), student, payment.getId(), discount);
+            couponService.recordRedemption(req.couponCode(), student, payment.getId(), java.math.BigDecimal.valueOf(originalPrice));
         }
 
         // Audit log
