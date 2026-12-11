@@ -20,7 +20,8 @@ public record StudentDetailResponse(
         List<EnrolledCourseSummary> enrolledCourses,
         List<StudentAssessmentSummary> assessments,
         List<StudentAttendanceSummary> attendanceRecords,
-        List<StudentActivityItem> recentActivity
+        List<StudentActivityItem> recentActivity,
+        List<PaymentHistoryItem> paymentHistory
 ) {
     public record StudentAnalyticsSummary(
             int totalCoursesEnrolled,
@@ -89,5 +90,19 @@ public record StudentDetailResponse(
             String description,
             Instant timestamp,
             String icon
+    ) {}
+
+    public record PaymentHistoryItem(
+            Long paymentId,
+            Long courseId,
+            String courseName,
+            java.math.BigDecimal amount,
+            String currency,
+            String paymentMethod,
+            String transactionId,
+            String status,
+            String planType,
+            boolean isUpgrade,
+            Instant paidAt
     ) {}
 }

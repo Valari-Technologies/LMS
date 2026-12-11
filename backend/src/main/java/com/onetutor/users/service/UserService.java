@@ -14,6 +14,9 @@ import com.onetutor.live.repository.LiveSessionAttendanceRepository;
 import com.onetutor.progress.entity.Progress;
 import com.onetutor.progress.repository.ProgressRepository;
 import com.onetutor.progress.service.ProgressService;
+import com.onetutor.payment.entity.Payment;
+import com.onetutor.payment.entity.PaymentStatus;
+import com.onetutor.payment.repository.PaymentRepository;
 import com.onetutor.users.dto.CreateAdminRequest;
 import com.onetutor.users.dto.StudentDetailResponse;
 import com.onetutor.users.dto.UpdateProfileRequest;
@@ -43,6 +46,7 @@ public class UserService {
     private final LiveSessionAttendanceRepository liveSessionAttendanceRepository;
     private final AuditService auditService;
     private final PasswordEncoder passwordEncoder;
+    private final PaymentRepository paymentRepository;
 
     public UserService(UserRepository userRepository,
                        EnrollmentRepository enrollmentRepository,
@@ -51,7 +55,8 @@ public class UserService {
                        AssessmentAttemptRepository assessmentAttemptRepository,
                        LiveSessionAttendanceRepository liveSessionAttendanceRepository,
                        AuditService auditService,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       PaymentRepository paymentRepository) {
         this.userRepository = userRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.progressService = progressService;
@@ -60,6 +65,7 @@ public class UserService {
         this.liveSessionAttendanceRepository = liveSessionAttendanceRepository;
         this.auditService = auditService;
         this.passwordEncoder = passwordEncoder;
+        this.paymentRepository = paymentRepository;
     }
 
     @Transactional
@@ -316,6 +322,39 @@ public class UserService {
             activityItems = activityItems.subList(0, 8);
         }
 
+        // Payment history (initial purchase + plan upgrades), oldest first per course so the
+        // earliest payment for a course can be marked as the initial purchase and every later
+        // one for the same course as an upgrade.
+        List<Payment> payments = paymentRepository.findByStudentIdOrderByCreatedAtDesc(studentId, Pageable.unpaged()).getContent();
+        java.util.Set<Long> seenCourseIds = new java.util.HashSet<>();
+        List<Payment> paymentsOldestFirst = payments.stream()
+                .sorted(java.util.Comparator.comparing(Payment::getCreatedAt))
+                .toList();
+        List<StudentDetailResponse.PaymentHistoryItem> paymentHistory = new java.util.ArrayList<>();
+        for (Payment p : paymentsOldestFirst) {
+            Long courseId = p.getCourse() != null ? p.getCourse().getId() : null;
+            boolean isUpgrade = courseId != null && !seenCourseIds.add(courseId);
+            paymentHistory.add(new StudentDetailResponse.PaymentHistoryItem(
+                    p.getId(),
+                    courseId,
+                    p.getCourse() != null ? p.getCourse().getName() : "Course",
+                    p.getAmount(),
+                    p.getCurrency(),
+                    p.getPaymentMethod(),
+                    p.getTransactionId(),
+                    p.getStatus() != null ? p.getStatus().name() : PaymentStatus.SUCCESS.name(),
+                    p.getPlanType(),
+                    isUpgrade,
+                    p.getCreatedAt()
+            ));
+        }
+        paymentHistory.sort((x, y) -> {
+            if (x.paidAt() == null && y.paidAt() == null) return 0;
+            if (x.paidAt() == null) return 1;
+            if (y.paidAt() == null) return -1;
+            return y.paidAt().compareTo(x.paidAt());
+        });
+
         StudentDetailResponse.StudentAnalyticsSummary analytics = new StudentDetailResponse.StudentAnalyticsSummary(
                 courseSummaries.size(),
                 totalCompletedCourses,
@@ -346,7 +385,8 @@ public class UserService {
                 courseSummaries,
                 assessmentSummaries,
                 attendanceSummaries,
-                activityItems
+                activityItems,
+                paymentHistory
         );
     }
 

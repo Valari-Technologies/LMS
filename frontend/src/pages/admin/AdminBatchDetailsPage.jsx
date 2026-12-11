@@ -2397,6 +2397,82 @@ export default function AdminBatchDetailsPage() {
                           </div>
                         </div>
 
+                        {/* Payment & Plan Upgrade History */}
+                        {(() => {
+                          const coursePayments = (studentDetail?.paymentHistory || [])
+                            .filter(p => String(p.courseId) === String(batch.courseId));
+                          if (coursePayments.length === 0) return null;
+                          return (
+                            <div style={{ padding: '16px', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: '12px' }}>
+                              <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <i className="fa-solid fa-receipt" style={{ color: 'var(--primary)' }}></i>
+                                <span>Payment & Plan Upgrade History</span>
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                {coursePayments.map((p) => (
+                                  <div
+                                    key={p.paymentId}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      flexWrap: 'wrap',
+                                      gap: '10px',
+                                      padding: '10px 12px',
+                                      borderRadius: '8px',
+                                      background: 'var(--bg-card, #ffffff)',
+                                      border: '1px solid var(--border-subtle, #f1f5f9)'
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                      <span
+                                        style={{
+                                          width: '30px',
+                                          height: '30px',
+                                          borderRadius: '50%',
+                                          background: p.isUpgrade ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                                          color: p.isUpgrade ? '#d97706' : '#059669',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          fontSize: '0.78rem',
+                                          flexShrink: 0
+                                        }}
+                                      >
+                                        <i className={p.isUpgrade ? 'fa-solid fa-arrow-up' : 'fa-solid fa-circle-check'}></i>
+                                      </span>
+                                      <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                          {p.isUpgrade ? 'Upgraded to ' : 'Purchased '}
+                                          {PLAN_DEFINITIONS.find(d => d.id === p.planType)?.name || p.planType || 'Plan'}
+                                        </div>
+                                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                          {p.paidAt ? new Date(p.paidAt).toLocaleString() : '—'} • {p.paymentMethod}
+                                          {p.transactionId ? ` • Txn: ${p.transactionId}` : ''}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                                      <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                        {p.currency || 'INR'} {Number(p.amount || 0).toLocaleString()}
+                                      </div>
+                                      <span
+                                        style={{
+                                          fontSize: '0.68rem',
+                                          fontWeight: 700,
+                                          color: p.status === 'SUCCESS' ? '#059669' : '#ef4444'
+                                        }}
+                                      >
+                                        {p.status}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
+
                         {/* Recent Activity Timeline Feed */}
                         {studentDetail?.recentActivity && studentDetail.recentActivity.length > 0 && (
                           <div style={{ padding: '16px', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: '12px' }}>
