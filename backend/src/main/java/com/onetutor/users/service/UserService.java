@@ -234,15 +234,15 @@ public class UserService {
             if (passed) quizzesPassed++;
             totalScorePercent += a.getPercentage();
 
-            String courseName = (content != null && content.getSection() != null && content.getSection().getCourse() != null)
-                    ? content.getSection().getCourse().getName()
-                    : "Course Assessment";
+            var assessmentCourse = (content != null && content.getSection() != null) ? content.getSection().getCourse() : null;
+            String courseName = assessmentCourse != null ? assessmentCourse.getName() : "Course Assessment";
 
             String testTitle = content != null ? content.getTitle() : "Module Assessment";
 
             assessmentSummaries.add(new StudentDetailResponse.StudentAssessmentSummary(
                     a.getId(),
                     assessment != null ? assessment.getId() : null,
+                    assessmentCourse != null ? assessmentCourse.getId() : null,
                     testTitle,
                     courseName,
                     a.getObtainedMarks(),
@@ -267,6 +267,7 @@ public class UserService {
                 new StudentDetailResponse.StudentAttendanceSummary(
                         att.getId(),
                         att.getSession() != null ? att.getSession().getId() : null,
+                        att.getCourse() != null ? att.getCourse().getId() : null,
                         att.getSession() != null ? att.getSession().getTitle() : "Live Class",
                         att.getCourse() != null ? att.getCourse().getName() : "Live Course",
                         att.getSession() != null ? att.getSession().getScheduledAt() : att.getAttendedAt(),

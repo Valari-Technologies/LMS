@@ -1221,10 +1221,23 @@ export default function AdminStudentsPage() {
                             .filter(p => String(p.courseId) === String(c.courseId));
                           const totalPaid = coursePayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
                           const latestPayment = coursePayments[0]; // paymentHistory is sorted newest-first
-                          const latestPlanName = latestPayment
-                            ? (PLAN_DEFINITIONS.find(d => d.id === latestPayment.planType)?.shortName || latestPayment.planType)
-                            : null;
+                          const latestPlanDef = latestPayment ? PLAN_DEFINITIONS.find(d => d.id === latestPayment.planType) : null;
+                          const latestPlanName = latestPlanDef?.shortName || latestPayment?.planType || null;
                           const isVideoCourse = (c.totalContents || 0) > 0;
+                          // Only a plan that includes live-class access has attendance to show;
+                          // default to showing it when there's no payment record to check against.
+                          const planIncludesLive = latestPlanDef ? latestPlanDef.allowsLive : true;
+                          const courseAttendance = (selectedStudent.attendanceRecords || [])
+                            .filter(att => String(att.courseId) === String(c.courseId));
+                          const coursePresentCount = courseAttendance.filter(att => att.status === 'PRESENT').length;
+                          const courseAttendancePercent = courseAttendance.length > 0
+                            ? Math.round((coursePresentCount / courseAttendance.length) * 100)
+                            : null;
+                          const courseAssessments = (selectedStudent.assessments || [])
+                            .filter(a => String(a.courseId) === String(c.courseId));
+                          const courseAssessmentAvg = courseAssessments.length > 0
+                            ? Math.round(courseAssessments.reduce((sum, a) => sum + (a.percentage || 0), 0) / courseAssessments.length)
+                            : null;
                           return (
                             <div
                               key={c.enrollmentId}
@@ -1336,6 +1349,49 @@ export default function AdminStudentsPage() {
                               {/* Expanded Section Details */}
                               {isExpanded && (
                                 <div style={{ padding: '16px 20px', background: 'var(--bg-surface, #f8fafc)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                                  {((planIncludesLive && courseAttendancePercent !== null) || courseAssessmentAvg !== null) && (
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+                                      {planIncludesLive && courseAttendancePercent !== null && (
+                                        <div style={{
+                                          padding: '12px 14px',
+                                          borderRadius: '10px',
+                                          background: 'rgba(16, 185, 129, 0.06)',
+                                          border: '1px solid rgba(16, 185, 129, 0.18)'
+                                        }}>
+                                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                                            <i className="fa-solid fa-video" style={{ marginRight: '5px' }}></i>
+                                            Live Attendance
+                                          </div>
+                                          <div style={{ fontSize: '1.2rem', fontWeight: 800, color: courseAttendancePercent >= 75 ? '#059669' : courseAttendancePercent >= 50 ? '#4f46e5' : '#dc2626', marginTop: '4px' }}>
+                                            {courseAttendancePercent}%
+                                          </div>
+                                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                            {coursePresentCount} / {courseAttendance.length} sessions present
+                                          </div>
+                                        </div>
+                                      )}
+                                      {courseAssessmentAvg !== null && (
+                                        <div style={{
+                                          padding: '12px 14px',
+                                          borderRadius: '10px',
+                                          background: 'rgba(245, 158, 11, 0.06)',
+                                          border: '1px solid rgba(245, 158, 11, 0.18)'
+                                        }}>
+                                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                                            <i className="fa-solid fa-clipboard-check" style={{ marginRight: '5px' }}></i>
+                                            Assessment Score
+                                          </div>
+                                          <div style={{ fontSize: '1.2rem', fontWeight: 800, color: courseAssessmentAvg >= 60 ? '#059669' : '#dc2626', marginTop: '4px' }}>
+                                            {courseAssessmentAvg}%
+                                          </div>
+                                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                            Avg across {courseAssessments.length} test{courseAssessments.length > 1 ? 's' : ''}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+
                                   {isVideoCourse && (
                                     <div>
                                       <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>

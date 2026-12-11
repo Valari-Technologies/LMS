@@ -62,6 +62,7 @@ public record StudentDetailResponse(
     public record StudentAssessmentSummary(
             Long attemptId,
             Long assessmentId,
+            Long courseId,
             String title,
             String courseName,
             Integer score,
@@ -77,6 +78,7 @@ public record StudentDetailResponse(
     public record StudentAttendanceSummary(
             Long attendanceId,
             Long sessionId,
+            Long courseId,
             String sessionTitle,
             String courseName,
             Instant scheduledAt,
