@@ -66,11 +66,16 @@ export default function AdminCourseFormPage() {
   const [savedCourseId, setSavedCourseId] = useState(isEdit ? Number(id) : null);
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  // Local-only blob: preview, shown in the image previews while the real
+  // upload is in flight. Never bound to the "Image Web URL" text input and
+  // never sent to the backend — form.thumbnail only ever holds a real URL.
+  const [thumbnailPreview, setThumbnailPreview] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
   // Holds the in-flight cover-image upload promise, resolving to the final
   // Cloudinary URL (or null on failure). handleSubmit awaits this so a course
-  // can never be saved with a local-only blob: preview URL as its thumbnail.
+  // can never be saved before the real upload has actually finished.
   const thumbnailUploadRef = useRef(null);
 
   async function handleCoverImageFile(file) {
@@ -86,27 +91,32 @@ export default function AdminCourseFormPage() {
       return;
     }
 
-    // Instant local preview (0ms delay)
+    // Instant local preview (0ms delay) — kept separate from form.thumbnail
+    // so the "Image Web URL" input never shows a blob: link.
     const localUrl = URL.createObjectURL(file);
-    setForm(prev => ({ ...prev, thumbnail: localUrl }));
+    setThumbnailPreview(localUrl);
     if (fileInputRef.current) fileInputRef.current.value = '';
 
     setUploadingImage(true);
+    setUploadProgress(0);
     const uploadPromise = (async () => {
       try {
-        const asset = await uploadMedia(file);
+        const asset = await uploadMedia(file, (pct) => setUploadProgress(pct));
         const url = (asset?.storagePath && (asset.storagePath.startsWith('http://') || asset.storagePath.startsWith('https://')))
           ? asset.storagePath
           : (asset?.url && (asset.url.startsWith('http://') || asset.url.startsWith('https://'))
             ? asset.url
             : resolveMediaUrl(asset?.url || asset?.storagePath));
-        setForm(prev => (prev.thumbnail === localUrl ? { ...prev, thumbnail: url } : prev));
+        setForm(prev => ({ ...prev, thumbnail: url }));
+        setThumbnailPreview(url);
         toast.success('Cover image uploaded successfully to Cloudinary!');
+        thumbnailUploadRef.current = null;
         return url;
       } catch (err) {
         console.error(err);
-        toast.error('Failed to upload cover image to Cloudinary. Please remove it and try again before saving.');
-        setForm(prev => (prev.thumbnail === localUrl ? { ...prev, thumbnail: '' } : prev));
+        toast.error('Failed to upload cover image to Cloudinary. Please try again before saving.');
+        setThumbnailPreview('');
+        thumbnailUploadRef.current = null;
         return null;
       } finally {
         setUploadingImage(false);
@@ -221,21 +231,19 @@ export default function AdminCourseFormPage() {
     const isLifetime = form.subscriptionPeriod === 'lifetime' || form.subscriptionPeriod === 'one-time';
     const computedPricingType = !isPaid ? 'free' : (isLifetime ? 'paid' : 'subscription');
 
-    // Never persist a local-only blob: preview URL as the course thumbnail — it
-    // only resolves inside the browser tab that created it, so it would render
-    // fine for the uploader but appear broken for every other admin/student.
+    // If a cover image upload is still in flight, wait for the real Cloudinary
+    // URL before saving — a course must never be saved before the upload it
+    // depends on has actually finished.
     let resolvedThumbnail = form.thumbnail;
-    if (resolvedThumbnail && resolvedThumbnail.startsWith('blob:')) {
-      if (thumbnailUploadRef.current) {
-        resolvedThumbnail = await thumbnailUploadRef.current;
-      } else {
-        resolvedThumbnail = null;
-      }
+    if (thumbnailUploadRef.current) {
+      const msg2 = 'Finishing cover image upload…';
+      toast.info(msg2);
+      resolvedThumbnail = await thumbnailUploadRef.current;
       if (!resolvedThumbnail) {
         const msg = 'Cover image failed to upload to Cloudinary. Please remove it and re-upload before saving.';
         setError(msg);
         toast.error(msg);
-        setActiveStep('info');
+        setActiveStep('media');
         return;
       }
     }
@@ -690,10 +698,14 @@ export default function AdminCourseFormPage() {
                   <label className="form-label" style={{ fontWeight: 700, margin: 0 }}>
                     Course Cover Image
                   </label>
-                  {form.thumbnail && (
+                  {(form.thumbnail || thumbnailPreview) && !uploadingImage && (
                     <button
                       type="button"
-                      onClick={() => setForm(prev => ({ ...prev, thumbnail: '' }))}
+                      onClick={() => {
+                        thumbnailUploadRef.current = null;
+                        setThumbnailPreview('');
+                        setForm(prev => ({ ...prev, thumbnail: '' }));
+                      }}
                       style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 700 }}
                     >
                       <i className="fa-solid fa-trash-can" style={{ marginRight: '4px' }}></i> Remove Image
@@ -727,11 +739,22 @@ export default function AdminCourseFormPage() {
                 >
                   <i className="fa-solid fa-cloud-arrow-up" style={{ fontSize: '2.2rem', color: 'var(--accent-primary, #5A70D3)', marginBottom: '8px' }}></i>
                   <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                    {uploadingImage ? 'Uploading Image to Server…' : 'Click to Upload or Drag & Drop Cover Image'}
+                    {uploadingImage ? `Uploading Image… ${uploadProgress}%` : 'Click to Upload or Drag & Drop Cover Image'}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     Supports PNG, JPG, WEBP (16:9 ratio, max 15MB)
                   </div>
+                  {uploadingImage && (
+                    <div style={{ marginTop: '10px', height: '6px', borderRadius: '999px', background: 'rgba(90, 112, 211, 0.15)', overflow: 'hidden' }}>
+                      <div style={{
+                        height: '100%',
+                        width: `${uploadProgress}%`,
+                        borderRadius: '999px',
+                        background: 'var(--accent-primary, #5A70D3)',
+                        transition: 'width 0.2s ease'
+                      }} />
+                    </div>
+                  )}
                 </div>
 
                 <div className="form-group" style={{ marginBottom: '16px' }}>
@@ -739,9 +762,14 @@ export default function AdminCourseFormPage() {
                   <input
                     className="form-control"
                     name="thumbnail"
-                    value={form.thumbnail}
-                    onChange={handleChange}
-                    placeholder="https://example.com/course-cover.jpg"
+                    value={uploadingImage ? '' : form.thumbnail}
+                    disabled={uploadingImage}
+                    onChange={(e) => {
+                      thumbnailUploadRef.current = null;
+                      setThumbnailPreview(e.target.value);
+                      setForm(prev => ({ ...prev, thumbnail: e.target.value }));
+                    }}
+                    placeholder={uploadingImage ? 'Uploading…' : 'https://example.com/course-cover.jpg'}
                   />
                 </div>
 
@@ -1138,8 +1166,8 @@ export default function AdminCourseFormPage() {
                   }}
                 >
                   <div style={{ width: '100%', height: '180px', background: '#0f172a', position: 'relative', overflow: 'hidden' }}>
-                    {form.thumbnail ? (
-                      <img src={resolveMediaUrl(form.thumbnail)} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    {(thumbnailPreview || form.thumbnail) ? (
+                      <img src={resolveMediaUrl(thumbnailPreview || form.thumbnail)} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5A70D3', background: 'rgba(90, 112, 211, 0.08)' }}>
                         <i className="fa-solid fa-graduation-cap" style={{ fontSize: '3rem' }}></i>
