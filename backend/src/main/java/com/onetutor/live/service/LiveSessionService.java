@@ -33,6 +33,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -391,6 +393,37 @@ public class LiveSessionService {
         return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
     }
 
+    /**
+     * Queues async subtitle generation for a recording only after the enclosing transaction
+     * commits. Firing the @Async call directly from within attachRecording/updateRecording's
+     * own @Transactional method races the background thread (on its own DB connection) against
+     * the not-yet-committed insert/update, so it finds no row, logs a warning and silently gives
+     * up — leaving the recording with no subtitle at all, with no retry and no sign to the admin.
+     */
+    private void scheduleSubtitleGeneration(Long recordingId) {
+        if (subtitleService == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        subtitleService.processSessionRecordingSubtitlesAsync(recordingId);
+                    } catch (Exception e) {
+                        log.warn("[LiveSessionService] Failed to auto-trigger subtitles for recording #{}: {}", recordingId, e.getMessage());
+                    }
+                }
+            });
+        } else {
+            try {
+                subtitleService.processSessionRecordingSubtitlesAsync(recordingId);
+            } catch (Exception e) {
+                log.warn("[LiveSessionService] Failed to auto-trigger subtitles for recording #{}: {}", recordingId, e.getMessage());
+            }
+        }
+    }
+
     @Transactional
     public SessionRecordingResponse attachRecording(Long id, AttachRecordingRequest req, User actor) {
         LiveSession session = liveSessionRepository.findById(id)
@@ -472,13 +505,7 @@ public class LiveSessionService {
         }
 
         // Automatically trigger English subtitle generation for this recording
-        try {
-            if (subtitleService != null) {
-                subtitleService.processSessionRecordingSubtitlesAsync(recording.getId());
-            }
-        } catch (Exception e) {
-            log.warn("[LiveSessionService] Failed to auto-trigger subtitles for recording #{}: {}", recording.getId(), e.getMessage());
-        }
+        scheduleSubtitleGeneration(recording.getId());
 
         auditService.log(actor, "ATTACH_RECORDING", "LiveSession", session.getId(),
                 "Attached recording to live session: " + session.getTitle());
@@ -578,13 +605,7 @@ public class LiveSessionService {
         }
 
         if (urlChanged) {
-            try {
-                if (subtitleService != null) {
-                    subtitleService.processSessionRecordingSubtitlesAsync(recording.getId());
-                }
-            } catch (Exception e) {
-                log.warn("[LiveSessionService] Failed to trigger subtitles on updated recording #{}: {}", recording.getId(), e.getMessage());
-            }
+            scheduleSubtitleGeneration(recording.getId());
         }
 
         auditService.log(actor, "UPDATE_RECORDING", "LiveSession", session.getId(),
