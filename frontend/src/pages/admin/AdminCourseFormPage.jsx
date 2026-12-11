@@ -68,6 +68,10 @@ export default function AdminCourseFormPage() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
+  // Holds the in-flight cover-image upload promise, resolving to the final
+  // Cloudinary URL (or null on failure). handleSubmit awaits this so a course
+  // can never be saved with a local-only blob: preview URL as its thumbnail.
+  const thumbnailUploadRef = useRef(null);
 
   async function handleCoverImageFile(file) {
     if (!file) return;
@@ -87,20 +91,28 @@ export default function AdminCourseFormPage() {
     setForm(prev => ({ ...prev, thumbnail: localUrl }));
     if (fileInputRef.current) fileInputRef.current.value = '';
 
-    uploadMedia(file)
-      .then(asset => {
+    setUploadingImage(true);
+    const uploadPromise = (async () => {
+      try {
+        const asset = await uploadMedia(file);
         const url = (asset?.storagePath && (asset.storagePath.startsWith('http://') || asset.storagePath.startsWith('https://')))
           ? asset.storagePath
           : (asset?.url && (asset.url.startsWith('http://') || asset.url.startsWith('https://'))
             ? asset.url
             : resolveMediaUrl(asset?.url || asset?.storagePath));
-        setForm(prev => ({ ...prev, thumbnail: url }));
+        setForm(prev => (prev.thumbnail === localUrl ? { ...prev, thumbnail: url } : prev));
         toast.success('Cover image uploaded successfully to Cloudinary!');
-      })
-      .catch(err => {
+        return url;
+      } catch (err) {
         console.error(err);
-        toast.error('Failed to sync cover image to Cloudinary.');
-      });
+        toast.error('Failed to upload cover image to Cloudinary. Please remove it and try again before saving.');
+        setForm(prev => (prev.thumbnail === localUrl ? { ...prev, thumbnail: '' } : prev));
+        return null;
+      } finally {
+        setUploadingImage(false);
+      }
+    })();
+    thumbnailUploadRef.current = uploadPromise;
   }
 
   function handleCoverImageChange(e) {
@@ -209,9 +221,29 @@ export default function AdminCourseFormPage() {
     const isLifetime = form.subscriptionPeriod === 'lifetime' || form.subscriptionPeriod === 'one-time';
     const computedPricingType = !isPaid ? 'free' : (isLifetime ? 'paid' : 'subscription');
 
+    // Never persist a local-only blob: preview URL as the course thumbnail — it
+    // only resolves inside the browser tab that created it, so it would render
+    // fine for the uploader but appear broken for every other admin/student.
+    let resolvedThumbnail = form.thumbnail;
+    if (resolvedThumbnail && resolvedThumbnail.startsWith('blob:')) {
+      if (thumbnailUploadRef.current) {
+        resolvedThumbnail = await thumbnailUploadRef.current;
+      } else {
+        resolvedThumbnail = null;
+      }
+      if (!resolvedThumbnail) {
+        const msg = 'Cover image failed to upload to Cloudinary. Please remove it and re-upload before saving.';
+        setError(msg);
+        toast.error(msg);
+        setActiveStep('info');
+        return;
+      }
+    }
+
     setLoading(true);
     const payload = {
       ...form,
+      thumbnail: resolvedThumbnail,
       price: minPrice,
       pricingType: computedPricingType,
       sellingPlans: form.sellingPlans ? JSON.stringify(form.sellingPlans) : null,
