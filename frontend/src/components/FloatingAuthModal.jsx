@@ -558,7 +558,7 @@ export default function FloatingAuthModal() {
                   <i className="fa-solid fa-circle-notch fa-spin" style={{ flexShrink: 0 }} />
                   <span>
                     {submittingSeconds >= 7
-                      ? 'Waking up cloud server from idle (Render cold start, ~30s)… please wait'
+                      ? 'Still connecting… this is taking longer than usual, please wait'
                       : 'Connecting to server…'}
                   </span>
                 </div>
@@ -697,7 +697,7 @@ export default function FloatingAuthModal() {
                       <i className="fa-solid fa-circle-notch fa-spin" style={{ flexShrink: 0 }} />
                       <span>
                         {submittingSeconds >= 7
-                          ? 'Waking up cloud server from idle (Render cold start, ~30s)… please wait'
+                          ? 'Still connecting… this is taking longer than usual, please wait'
                           : 'Connecting to server & generating verification code…'}
                       </span>
                     </div>
