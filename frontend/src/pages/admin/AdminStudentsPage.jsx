@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getStudents, disableStudent, enableStudent, getStudentDetail, getOnlineCount } from '../../api/users';
 import { useNotification } from '../../context/NotificationContext';
 import { usePermission } from '../../hooks/usePermission';
+import { PLAN_DEFINITIONS } from '../../utils/courseSellingPlans';
 
 function formatLastSeen(timestamp) {
   if (!timestamp) return { primary: 'Never', secondary: null, isOnline: false };
@@ -700,6 +701,7 @@ export default function AdminStudentsPage() {
                   { id: 'courses', label: 'Courses', icon: 'fa-book-open', count: selectedStudent?.enrolledCourses?.length || 0 },
                   { id: 'tests', label: 'Tests & Quizzes', icon: 'fa-clipboard-check', count: selectedStudent?.assessments?.length || 0 },
                   { id: 'attendance', label: 'Live Attendance', icon: 'fa-video', count: selectedStudent?.attendanceRecords?.length || 0 },
+                  { id: 'payments', label: 'Payments', icon: 'fa-receipt', count: selectedStudent?.paymentHistory?.length || 0 },
                   { id: 'activity', label: 'Timeline', icon: 'fa-clock-rotate-left', count: selectedStudent?.recentActivity?.length || 0 }
                 ].map((t) => {
                   const isActive = profileTab === t.id;
@@ -1215,6 +1217,13 @@ export default function AdminStudentsPage() {
                         selectedStudent.enrolledCourses.map((c) => {
                           const isExpanded = expandedCourseId === c.courseId;
                           const pct = Math.round(c.progressPercent || 0);
+                          const coursePayments = (selectedStudent.paymentHistory || [])
+                            .filter(p => String(p.courseId) === String(c.courseId));
+                          const totalPaid = coursePayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+                          const latestPayment = coursePayments[0]; // paymentHistory is sorted newest-first
+                          const latestPlanName = latestPayment
+                            ? (PLAN_DEFINITIONS.find(d => d.id === latestPayment.planType)?.shortName || latestPayment.planType)
+                            : null;
                           return (
                             <div
                               key={c.enrollmentId}
@@ -1254,6 +1263,25 @@ export default function AdminStudentsPage() {
                                       </span>
                                       <span>• Enrolled {new Date(c.enrolledAt).toLocaleDateString()}</span>
                                     </div>
+                                    {coursePayments.length > 0 && (
+                                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '6px', fontSize: '0.78rem', flexWrap: 'wrap' }}>
+                                        <span style={{
+                                          fontSize: '0.72rem',
+                                          padding: '2px 8px',
+                                          borderRadius: '6px',
+                                          background: 'rgba(5, 150, 105, 0.1)',
+                                          color: '#059669',
+                                          fontWeight: 700,
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '4px'
+                                        }}>
+                                          <i className="fa-solid fa-receipt" style={{ fontSize: '0.68rem' }}></i>
+                                          {latestPlanName || 'Plan'} • ₹{totalPaid.toLocaleString()}
+                                          {coursePayments.length > 1 ? ` (${coursePayments.length} payments)` : ''}
+                                        </span>
+                                      </div>
+                                    )}
                                   </div>
 
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1541,6 +1569,99 @@ export default function AdminStudentsPage() {
                                 }}>
                                   {isPresent ? '✓ PRESENT' : 'ABSENT'}
                                 </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* TAB 5: PAYMENT HISTORY */}
+                  {profileTab === 'payments' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        Payment & Plan Upgrade History ({selectedStudent.paymentHistory?.length || 0})
+                      </div>
+
+                      {(!selectedStudent.paymentHistory || selectedStudent.paymentHistory.length === 0) ? (
+                        <div style={{
+                          textAlign: 'center',
+                          padding: '52px 20px',
+                          background: 'var(--bg-card, #ffffff)',
+                          borderRadius: '14px',
+                          border: '1px dashed var(--border-default, #e2e8f0)',
+                          color: 'var(--text-muted)'
+                        }}>
+                          <i className="fa-solid fa-receipt" style={{ fontSize: '2.2rem', marginBottom: '12px', color: 'var(--border-default)' }}></i>
+                          <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--text-primary)' }}>No Payments Recorded</div>
+                          <div style={{ fontSize: '0.82rem', marginTop: '4px' }}>
+                            This student has no payment transactions yet (free enrollments don't appear here).
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {selectedStudent.paymentHistory.map((p) => {
+                            const planName = PLAN_DEFINITIONS.find(d => d.id === p.planType)?.name || p.planType || 'Plan';
+                            return (
+                              <div
+                                key={p.paymentId}
+                                style={{
+                                  padding: '14px 16px',
+                                  borderRadius: '12px',
+                                  background: 'var(--bg-card, #ffffff)',
+                                  border: '1px solid var(--border-default, #e2e8f0)',
+                                  boxShadow: 'var(--shadow-sm)',
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: '14px',
+                                  flexWrap: 'wrap'
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                                  <span
+                                    style={{
+                                      width: '34px',
+                                      height: '34px',
+                                      borderRadius: '50%',
+                                      background: p.isUpgrade ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                                      color: p.isUpgrade ? '#d97706' : '#059669',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontSize: '0.85rem',
+                                      flexShrink: 0
+                                    }}
+                                  >
+                                    <i className={p.isUpgrade ? 'fa-solid fa-arrow-up' : 'fa-solid fa-circle-check'}></i>
+                                  </span>
+                                  <div>
+                                    <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                                      {p.courseName}
+                                    </div>
+                                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                      {p.isUpgrade ? 'Upgraded to ' : 'Purchased '}{planName} • {p.paymentMethod}
+                                    </div>
+                                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                      {p.paidAt ? new Date(p.paidAt).toLocaleString() : 'N/A'}
+                                      {p.transactionId ? ` • Txn: ${p.transactionId}` : ''}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                    {p.currency || 'INR'} {Number(p.amount || 0).toLocaleString()}
+                                  </div>
+                                  <span style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 800,
+                                    color: p.status === 'SUCCESS' ? '#059669' : '#dc2626'
+                                  }}>
+                                    {p.status}
+                                  </span>
+                                </div>
                               </div>
                             );
                           })}
