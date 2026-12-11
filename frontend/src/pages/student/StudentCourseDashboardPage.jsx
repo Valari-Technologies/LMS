@@ -698,7 +698,7 @@ export default function StudentCourseDashboardPage() {
   const daysAbsent = attendance?.missedSessions ?? 0;
   const totalLiveClassSessions = attendance?.sessions?.length || courseSessions.length || 0;
   const totalHeldSessions = attendance?.totalSessions ?? 0;
-  const attendancePercentage = attendance?.attendancePercentage ?? 100;
+  const attendancePercentage = attendance?.attendancePercentage ?? 0;
 
   // Calculate syllabus stats
   const totalLessons = (course?.sections || []).reduce((acc, sec) => acc + (sec.contents?.length || 0), 0);
@@ -2200,7 +2200,7 @@ export default function StudentCourseDashboardPage() {
             >
               <span className="ot-course-nav-icon"><i className="fa-solid fa-calendar-check"></i></span>
               <span className="ot-course-nav-text">Attendance</span>
-              {attendance && (
+              {attendance && totalHeldSessions > 0 && (
                 <span className={`ot-course-badge ${activeTab === 'attendance' ? 'active' : ''}`}>
                   {attendancePercentage}%
                 </span>
@@ -2799,11 +2799,11 @@ export default function StudentCourseDashboardPage() {
                       <i className="fa-solid fa-award" style={{ fontSize: '0.84rem' }}></i>
                     </span>
                   </div>
-                  <div style={{ fontSize: '1.9rem', fontWeight: 900, color: attendancePercentage >= 75 ? '#10b981' : '#ef4444', lineHeight: 1.1, marginBottom: '4px' }}>
-                    {attendancePercentage}%
+                  <div style={{ fontSize: '1.9rem', fontWeight: 900, color: totalHeldSessions === 0 ? '#64748b' : (attendancePercentage >= 75 ? '#10b981' : '#ef4444'), lineHeight: 1.1, marginBottom: '4px' }}>
+                    {totalHeldSessions === 0 ? '—' : `${attendancePercentage}%`}
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#64748b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>{attendancePercentage >= 75 ? '🟢 Eligible' : '⚠️ Warning'}</span>
+                    <span>{totalHeldSessions === 0 ? 'No classes held yet' : (attendancePercentage >= 75 ? '🟢 Eligible' : '⚠️ Warning')}</span>
                     <span style={{ color: '#10b981', fontWeight: 700 }}>Min 75%</span>
                   </div>
                 </div>
@@ -3333,11 +3333,11 @@ export default function StudentCourseDashboardPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
                 <div style={{ background: '#ffffff', borderRadius: '14px', padding: '20px', border: '1px solid #cbd5e1', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)' }}>
                   <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px' }}>Overall Attendance</div>
-                  <div style={{ fontSize: '2.2rem', fontWeight: 900, color: attendancePercentage >= 75 ? '#10b981' : '#ef4444' }}>
-                    {attendancePercentage}%
+                  <div style={{ fontSize: '2.2rem', fontWeight: 900, color: totalHeldSessions === 0 ? '#64748b' : (attendancePercentage >= 75 ? '#10b981' : '#ef4444') }}>
+                    {totalHeldSessions === 0 ? '—' : `${attendancePercentage}%`}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
-                    {attendancePercentage >= 75 ? '🟢 Meets eligibility criteria' : '⚠️ Below 75% target'}
+                    {totalHeldSessions === 0 ? '⏳ No classes held yet' : (attendancePercentage >= 75 ? '🟢 Meets eligibility criteria' : '⚠️ Below 75% target')}
                   </div>
                 </div>
 

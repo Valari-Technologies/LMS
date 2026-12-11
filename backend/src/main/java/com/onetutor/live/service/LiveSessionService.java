@@ -1155,7 +1155,7 @@ public class LiveSessionService {
         }
 
         int missedCount = Math.max(0, totalHeld - attendedCount);
-        double percentage = totalHeld > 0 ? Math.round((attendedCount * 100.0 / totalHeld) * 10.0) / 10.0 : 100.0;
+        double percentage = totalHeld > 0 ? Math.round((attendedCount * 100.0 / totalHeld) * 10.0) / 10.0 : 0.0;
 
         return new CourseAttendanceSummaryResponse(
                 course.getId(),
