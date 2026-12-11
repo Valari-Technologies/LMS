@@ -58,4 +58,6 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     List<Long> findDistinctCourseIdsByTrainerId(@Param("trainerId") Long trainerId);
 
     List<Batch> findByTrainerId(Long trainerId);
+
+    List<Batch> findByCourseIdAndTrainerId(Long courseId, Long trainerId);
 }

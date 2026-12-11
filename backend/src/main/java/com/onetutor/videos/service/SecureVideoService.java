@@ -454,10 +454,12 @@ public class SecureVideoService {
                     "Your current plan (Live Sessions Only) does not include recording playback.");
         }
 
-        if (session.getBatch() != null) {
-            if (enrollment.getBatch() == null || !enrollment.getBatch().getId().equals(session.getBatch().getId())) {
+        if (session.isScoped()) {
+            Long studentBatchId = enrollment.getBatch() != null ? enrollment.getBatch().getId() : null;
+            if (!session.isOpenToBatch(studentBatchId)) {
                 throw new ForbiddenException("BATCH_MISMATCH",
-                        "This recording belongs to batch " + session.getBatch().getName() + ".");
+                        "This recording is not available to your batch" +
+                        (session.getBatch() != null ? " (" + session.getBatch().getName() + ")" : "") + ".");
             }
         }
     }

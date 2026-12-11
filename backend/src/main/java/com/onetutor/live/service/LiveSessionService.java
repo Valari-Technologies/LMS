@@ -163,14 +163,46 @@ public class LiveSessionService {
                 new com.onetutor.batches.service.TrainerScopeService(batchRepository));
     }
 
+    /** Active students who should see/receive notifications for this session, covering all 3 targeting modes. */
+    private List<User> studentsForSession(LiveSession session) {
+        if (session.getBatch() != null) {
+            return enrollmentRepository.findActiveStudentsByBatchId(session.getBatch().getId());
+        }
+        if (!session.getRestrictedBatchIds().isEmpty()) {
+            return enrollmentRepository.findActiveStudentsByBatchIdIn(session.getRestrictedBatchIds());
+        }
+        return enrollmentRepository.findActiveStudentsByCourseId(session.getCourse().getId());
+    }
+
+    /**
+     * Whether a student in the given batch can see/join this session, covering all 3 targeting
+     * modes: a single batch, a trainer-restricted set of batches ("All Batches" for that trainer),
+     * or a literal course-wide session (no batch, no restriction).
+     */
+    private boolean batchMatchesSession(LiveSession session, Long studentBatchId) {
+        return session.isOpenToBatch(studentBatchId);
+    }
+
+    /** Trainer ownership check covering single-batch, trainer-restricted, and course-wide sessions. */
+    private void assertOwnsSession(User actor, LiveSession session) {
+        if (!trainerScopeService.isTrainer(actor)) {
+            return;
+        }
+        if (session.getBatch() != null) {
+            trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+            return;
+        }
+        if (!session.getRestrictedBatchIds().isEmpty()
+                && trainerScopeService.ownedBatchIds(actor.getId()).containsAll(session.getRestrictedBatchIds())) {
+            return;
+        }
+        throw new ForbiddenException("NOT_YOUR_BATCH", "You are not allocated to this batch");
+    }
+
     @Transactional
     public LiveSessionResponse create(CreateLiveSessionRequest req, User actor) {
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new NotFoundException("COURSE_NOT_FOUND", "Course not found"));
-
-        if (trainerScopeService.isTrainer(actor) && req.batchId() == null) {
-            throw new BadRequestException("BATCH_REQUIRED", "Tutors must schedule sessions for one of their allocated batches");
-        }
 
         LiveSession session = new LiveSession();
         session.setCourse(course);
@@ -182,6 +214,14 @@ public class LiveSessionService {
             }
             trainerScopeService.assertOwnsBatch(actor, batch);
             session.setBatch(batch);
+        } else if (trainerScopeService.isTrainer(actor)) {
+            // "All Batches" selected by a trainer: restrict to the trainer's own allocated
+            // batches for this course, never to every batch system-wide (other trainers' too).
+            Set<Long> ownedBatchIdsForCourse = trainerScopeService.ownedBatchIdsForCourse(actor.getId(), course.getId());
+            if (ownedBatchIdsForCourse.isEmpty()) {
+                throw new BadRequestException("BATCH_REQUIRED", "You are not allocated to any batch in this course");
+            }
+            session.setRestrictedBatchIds(ownedBatchIdsForCourse);
         }
         if (req.sectionId() != null) {
             var section = sectionRepository.findById(req.sectionId())
@@ -221,9 +261,7 @@ public class LiveSessionService {
 
         // Notify enrolled students of upcoming live session
         try {
-            List<User> students = session.getBatch() != null
-                    ? enrollmentRepository.findActiveStudentsByBatchId(session.getBatch().getId())
-                    : enrollmentRepository.findActiveStudentsByCourseId(course.getId());
+            List<User> students = studentsForSession(session);
             if (students != null && !students.isEmpty()) {
                 String title = "Upcoming Live Class: " + session.getTitle();
                 String body = "A new live class for '" + course.getName() + "' is scheduled. Check your live schedule!";
@@ -243,7 +281,7 @@ public class LiveSessionService {
     public LiveSessionResponse update(Long id, UpdateLiveSessionRequest req, User actor) {
         LiveSession session = liveSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
 
         LiveSessionStatus oldStatus = session.getStatus();
 
@@ -261,7 +299,9 @@ public class LiveSessionService {
             trainerScopeService.assertOwnsBatch(actor, batch);
             session.setBatch(batch);
         } else {
-            if (trainerScopeService.isTrainer(actor)) {
+            // Leave an existing "All Batches" (restricted-to-trainer's-batches) session as is;
+            // only block trainers from clearing a genuine single-batch assignment down to none.
+            if (trainerScopeService.isTrainer(actor) && session.getRestrictedBatchIds().isEmpty()) {
                 throw new BadRequestException("BATCH_REQUIRED", "Tutors cannot remove a session's batch assignment");
             }
             session.setBatch(null);
@@ -314,9 +354,7 @@ public class LiveSessionService {
         // Notify enrolled students when class starts live
         if (session.getStatus() == LiveSessionStatus.live && oldStatus != LiveSessionStatus.live) {
             try {
-                List<User> students = session.getBatch() != null
-                        ? enrollmentRepository.findActiveStudentsByBatchId(session.getBatch().getId())
-                        : enrollmentRepository.findActiveStudentsByCourseId(session.getCourse().getId());
+                List<User> students = studentsForSession(session);
                 if (students != null && !students.isEmpty()) {
                     String title = "Live Class Started: " + session.getTitle();
                     String body = "The live class for '" + session.getCourse().getName() + "' is now live! Join the classroom now.";
@@ -337,7 +375,7 @@ public class LiveSessionService {
     public LiveSessionResponse cancel(Long id, User actor) {
         LiveSession session = liveSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
 
         try {
             zoomMeetingService.findBySession(session).ifPresent(zoomMeetingService::deleteForSession);
@@ -357,7 +395,7 @@ public class LiveSessionService {
     public SessionRecordingResponse attachRecording(Long id, AttachRecordingRequest req, User actor) {
         LiveSession session = liveSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
 
         SessionRecording recording = new SessionRecording();
         recording.setSession(session);
@@ -452,7 +490,7 @@ public class LiveSessionService {
     public SessionRecordingResponse updateRecording(Long sessionId, Long recordingId, AttachRecordingRequest req, User actor) {
         LiveSession session = liveSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
         SessionRecording recording = sessionRecordingRepository.findById(recordingId)
                 .orElseThrow(() -> new NotFoundException("RECORDING_NOT_FOUND", "Recording not found"));
         if (!recording.getSession().getId().equals(session.getId())) {
@@ -559,7 +597,11 @@ public class LiveSessionService {
     public SessionRecordingResponse generateRecordingSubtitles(Long sessionId, Long recordingId, User actor) {
         SessionRecording recording = sessionRecordingRepository.findById(recordingId)
                 .orElseThrow(() -> new NotFoundException("RECORDING_NOT_FOUND", "Recording not found"));
-        trainerScopeService.assertOwnsBatch(actor, recording.getSession() != null ? recording.getSession().getBatch() : null);
+        if (recording.getSession() != null) {
+            assertOwnsSession(actor, recording.getSession());
+        } else {
+            trainerScopeService.assertOwnsBatch(actor, null);
+        }
         if (subtitleService != null) {
             subtitleService.triggerSessionRecordingSubtitles(recording.getId());
         }
@@ -570,7 +612,7 @@ public class LiveSessionService {
     public void deleteRecording(Long sessionId, Long recordingId, User actor) {
         LiveSession session = liveSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
         SessionRecording recording = sessionRecordingRepository.findById(recordingId)
                 .orElseThrow(() -> new NotFoundException("RECORDING_NOT_FOUND", "Recording not found"));
         if (!recording.getSession().getId().equals(session.getId())) {
@@ -585,7 +627,7 @@ public class LiveSessionService {
     public LiveSessionResponse complete(Long id, User actor) {
         LiveSession session = liveSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
 
         if (session.getStatus() == LiveSessionStatus.cancelled) {
             throw new BadRequestException("SESSION_CANCELLED", "Cannot complete a cancelled session");
@@ -691,14 +733,16 @@ public class LiveSessionService {
         return sessions.stream()
                 .filter(s -> {
                     boolean courseEnrolled = enrolledCourseIds.contains(s.getCourse().getId());
-                    if (s.getBatch() != null) {
-                        // Live class is scheduled specifically for s.getBatch():
+                    boolean isScoped = s.isScoped();
+                    if (isScoped) {
+                        // Live class is scheduled for a specific batch, or a trainer's own set of
+                        // batches ("All Batches" for that trainer): only matching students see it.
                         // "if i select certain batch the live class only for that batch other batch can't recieve that live class details in their webspage"
                         if (!courseEnrolled) {
                             return false;
                         }
                         Long studentBatchId = studentCourseBatchMap.get(s.getCourse().getId());
-                        return studentBatchId != null && studentBatchId.equals(s.getBatch().getId());
+                        return batchMatchesSession(s, studentBatchId);
                     } else {
                         // Live class is scheduled for Course only (no batch selected):
                         // "if i select course only then it will be for all batch"
@@ -708,7 +752,8 @@ public class LiveSessionService {
                 })
                 .map(s -> {
                     boolean courseEnrolled = enrolledCourseIds.contains(s.getCourse().getId());
-                    boolean canJoin = (s.getBatch() == null) ? courseEnrolled : true;
+                    boolean isScoped = s.isScoped();
+                    boolean canJoin = isScoped || courseEnrolled;
                     return toSessionResponseWithRatings(
                             s,
                             zoomMeetingService.getJoinUrlForSession(s),
@@ -850,11 +895,13 @@ public class LiveSessionService {
                         "Your enrollment plan (Recording Videos Only) does not include live classroom access. Upgrade your plan to join live sessions.");
             }
 
-            if (session.getBatch() != null) {
-                if (enrollment.getBatch() == null || !enrollment.getBatch().getId().equals(session.getBatch().getId())) {
+            if (session.isScoped()) {
+                Long studentBatchId = enrollment.getBatch() != null ? enrollment.getBatch().getId() : null;
+                if (!batchMatchesSession(session, studentBatchId)) {
                     String enrolledBatchName = enrollment.getBatch() != null ? enrollment.getBatch().getName() : "another batch";
                     throw new ForbiddenException("BATCH_MISMATCH",
-                            "Access restricted. This live session is scheduled exclusively for " + session.getBatch().getName() +
+                            "Access restricted. This live session is not scheduled for your batch" +
+                            (session.getBatch() != null ? " (" + session.getBatch().getName() + ")" : "") +
                             ". You are enrolled in " + enrolledBatchName + ".");
                 }
             }
@@ -1111,12 +1158,7 @@ public class LiveSessionService {
 
         List<LiveSession> allSessions = liveSessionRepository.findAllForStudent().stream()
                 .filter(s -> s.getCourse().getId().equals(courseId))
-                .filter(s -> {
-                    if (s.getBatch() != null) {
-                        return batchId != null && batchId.equals(s.getBatch().getId());
-                    }
-                    return true;
-                })
+                .filter(s -> batchMatchesSession(s, batchId))
                 .sorted(Comparator.comparing(LiveSession::getScheduledAt).reversed())
                 .toList();
 
@@ -1207,12 +1249,7 @@ public class LiveSessionService {
         Instant now = Instant.now();
         List<LiveSession> heldSessions = liveSessionRepository.findAllForStudent().stream()
                 .filter(s -> s.getCourse().getId().equals(course.getId()))
-                .filter(s -> {
-                    if (s.getBatch() != null) {
-                        return batchId != null && batchId.equals(s.getBatch().getId());
-                    }
-                    return true;
-                })
+                .filter(s -> batchMatchesSession(s, batchId))
                 .filter(s -> s.getStatus() == LiveSessionStatus.completed || (s.getScheduledAt() != null && s.getScheduledAt().isBefore(now)))
                 .toList();
 
@@ -1324,11 +1361,13 @@ public class LiveSessionService {
     public com.onetutor.live.dto.SessionAttendanceSheetResponse getSessionAttendanceSheet(Long sessionId, User actor) {
         LiveSession session = liveSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
 
         List<Enrollment> enrollments;
         if (session.getBatch() != null) {
             enrollments = enrollmentRepository.findBatchStudentsWithUser(session.getBatch().getId(), EnrollmentStatus.active, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        } else if (!session.getRestrictedBatchIds().isEmpty()) {
+            enrollments = enrollmentRepository.findActiveEnrollmentsWithStudentByBatchIdIn(session.getRestrictedBatchIds());
         } else {
             enrollments = enrollmentRepository.findActiveEnrollmentsWithStudentByCourseId(session.getCourse().getId());
         }
@@ -1437,7 +1476,7 @@ public class LiveSessionService {
     public long getLiveParticipantCount(Long sessionId, User actor) {
         LiveSession session = liveSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
         return zoomMeetingService.findBySession(session)
                 .map(m -> zoomMeetingService.getLiveParticipantCount(m.getZoomMeetingId()))
                 .orElse(0L);
@@ -1447,7 +1486,7 @@ public class LiveSessionService {
     public void markAdminAttendance(Long sessionId, com.onetutor.live.dto.MarkAttendanceRequest req, User actor) {
         LiveSession session = liveSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        trainerScopeService.assertOwnsBatch(actor, session.getBatch());
+        assertOwnsSession(actor, session);
 
         var attOpt = liveSessionAttendanceRepository.findBySessionIdAndStudentId(sessionId, req.studentId());
         String newStatus = (req.status() != null && !req.status().isBlank()) ? req.status().toUpperCase() : "PRESENT";

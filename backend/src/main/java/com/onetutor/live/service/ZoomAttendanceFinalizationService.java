@@ -99,6 +99,8 @@ public class ZoomAttendanceFinalizationService {
         List<Enrollment> enrollments;
         if (session.getBatch() != null) {
             enrollments = enrollmentRepository.findBatchStudentsWithUser(session.getBatch().getId(), EnrollmentStatus.active, Pageable.unpaged()).getContent();
+        } else if (!session.getRestrictedBatchIds().isEmpty()) {
+            enrollments = enrollmentRepository.findActiveEnrollmentsWithStudentByBatchIdIn(session.getRestrictedBatchIds());
         } else {
             enrollments = enrollmentRepository.findActiveEnrollmentsWithStudentByCourseId(session.getCourse().getId());
         }

@@ -48,6 +48,17 @@ public class TrainerScopeService {
         return ids;
     }
 
+    /** Owned batch IDs restricted to one course, for "schedule for all MY batches of this course" flows. */
+    public Set<Long> ownedBatchIdsForCourse(Long trainerId, Long courseId) {
+        Set<Long> ids = new HashSet<>();
+        for (Batch b : batchRepository.findByCourseIdAndTrainerId(courseId, trainerId)) {
+            if (isPublishedCourse(b.getCourse())) {
+                ids.add(b.getId());
+            }
+        }
+        return ids;
+    }
+
     public boolean ownsCourse(Long trainerId, Long courseId) {
         return courseId != null && ownedCourseIds(trainerId).contains(courseId);
     }

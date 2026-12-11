@@ -39,6 +39,12 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     @Query("SELECT e FROM Enrollment e JOIN FETCH e.student WHERE e.batch.id = :batchId AND e.status = com.onetutor.enrollment.entity.EnrollmentStatus.active")
     List<Enrollment> findActiveEnrollmentsWithStudentByBatchId(@Param("batchId") Long batchId);
 
+    @Query("SELECT e.student FROM Enrollment e WHERE e.batch.id IN :batchIds AND e.status = com.onetutor.enrollment.entity.EnrollmentStatus.active")
+    List<com.onetutor.users.entity.User> findActiveStudentsByBatchIdIn(@Param("batchIds") java.util.Collection<Long> batchIds);
+
+    @Query("SELECT e FROM Enrollment e JOIN FETCH e.student WHERE e.batch.id IN :batchIds AND e.status = com.onetutor.enrollment.entity.EnrollmentStatus.active")
+    List<Enrollment> findActiveEnrollmentsWithStudentByBatchIdIn(@Param("batchIds") java.util.Collection<Long> batchIds);
+
     Page<Enrollment> findByStudentId(Long studentId, Pageable pageable);
 
     List<Enrollment> findByStudentId(Long studentId);

@@ -49,16 +49,17 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, Long> 
            "AND s.scheduledAt > :now")
     int revertFutureLiveSessions(@Param("now") Instant now);
 
-    @Query("SELECT s FROM LiveSession s WHERE (:courseId IS NULL OR s.course.id = :courseId) " +
-           "AND (:batchId IS NULL OR s.batch.id = :batchId) " +
+    @Query("SELECT DISTINCT s FROM LiveSession s WHERE (:courseId IS NULL OR s.course.id = :courseId) " +
+           "AND (:batchId IS NULL OR s.batch.id = :batchId OR :batchId MEMBER OF s.restrictedBatchIds) " +
            "AND (:status IS NULL OR s.status = :status) ORDER BY s.scheduledAt DESC")
     Page<LiveSession> filterSessions(@Param("courseId") Long courseId,
                                      @Param("batchId") Long batchId,
                                      @Param("status") LiveSessionStatus status,
                                      Pageable pageable);
 
-    @Query("SELECT s FROM LiveSession s WHERE (:courseId IS NULL OR s.course.id = :courseId) " +
-           "AND s.batch.id IN :batchIds " +
+    @Query("SELECT DISTINCT s FROM LiveSession s LEFT JOIN s.restrictedBatchIds rb " +
+           "WHERE (:courseId IS NULL OR s.course.id = :courseId) " +
+           "AND (s.batch.id IN :batchIds OR rb IN :batchIds) " +
            "AND (:status IS NULL OR s.status = :status) ORDER BY s.scheduledAt DESC")
     Page<LiveSession> filterSessionsByBatchIds(@Param("courseId") Long courseId,
                                                @Param("batchIds") java.util.Collection<Long> batchIds,

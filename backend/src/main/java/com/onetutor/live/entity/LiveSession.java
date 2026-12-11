@@ -6,7 +6,9 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "live_sessions")
@@ -23,6 +25,17 @@ public class LiveSession {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_id")
     private com.onetutor.batches.entity.Batch batch;
+
+    /**
+     * Populated only when a trainer schedules a session for "All Batches" of a course
+     * they teach: holds the specific batch IDs it's restricted to (the trainer's own
+     * allocated batches), while {@link #batch} stays null. Empty when batch is also null
+     * means a literal, unrestricted course-wide session (admin use only).
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "live_session_batches", joinColumns = @JoinColumn(name = "session_id"))
+    @Column(name = "batch_id")
+    private Set<Long> restrictedBatchIds = new HashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "section_id")
@@ -72,6 +85,24 @@ public class LiveSession {
     public void setCourse(Course course) { this.course = course; }
     public com.onetutor.batches.entity.Batch getBatch() { return batch; }
     public void setBatch(com.onetutor.batches.entity.Batch batch) { this.batch = batch; }
+    public Set<Long> getRestrictedBatchIds() { return restrictedBatchIds; }
+    public void setRestrictedBatchIds(Set<Long> restrictedBatchIds) { this.restrictedBatchIds = restrictedBatchIds != null ? restrictedBatchIds : new HashSet<>(); }
+
+    /** Whether this session is scoped to a single batch or a trainer-restricted set, vs. fully course-wide. */
+    public boolean isScoped() {
+        return batch != null || !restrictedBatchIds.isEmpty();
+    }
+
+    /** Whether a student in the given batch is within this session's targeting scope. */
+    public boolean isOpenToBatch(Long studentBatchId) {
+        if (batch != null) {
+            return studentBatchId != null && studentBatchId.equals(batch.getId());
+        }
+        if (!restrictedBatchIds.isEmpty()) {
+            return studentBatchId != null && restrictedBatchIds.contains(studentBatchId);
+        }
+        return true;
+    }
     public Section getSection() { return section; }
     public void setSection(Section section) { this.section = section; }
     public String getTitle() { return title; }
