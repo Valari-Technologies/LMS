@@ -164,6 +164,19 @@ public class SmtpEmailService implements EmailService {
         send(toEmail, subject, html, text);
     }
 
+    /**
+     * Course thumbnails are stored as full-resolution Cloudinary originals (often 1MB+),
+     * which several email clients' image proxies fail to render inline (shows a broken
+     * image icon). Resize/compress on the fly via Cloudinary transformation so the email
+     * embeds a small, fast-loading version instead of the original upload.
+     */
+    private String emailSafeThumbnailUrl(String url) {
+        if (url == null || !url.contains("res.cloudinary.com") || !url.contains("/image/upload/")) {
+            return url;
+        }
+        return url.replaceFirst("/image/upload/", "/image/upload/w_600,h_240,c_fill,g_auto,q_auto:good,f_auto/");
+    }
+
     @Override
     public void sendEnrollmentGreetingEmail(String toEmail, String toName, String courseName, String courseThumbnail, String categoryName, String batchName, String courseUrl) {
         String studentName = (toName != null && !toName.isBlank()) ? toName : "Student";
@@ -174,7 +187,7 @@ public class SmtpEmailService implements EmailService {
         // Thumbnail image or banner
         if (courseThumbnail != null && !courseThumbnail.isBlank()) {
             cardContent.append("<div style=\"border-radius: 8px 8px 0 0; overflow: hidden; max-height: 220px; background: #0f172a;\">")
-                    .append("<img src=\"").append(courseThumbnail).append("\" alt=\"").append(courseName)
+                    .append("<img src=\"").append(emailSafeThumbnailUrl(courseThumbnail)).append("\" alt=\"").append(courseName)
                     .append("\" style=\"width: 100%; max-height: 220px; object-fit: cover; display: block; border: 0;\" />")
                     .append("</div>");
         } else {
