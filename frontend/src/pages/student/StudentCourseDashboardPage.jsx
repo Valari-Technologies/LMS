@@ -33,7 +33,7 @@ import { getUnreadDoubtCount } from '../../api/community';
 import { ChatPanel } from '../admin/AdminCommunityPage';
 import { isChatMuted, toggleMuteChat } from '../../components/CommunityToastNotifier';
 import CoursePaymentModal from '../../components/CoursePaymentModal';
-import { getStudentEnrolledPlan, PLAN_TYPES, PLAN_DEFINITIONS } from '../../utils/courseSellingPlans';
+import { getStudentEnrolledPlan, getAvailablePlanList, saveStudentEnrolledPlan, PLAN_TYPES, PLAN_DEFINITIONS } from '../../utils/courseSellingPlans';
 import { getCourseAssessments, getAssessmentInfo } from '../../api/assessments';
 import { listSections } from '../../api/sections';
 import { listContents } from '../../api/contents';
@@ -151,7 +151,7 @@ export default function StudentCourseDashboardPage() {
   const lastPlayedRecordingRef = useRef(null);
 
   useEffect(() => {
-    if (selectedRecording) {
+    if (selectedRecording && enrolledPlan?.allowsRecordings !== false) {
       lastPlayedRecordingRef.current = selectedRecording;
     }
   }, [selectedRecording]);
@@ -460,9 +460,15 @@ export default function StudentCourseDashboardPage() {
         });
       }
 
-      if (myCoursesRes.status === 'fulfilled' && Array.isArray(myCoursesRes.value)) {
-        const matching = myCoursesRes.value.find(c => String(c.courseId) === String(courseId));
+      if (myCoursesRes.status === 'fulfilled') {
+        const myCoursesList = Array.isArray(myCoursesRes.value)
+          ? myCoursesRes.value
+          : (myCoursesRes.value?.content || []);
+        const matching = myCoursesList.find(c => String(c.courseId) === String(courseId));
         setEnrollment(matching || null);
+        if (matching?.planType) {
+          saveStudentEnrolledPlan(courseId, user?.id || user?.email, matching.planType);
+        }
       }
 
       if (progressRes.status === 'fulfilled') {
@@ -1112,7 +1118,7 @@ export default function StudentCourseDashboardPage() {
   // Matches LearningPage.jsx (.ot-learn-page, .ot-learn-container, .ot-learn-layout,
   // .ot-video-card, .ot-learn-action-bar, .ot-learn-tabs, .ot-course-content-sidebar)
   // =========================================================================
-  if (selectedRecording) {
+  if (selectedRecording && enrolledPlan?.allowsRecordings !== false) {
     const publishedReviews = recordingReviews.filter(r =>
       (!r.recordingId || String(r.recordingId) === String(selectedRecording.id)) &&
       (r.status || '').toLowerCase() === 'published'
@@ -2954,6 +2960,29 @@ export default function StudentCourseDashboardPage() {
                                   >
                                     Join →
                                   </Link>
+                                ) : !enrolledPlan?.allowsRecordings ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTab('recordings')}
+                                    style={{
+                                      background: '#f1f5f9',
+                                      border: '1px solid #cbd5e1',
+                                      borderRadius: '9999px',
+                                      fontSize: '0.72rem',
+                                      color: '#64748b',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap',
+                                      padding: '2px 9px',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '4px'
+                                    }}
+                                    title="Recordings are locked on your Live Sessions Only plan. Click to upgrade."
+                                  >
+                                    <i className="fa-solid fa-lock" style={{ fontSize: '0.66rem' }}></i>
+                                    Locked
+                                  </button>
                                 ) : (
                                   <button
                                     type="button"
@@ -3136,19 +3165,32 @@ export default function StudentCourseDashboardPage() {
                   <div className="ot-course-attendance-card" style={{ background: '#ffffff', borderRadius: '16px', padding: '20px 22px', border: '1px solid #cbd5e1', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '0.94rem', color: '#0f172a' }}>
-                        <i className="fa-solid fa-video" style={{ color: '#5A70D3' }}></i>
+                        <i className={enrolledPlan?.allowsRecordings === false ? "fa-solid fa-lock" : "fa-solid fa-video"} style={{ color: enrolledPlan?.allowsRecordings === false ? '#94a3b8' : '#5A70D3' }}></i>
                         <span>Live Session Recordings</span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('recordings')}
-                        style={{ background: 'none', border: 'none', color: '#5A70D3', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                      >
-                        Watch &amp; Rate ({recordingSessions.length}) →
-                      </button>
+                      {enrolledPlan?.allowsRecordings === false ? (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('recordings')}
+                          style={{ background: 'rgba(79, 70, 229, 0.08)', border: '1px solid rgba(79, 70, 229, 0.25)', borderRadius: '8px', padding: '4px 10px', color: '#4f46e5', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        >
+                          <i className="fa-solid fa-crown" style={{ marginRight: '5px', fontSize: '0.72rem' }}></i>
+                          Unlock Recordings →
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('recordings')}
+                          style={{ background: 'none', border: 'none', color: '#5A70D3', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        >
+                          Watch &amp; Rate ({recordingSessions.length}) →
+                        </button>
+                      )}
                     </div>
                     <p style={{ fontSize: '0.82rem', color: '#64748b', margin: 0 }}>
-                      Stream full replays of live classes for this course in the session recordings player.
+                      {enrolledPlan?.allowsRecordings === false
+                        ? 'Recording replays are locked under your Live Sessions Only plan. Upgrade to unlock all session replays.'
+                        : 'Stream full replays of live classes for this course in the session recordings player.'}
                     </p>
                   </div>
 
@@ -3482,6 +3524,32 @@ export default function StudentCourseDashboardPage() {
                         </Link>
                       );
                     }
+                    if (matchingRec && enrolledPlan?.allowsRecordings === false) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('recordings')}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            color: '#64748b',
+                            background: '#f1f5f9',
+                            border: '1px solid #cbd5e1',
+                            padding: '4px 10px',
+                            borderRadius: '9999px',
+                            whiteSpace: 'nowrap',
+                            cursor: 'pointer'
+                          }}
+                          title="Recordings are locked on your Live Sessions Only plan. Click to upgrade."
+                        >
+                          <i className="fa-solid fa-lock" style={{ fontSize: '0.68rem' }}></i>
+                          Locked
+                        </button>
+                      );
+                    }
                     if (matchingRec) {
                       return (
                         <button
@@ -3653,7 +3721,9 @@ export default function StudentCourseDashboardPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const target = PLAN_DEFINITIONS.find(p => p.id === PLAN_TYPES.FULL_ACCESS);
+                      const coursePlans = getAvailablePlanList(course);
+                      const target = coursePlans.find(p => p.id === PLAN_TYPES.FULL_ACCESS)
+                        || PLAN_DEFINITIONS.find(p => p.id === PLAN_TYPES.FULL_ACCESS);
                       setUpgradeTargetPlan(target);
                       setShowUpgradeModal(true);
                     }}
@@ -3848,7 +3918,9 @@ export default function StudentCourseDashboardPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const target = PLAN_DEFINITIONS.find(p => p.id === PLAN_TYPES.FULL_ACCESS);
+                      const coursePlans = getAvailablePlanList(course);
+                      const target = coursePlans.find(p => p.id === PLAN_TYPES.FULL_ACCESS)
+                        || PLAN_DEFINITIONS.find(p => p.id === PLAN_TYPES.FULL_ACCESS);
                       setUpgradeTargetPlan(target);
                       setShowUpgradeModal(true);
                     }}

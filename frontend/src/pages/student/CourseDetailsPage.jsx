@@ -11,7 +11,7 @@ import CoursePaymentModal from '../../components/CoursePaymentModal';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { validateAndApplyCoupon, AVAILABLE_COUPONS } from '../../utils/couponUtils';
 import { validateCoupon, getAvailableCoupons } from '../../api/coupons';
-import { getAvailablePlanList, getStudentEnrolledPlan, getPlanTierState, resolveUpgradedPlanId, PLAN_TYPES } from '../../utils/courseSellingPlans';
+import { getAvailablePlanList, getStudentEnrolledPlan, saveStudentEnrolledPlan, getPlanTierState, resolveUpgradedPlanId, PLAN_TYPES } from '../../utils/courseSellingPlans';
 import {
   getMyCourseReview,
   submitCourseReview,
@@ -72,7 +72,7 @@ export default function CourseDetailsPage() {
 
   const purchasedPlan = useMemo(() => {
     if (!isEnrolled) return null;
-    return getStudentEnrolledPlan(id, user?.email || user?.id, myEnrollment);
+    return getStudentEnrolledPlan(id, user?.id || user?.email, myEnrollment);
   }, [isEnrolled, id, user, myEnrollment]);
 
   useEffect(() => {
@@ -378,6 +378,9 @@ export default function CourseDetailsPage() {
           if (myEnr) {
             setIsEnrolled(true);
             setMyEnrollment(myEnr);
+            if (myEnr.planType) {
+              saveStudentEnrolledPlan(id, user?.id || user?.email, myEnr.planType);
+            }
             if (myEnr.batchName) {
               setEnrolledBatch({ name: myEnr.batchName, code: myEnr.batchCode });
             }
