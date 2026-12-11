@@ -40,7 +40,6 @@ export default function FloatingAuthModal() {
   const [pendingGoogle, setPendingGoogle] = useState(null);
   const [regStep, setRegStep] = useState(1); // 1: Form, 2: OTP
   const [regOtp, setRegOtp] = useState('');
-  const [regDevOtp, setRegDevOtp] = useState('');
   const [regCountdown, setRegCountdown] = useState(60);
   const [regCanResend, setRegCanResend] = useState(false);
 
@@ -51,7 +50,6 @@ export default function FloatingAuthModal() {
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
   const [showForgotPw, setShowForgotPw] = useState(false);
   const [forgotStep, setForgotStep] = useState(1); // 1: Email, 2: OTP & New PW, 3: Success
-  const [forgotDevOtp, setForgotDevOtp] = useState('');
   const [forgotCountdown, setForgotCountdown] = useState(60);
   const [forgotCanResend, setForgotCanResend] = useState(false);
 
@@ -250,13 +248,7 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(regEmail);
     setRegEmail(resolvedEmail);
     try {
-      const res = await sendRegisterOtp(resolvedEmail);
-      if (res?.devOtp) {
-        setRegDevOtp(res.devOtp);
-        setSuccessMsg(res.message || 'Use the verification code shown below to complete signup.');
-      } else {
-        setRegDevOtp('');
-      }
+      await sendRegisterOtp(resolvedEmail);
       setRegStep(2);
       setRegCountdown(60);
       setRegCanResend(false);
@@ -276,13 +268,7 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(regEmail);
     setRegEmail(resolvedEmail);
     try {
-      const res = await sendRegisterOtp(resolvedEmail);
-      if (res?.devOtp) {
-        setRegDevOtp(res.devOtp);
-        setSuccessMsg(res.message || 'Use the verification code shown below to complete signup.');
-      } else {
-        setRegDevOtp('');
-      }
+      await sendRegisterOtp(resolvedEmail);
       setRegCountdown(60);
       setRegCanResend(false);
     } catch (err) {
@@ -335,8 +321,7 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(forgotEmail);
     setForgotEmail(resolvedEmail);
     try {
-      const res = await sendForgotPasswordOtp(resolvedEmail);
-      if (res?.devOtp) setForgotDevOtp(res.devOtp);
+      await sendForgotPasswordOtp(resolvedEmail);
       setForgotStep(2);
       setForgotCountdown(60);
       setForgotCanResend(false);
@@ -354,8 +339,7 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(forgotEmail);
     setForgotEmail(resolvedEmail);
     try {
-      const res = await sendForgotPasswordOtp(resolvedEmail);
-      if (res?.devOtp) setForgotDevOtp(res.devOtp);
+      await sendForgotPasswordOtp(resolvedEmail);
       setForgotCountdown(60);
       setForgotCanResend(false);
     } catch (err) {
@@ -737,19 +721,6 @@ export default function FloatingAuthModal() {
                   </button>
                 </div>
 
-                {regDevOtp && (
-                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '10px', padding: '10px 12px', color: '#92400e', fontSize: '0.82rem', textAlign: 'center', marginBottom: '16px' }}>
-                    Verification Code: <strong>{regDevOtp}</strong>{' '}
-                    <button
-                      type="button"
-                      onClick={() => setRegOtp(regDevOtp)}
-                      style={{ background: '#f59e0b', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '2px 10px', fontWeight: 700, cursor: 'pointer', marginLeft: '6px' }}
-                    >
-                      Auto-Fill
-                    </button>
-                  </div>
-                )}
-
                 <div className="ot-auth-form-group">
                   <label className="ot-auth-label" style={{ textAlign: 'center' }}>Enter 6-Digit Code</label>
                   <input
@@ -837,19 +808,6 @@ export default function FloatingAuthModal() {
                     Enter verification code sent to <strong style={{ color: '#0f172a' }}>{forgotEmail}</strong>
                   </p>
                 </div>
-
-                {forgotDevOtp && (
-                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '10px', padding: '8px 12px', color: '#92400e', fontSize: '0.8rem', textAlign: 'center', marginBottom: '16px' }}>
-                    ⚡ Dev Code: <strong>{forgotDevOtp}</strong>{' '}
-                    <button
-                      type="button"
-                      onClick={() => setForgotOtp(forgotDevOtp)}
-                      style={{ background: '#f59e0b', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '2px 8px', fontWeight: 700, cursor: 'pointer', marginLeft: '6px' }}
-                    >
-                      Fill
-                    </button>
-                  </div>
-                )}
 
                 <div className="ot-auth-form-group">
                   <label className="ot-auth-label">6-Digit Code</label>

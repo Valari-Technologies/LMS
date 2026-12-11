@@ -15,7 +15,6 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1); // 1: Info, 2: OTP Verification
   const [otp, setOtp] = useState('');
-  const [devOtpHint, setDevOtpHint] = useState('');
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
 
@@ -65,11 +64,8 @@ export default function RegisterPage() {
     setSubmitting(true);
     const normalizedEmail = withDefaultEmailDomain(form.email);
     try {
-      const res = await sendRegisterOtp(normalizedEmail);
+      await sendRegisterOtp(normalizedEmail);
       setForm((f) => ({ ...f, email: normalizedEmail }));
-      if (res?.devOtp) {
-        setDevOtpHint(res.devOtp);
-      }
       setStep(2);
       setCountdown(60);
       setCanResend(false);
@@ -90,10 +86,7 @@ export default function RegisterPage() {
     const resolvedEmail = withDefaultEmailDomain(form.email);
     setForm((f) => ({ ...f, email: resolvedEmail }));
     try {
-      const res = await sendRegisterOtp(resolvedEmail);
-      if (res?.devOtp) {
-        setDevOtpHint(res.devOtp);
-      }
+      await sendRegisterOtp(resolvedEmail);
       setCountdown(60);
       setCanResend(false);
     } catch (err) {
@@ -335,29 +328,6 @@ export default function RegisterPage() {
               <div className="form-error" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
                 <i className="fa-solid fa-triangle-exclamation"></i>
                 <span>{error}</span>
-              </div>
-            )}
-
-            {devOtpHint && (
-              <div style={{
-                background: 'var(--accent-subtle)',
-                border: '1px solid var(--accent-primary)',
-                padding: '10px 14px',
-                borderRadius: 'var(--radius-md)',
-                marginBottom: '16px',
-                fontSize: '0.84rem',
-                color: 'var(--text-primary)',
-                textAlign: 'center'
-              }}>
-                <span style={{ fontWeight: 700 }}>Verification Code: </span>
-                <code style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-primary)' }}>{devOtpHint}</code>{' '}
-                <button
-                  type="button"
-                  onClick={() => setOtp(devOtpHint)}
-                  style={{ background: 'var(--accent-primary)', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '2px 10px', fontWeight: 700, cursor: 'pointer', marginLeft: '6px' }}
-                >
-                  Auto-Fill
-                </button>
               </div>
             )}
 

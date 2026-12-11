@@ -19,7 +19,6 @@ export default function ForgotPasswordPage() {
     }
   }, [user, location.state]);
   const [step, setStep] = useState(1); // 1: Email, 2: OTP & New Password, 3: Success
-  const [devOtpHint, setDevOtpHint] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [countdown, setCountdown] = useState(60);
@@ -57,11 +56,8 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
     const normalizedEmail = withDefaultEmailDomain(email);
     try {
-      const res = await sendForgotPasswordOtp(normalizedEmail);
+      await sendForgotPasswordOtp(normalizedEmail);
       setEmail(normalizedEmail);
-      if (res?.devOtp) {
-        setDevOtpHint(res.devOtp);
-      }
       setStep(2);
       setCountdown(60);
       setCanResend(false);
@@ -80,10 +76,7 @@ export default function ForgotPasswordPage() {
     const resolvedEmail = withDefaultEmailDomain(email);
     setEmail(resolvedEmail);
     try {
-      const res = await sendForgotPasswordOtp(resolvedEmail);
-      if (res?.devOtp) {
-        setDevOtpHint(res.devOtp);
-      }
+      await sendForgotPasswordOtp(resolvedEmail);
       setCountdown(60);
       setCanResend(false);
     } catch (err) {
@@ -199,22 +192,6 @@ export default function ForgotPasswordPage() {
               <div className="form-error" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
                 <i className="fa-solid fa-triangle-exclamation"></i>
                 <span>{error}</span>
-              </div>
-            )}
-
-            {devOtpHint && (
-              <div style={{
-                background: 'var(--accent-subtle)',
-                border: '1px solid var(--accent-primary)',
-                padding: '10px 14px',
-                borderRadius: 'var(--radius-md)',
-                marginBottom: '16px',
-                fontSize: '0.84rem',
-                color: 'var(--text-primary)',
-                textAlign: 'center'
-              }}>
-                <span style={{ fontWeight: 700 }}>Reset Code: </span>
-                <code style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-primary)' }}>{devOtpHint}</code>
               </div>
             )}
 
