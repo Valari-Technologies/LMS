@@ -50,14 +50,14 @@ export default function LoginPage() {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('render:cold-start', { detail: { active: true, attempt: 1, maxRetries: 3 } }));
       }
-      return 'Unable to reach backend server (offline or cold-booting). Please wait a few seconds and try again.';
+      return 'Unable to reach the server. Please check your connection and try again.';
     }
     const status = err.response.status;
     if ([502, 503, 504].includes(status)) {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('render:cold-start', { detail: { active: true, attempt: 1, maxRetries: 3 } }));
       }
-      return 'Backend server is starting up or temporarily offline (502 Bad Gateway). Please wait ~30 seconds for it to wake up.';
+      return 'Server is temporarily unavailable (502 Bad Gateway). Please wait a few seconds and try again.';
     }
     return err.response.data?.message || fallback;
   }

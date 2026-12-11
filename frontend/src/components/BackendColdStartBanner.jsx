@@ -2,14 +2,15 @@ import { useState, useEffect } from 'react';
 
 /**
  * BackendColdStartBanner
- * Displays a non-intrusive status bar when Render's free-tier instance is cold-booting,
- * informing users that the server is waking up rather than appearing broken.
+ * Displays a non-intrusive status bar while the client is retrying a request
+ * after a brief network blip, informing users the app is reconnecting rather
+ * than appearing broken.
  */
 export default function BackendColdStartBanner() {
   const [coldStartState, setColdStartState] = useState({
     active: false,
     attempt: 1,
-    maxRetries: 5,
+    maxRetries: 2,
     justResolved: false,
   });
 
@@ -17,7 +18,7 @@ export default function BackendColdStartBanner() {
     let dismissTimer = null;
 
     function handleColdStart(e) {
-      const { active, attempt = 1, maxRetries = 5 } = e.detail || {};
+      const { active, attempt = 1, maxRetries = 2 } = e.detail || {};
 
       if (active) {
         setColdStartState(prev => ({
@@ -100,7 +101,7 @@ export default function BackendColdStartBanner() {
       {isResolved ? (
         <>
           <span style={{ fontSize: '1rem', color: '#a7f3d0' }}>✓</span>
-          <span>Connected to cloud backend! Content updated.</span>
+          <span>Reconnected to server! Content updated.</span>
         </>
       ) : (
         <>
@@ -116,7 +117,7 @@ export default function BackendColdStartBanner() {
             }}
           />
           <span>
-            Waking up cloud server (Render cold-start)... Attempt {coldStartState.attempt} of {coldStartState.maxRetries}
+            Reconnecting to server... Attempt {coldStartState.attempt} of {coldStartState.maxRetries}
           </span>
           <button
             onClick={() => window.location.reload()}

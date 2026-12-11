@@ -60,20 +60,23 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Auto-retry GET requests on network failures or 502/503/504 caused by Render free-tier cold starts (~30-50s)
-    const isColdStartError = !error.response || [502, 503, 504].includes(status);
+    // Auto-retry GET requests on transient network failures or 502/503/504.
+    // The backend now runs on a self-managed VPS (not Render's free tier), so
+    // there is no multi-second "cold start" to wait out any more -- this is
+    // only a short safety net for a brief blip (e.g. a deploy/nginx reload).
+    const isTransientError = !error.response || [502, 503, 504].includes(status);
     const retryCount = originalRequest._retryCount || 0;
     const isGetMethod = (originalRequest.method || 'get').toLowerCase() === 'get';
-    const MAX_COLD_RETRIES = 5;
+    const MAX_RETRIES = 2;
 
-    if (isColdStartError && isGetMethod && retryCount < MAX_COLD_RETRIES) {
+    if (isTransientError && isGetMethod && retryCount < MAX_RETRIES) {
       originalRequest._retryCount = retryCount + 1;
-      const delays = [3000, 5000, 8000, 12000, 15000];
-      const delay = delays[retryCount] || 15000;
+      const delays = [2000, 4000];
+      const delay = delays[retryCount] || 4000;
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('render:cold-start', { 
-          detail: { active: true, attempt: retryCount + 1, maxRetries: MAX_COLD_RETRIES } 
+        window.dispatchEvent(new CustomEvent('render:cold-start', {
+          detail: { active: true, attempt: retryCount + 1, maxRetries: MAX_RETRIES }
         }));
       }
 
