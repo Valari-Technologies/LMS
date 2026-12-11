@@ -880,8 +880,15 @@ public class LiveSessionService {
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
 
         boolean isAdmin = actor.getRole() == com.onetutor.users.entity.UserRole.admin || actor.getRole() == com.onetutor.users.entity.UserRole.super_admin;
+        boolean isOwningTrainer = trainerScopeService.isTrainer(actor);
+        if (isOwningTrainer) {
+            // A trainer joining their own class is staff (gets the moderator Zoom start URL), not
+            // a student — but must actually own this session, same as every other live-session action.
+            assertOwnsSession(actor, session);
+        }
+        boolean isStaff = isAdmin || isOwningTrainer;
 
-        if (!isAdmin) {
+        if (!isStaff) {
             Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseIdAndStatus(
                     actor.getId(),
                     session.getCourse().getId(),
@@ -923,7 +930,7 @@ public class LiveSessionService {
             ZoomMeeting meeting = zoomMeetingOpt.get();
             zoomMeetingNumber = meeting.getZoomMeetingId();
             zoomPassword = meeting.getPassword();
-            if (isAdmin) {
+            if (isStaff) {
                 zoomStartUrl = meeting.getStartUrl();
                 zoomJoinUrl = meeting.getJoinUrl();
             } else {
@@ -951,7 +958,7 @@ public class LiveSessionService {
                 zoomPassword,
                 actor.getName() != null ? actor.getName() : "OneTutor User",
                 actor.getEmail() != null ? actor.getEmail() : "",
-                isAdmin,
+                isStaff,
                 session.getStatus().name()
         );
     }
