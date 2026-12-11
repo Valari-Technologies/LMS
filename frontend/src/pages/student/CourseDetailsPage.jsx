@@ -207,11 +207,6 @@ export default function CourseDetailsPage() {
         rating: reviewRating,
         comment: reviewComment.trim() || null
       });
-      toast.success(
-        myReview
-          ? 'Your rating & review have been updated!'
-          : 'Thank you! Your rating and review have been submitted and will appear once published.'
-      );
       setIsEditingReview(false);
       loadReviewsData();
     } catch (err) {
@@ -233,7 +228,6 @@ export default function CourseDetailsPage() {
 
     try {
       await deleteMyCourseReview(id);
-      toast.success('Your review was removed.');
       setMyReview(null);
       setReviewRating(5);
       setReviewComment('');

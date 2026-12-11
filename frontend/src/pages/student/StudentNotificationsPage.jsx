@@ -49,7 +49,6 @@ export default function StudentNotificationsPage() {
     try {
       await markAllNotificationsRead();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-      toast.success('All notifications marked as read');
     } catch (e) {
       console.error(e);
     }
@@ -86,7 +85,6 @@ export default function StudentNotificationsPage() {
       await deleteNotification(id);
       setNotifications(prev => prev.filter(n => n.id !== id));
       setSelectedIds(prev => prev.filter(x => x !== id));
-      toast.success('Notification deleted');
       if (notifications.length <= 1 && page > 0) {
         setPage(p => p - 1);
       }
@@ -115,7 +113,6 @@ export default function StudentNotificationsPage() {
       await deleteNotificationsBatch(selectedIds);
       setNotifications(prev => prev.filter(n => !selectedIds.includes(n.id)));
       setSelectedIds([]);
-      toast.success(`${count} notification${count > 1 ? 's' : ''} deleted`);
       if (notifications.length <= count && page > 0) {
         setPage(p => p - 1);
       }
@@ -145,7 +142,6 @@ export default function StudentNotificationsPage() {
       setSelectedIds([]);
       setTotalPages(1);
       setPage(0);
-      toast.success('All notifications deleted');
     } catch (err) {
       console.error(err);
       toast.error('Failed to delete all notifications');

@@ -768,7 +768,6 @@ export default function StudentCourseDashboardPage() {
         rating: modalRating,
         comment: modalComment.trim() || null
       });
-      toast.success('Your rating for this recording class has been saved!');
       setRatingModalRecording(null);
 
       // Optimistically update local review state
@@ -1237,7 +1236,6 @@ export default function StudentCourseDashboardPage() {
                       type="button"
                       onClick={() => {
                         if (recResources.length === 1) {
-                          toast.success(`Downloading "${recResources[0].name}"...`);
                           downloadResourceFile(recResources[0].url, recResources[0].name);
                         } else {
                           setVideoPlayerTab('resources');
@@ -1507,7 +1505,6 @@ export default function StudentCourseDashboardPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            toast.success(`Starting download of all ${recResources.length} files…`);
                             recResources.forEach((res, i) => {
                               setTimeout(() => {
                                 downloadResourceFile(res.url, res.name);
@@ -1608,7 +1605,6 @@ export default function StudentCourseDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  toast.success(`Downloading "${res.name}"...`);
                                   downloadResourceFile(res.url, res.name);
                                 }}
                                 className="ud-player-resource-dl"
@@ -4584,7 +4580,6 @@ export default function StudentCourseDashboardPage() {
           onClose={() => setShowUpgradeModal(false)}
           onSuccess={() => {
             setShowUpgradeModal(false);
-            toast.success('Your plan has been upgraded successfully!');
             window.location.reload();
           }}
         />

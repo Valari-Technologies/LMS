@@ -76,7 +76,6 @@ export default function StudentProfilePage() {
         profileImage: uploadedUrl,
       });
       await refreshUser();
-      toast.success('Profile photo uploaded and saved successfully!');
     } catch (err) {
       const errMsg = err.response?.data?.message || 'Failed to upload photo. Please try again.';
       toast.error(errMsg);
@@ -96,7 +95,6 @@ export default function StudentProfilePage() {
         profileImage: null,
       });
       await refreshUser();
-      toast.success('Profile photo removed.');
     } catch (err) {
       const errMsg = err.response?.data?.message || 'Failed to remove photo';
       toast.error(errMsg);
@@ -161,7 +159,6 @@ export default function StudentProfilePage() {
       await refreshUser();
       const successMsg = activeTab === 'security' ? 'Password changed successfully!' : 'Profile updated successfully!';
       setMessage(successMsg);
-      toast.success(successMsg);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
