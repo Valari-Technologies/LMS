@@ -424,7 +424,7 @@ export default function StudentCourseDashboardPage() {
     try {
       const [courseRes, myCoursesRes, progressRes, liveRes, attRes, sectionsRes, topRes] = await Promise.allSettled([
         getCourse(courseId),
-        myCourses(),
+        myCourses({ size: 100 }),
         getCourseProgress(courseId),
         getLiveSessions(),
         getCourseAttendance(courseId),
