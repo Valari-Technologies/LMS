@@ -497,74 +497,33 @@ export default function AdminEnrollmentsPage() {
                               const paymentsSum = successPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
                               const effectiveAmount = Math.max(Number(e.amountPaid || 0), paymentsSum);
                               const isPaid = e.pricingType === 'subscription' || e.pricingType === 'paid' || effectiveAmount > 0 || successPayments.length > 0;
-                              const isUpgraded = successPayments.length > 1 || paymentsList.some(p => (p.paymentDetails || '').includes('Upgrade:'));
                               return (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                    <span style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '5px',
-                                      fontSize: '0.8rem',
-                                      fontWeight: 700,
-                                      padding: '3px 8px',
-                                      borderRadius: '6px',
-                                      background: isPaid ? '#eef2ff' : '#ecfdf5',
-                                      color: isPaid ? '#4f46e5' : '#059669',
-                                      border: isPaid ? '1px solid #c7d2fe' : '1px solid #a7f3d0',
-                                      width: 'fit-content'
-                                    }}>
-                                      <i className={`fa-solid ${isPaid ? 'fa-gem' : 'fa-gift'}`} style={{ fontSize: '0.72rem' }}></i>
-                                      {isPaid ? `Paid • ${formatCurrencyAmount(effectiveAmount)}` : 'Free'}
-                                    </span>
-                                    {isUpgraded && (
-                                      <span style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '4px',
-                                        fontSize: '0.68rem',
-                                        fontWeight: 800,
-                                        padding: '2px 7px',
-                                        borderRadius: '9999px',
-                                        background: 'rgba(16, 185, 129, 0.12)',
-                                        color: '#059669',
-                                        border: '1px solid rgba(16, 185, 129, 0.28)',
-                                        textTransform: 'uppercase',
-                                        letterSpacing: '0.03em'
-                                      }}>
-                                        <i className="fa-solid fa-arrow-up-right-dots" style={{ fontSize: '0.64rem' }}></i>
-                                        Upgraded ({successPayments.length})
-                                      </span>
-                                    )}
-                                  </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                  <span style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    fontSize: '0.8rem',
+                                    fontWeight: 700,
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    background: isPaid ? '#eef2ff' : '#ecfdf5',
+                                    color: isPaid ? '#4f46e5' : '#059669',
+                                    border: isPaid ? '1px solid #c7d2fe' : '1px solid #a7f3d0',
+                                    width: 'fit-content'
+                                  }}>
+                                    <i className={`fa-solid ${isPaid ? 'fa-gem' : 'fa-gift'}`} style={{ fontSize: '0.72rem' }}></i>
+                                    {isPaid ? `Paid • ${formatCurrencyAmount(effectiveAmount)}` : 'Free'}
+                                  </span>
                                   {planLabel && (
                                     <span style={{
-                                      fontSize: '0.73rem',
+                                      fontSize: '0.72rem',
                                       color: 'var(--text-secondary)',
                                       fontWeight: 600,
                                       paddingLeft: '2px'
                                     }}>
                                       <i className="fa-solid fa-layer-group" style={{ fontSize: '0.65rem', marginRight: '4px' }}></i>
                                       {planLabel}
-                                    </span>
-                                  )}
-                                  {isUpgraded && successPayments.length > 1 && (
-                                    <span style={{
-                                      fontSize: '0.7rem',
-                                      color: '#4f46e5',
-                                      fontWeight: 600,
-                                      paddingLeft: '2px'
-                                    }}>
-                                      {successPayments.map((p, idx) => {
-                                        const tierShort = getPlanLabel(p.planType) || (idx === 0 ? 'Initial' : 'Upgrade');
-                                        return `${tierShort} (${formatCurrencyAmount(p.amount, p.currency)})`;
-                                      }).join(' + ')}
-                                    </span>
-                                  )}
-                                  {isPaid && (
-                                    <span style={{ fontSize: '0.69rem', color: 'var(--text-muted)', paddingLeft: '2px' }}>
-                                      <i className="fa-solid fa-receipt" style={{ marginRight: '4px', fontSize: '0.64rem' }}></i>
-                                      Click for payment history
                                     </span>
                                   )}
                                 </div>
