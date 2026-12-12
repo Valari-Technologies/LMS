@@ -1,8 +1,11 @@
 package com.onetutor.auth.controller;
 
 import com.onetutor.auth.dto.*;
+import com.onetutor.auth.service.AuthCookieService;
 import com.onetutor.auth.service.AuthService;
+import com.onetutor.auth.service.JwtService;
 import com.onetutor.common.ApiResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,9 +16,28 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthCookieService authCookieService;
+    private final JwtService jwtService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthCookieService authCookieService, JwtService jwtService) {
         this.authService = authService;
+        this.authCookieService = authCookieService;
+        this.jwtService = jwtService;
+    }
+
+    // Tokens travel only as httpOnly cookies, never in the JSON body (AuthResponse's
+    // accessToken/refreshToken are @JsonIgnore'd) — this sets both from any
+    // AuthResponse that just issued a fresh session.
+    private void setSessionCookies(AuthResponse session, HttpServletResponse response) {
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                authCookieService.accessCookie(session.accessToken(), session.expiresIn()).toString());
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                authCookieService.refreshCookie(session.refreshToken(), jwtService.getRefreshExpirationMs() / 1000).toString());
+    }
+
+    private void clearSessionCookies(HttpServletResponse response) {
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE, authCookieService.clearAccessCookie().toString());
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE, authCookieService.clearRefreshCookie().toString());
     }
 
     @PostMapping("/register")
@@ -32,23 +54,31 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest req) {
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest req, HttpServletResponse httpResponse) {
         AuthResponse response = authService.login(req);
+        setSessionCookies(response, httpResponse);
         return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse<AuthResponse>> refresh(@Valid @RequestBody RefreshRequest req) {
-        AuthResponse response = authService.refresh(req.refreshToken());
+    public ResponseEntity<ApiResponse<AuthResponse>> refresh(
+            @CookieValue(name = AuthCookieService.REFRESH_COOKIE, required = false) String refreshToken,
+            HttpServletResponse httpResponse) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new com.onetutor.common.exceptions.UnauthorizedException("INVALID_REFRESH_TOKEN", "Refresh token is invalid");
+        }
+        AuthResponse response = authService.refresh(refreshToken);
+        setSessionCookies(response, httpResponse);
         return ResponseEntity.ok(ApiResponse.ok("Token refreshed", response));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(
-            @RequestBody(required = false) RefreshRequest req,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.onetutor.users.entity.User caller) {
-        String refreshToken = req != null ? req.refreshToken() : null;
+            @CookieValue(name = AuthCookieService.REFRESH_COOKIE, required = false) String refreshToken,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.onetutor.users.entity.User caller,
+            HttpServletResponse httpResponse) {
         authService.logout(refreshToken, caller);
+        clearSessionCookies(httpResponse);
         return ResponseEntity.ok(ApiResponse.ok("Logged out", null));
     }
 
@@ -66,8 +96,9 @@ public class AuthController {
     }
 
     @PostMapping("/google")
-    public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(@Valid @RequestBody GoogleAuthRequest req) {
+    public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(@Valid @RequestBody GoogleAuthRequest req, HttpServletResponse httpResponse) {
         AuthResponse response = authService.loginWithGoogle(req);
+        setSessionCookies(response, httpResponse);
         return ResponseEntity.ok(ApiResponse.ok("Google sign-in successful", response));
     }
 
@@ -78,8 +109,9 @@ public class AuthController {
     }
 
     @PostMapping("/register-otp/verify")
-    public ResponseEntity<ApiResponse<AuthResponse>> verifyRegisterOtp(@Valid @RequestBody VerifyRegisterOtpRequest req) {
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyRegisterOtp(@Valid @RequestBody VerifyRegisterOtpRequest req, HttpServletResponse httpResponse) {
         AuthResponse response = authService.verifyRegistrationOtp(req);
+        setSessionCookies(response, httpResponse);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Account verified and registered successfully", response));
     }
@@ -103,8 +135,9 @@ public class AuthController {
     }
 
     @PostMapping("/login-otp/verify")
-    public ResponseEntity<ApiResponse<AuthResponse>> verifyLoginOtp(@Valid @RequestBody VerifyLoginOtpRequest req) {
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyLoginOtp(@Valid @RequestBody VerifyLoginOtpRequest req, HttpServletResponse httpResponse) {
         AuthResponse response = authService.verifyLoginOtp(req);
+        setSessionCookies(response, httpResponse);
         return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
     }
 

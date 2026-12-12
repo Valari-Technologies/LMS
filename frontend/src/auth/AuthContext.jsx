@@ -56,13 +56,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const loadUser = useCallback(async () => {
-    const hasToken = !!localStorage.getItem('accessToken');
-    if (!hasToken) {
-      setUser(null);
-      updateStoredUser(null);
-      setLoading(false);
-      return;
-    }
+    // No token to check in JS anymore (it's an httpOnly cookie) — just ask the
+    // server who we are; a 401 here means "not logged in", handled below.
     try {
       const me = await getCurrentUser();
       const cleanMe = sanitizeUser(me);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { registerPiPElement, seekAndContinuePlayback, getPipRestoreData, clearPipRestoreData } from '../../utils/pipManager';
+import { api } from '../../api/client';
 import { getCourse } from '../../api/courses';
 import { listSections } from '../../api/sections';
 import { listContents, listResources } from '../../api/contents';
@@ -27,7 +28,6 @@ import { VIDEO_QUALITY_OPTIONS, resolveMediaUrl } from '../../utils/mediaUtils';
 import { useSecureVideoPlayback } from '../../hooks/useSecureVideoPlayback';
 
 const SAVE_INTERVAL_MS = 8000; // persist every ~8s
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '');
 
 function getDocIconClass(filename = '') {
   const lower = filename ? filename.toLowerCase() : '';
@@ -338,27 +338,21 @@ export default function LearningPage() {
           return;
         }
         try {
-          const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
-          const res = await fetch(`${API_BASE}/contents/${activeContent.id}/subtitle-status`, {
-            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-          });
-          if (res.ok) {
-            const json = await res.json();
-            const data = json.data || json;
-            if (data && data.subtitleUrl) {
-              setActiveContent(prev => prev && prev.id === activeContent.id ? {
-                ...prev,
-                subtitleUrl: data.subtitleUrl,
-                subtitleStatus: data.status || 'COMPLETED',
-                subtitleLanguage: data.outputLanguage || 'en',
-                subtitleSourceLanguage: data.sourceLanguage || 'ta'
-              } : prev);
-              setSubtitleGenerating(false);
-              clearInterval(intervalId);
-            } else if (data && data.status === 'FAILED') {
-              setSubtitleGenerating(false);
-              clearInterval(intervalId);
-            }
+          const res = await api.get(`/contents/${activeContent.id}/subtitle-status`);
+          const data = res.data?.data || res.data;
+          if (data && data.subtitleUrl) {
+            setActiveContent(prev => prev && prev.id === activeContent.id ? {
+              ...prev,
+              subtitleUrl: data.subtitleUrl,
+              subtitleStatus: data.status || 'COMPLETED',
+              subtitleLanguage: data.outputLanguage || 'en',
+              subtitleSourceLanguage: data.sourceLanguage || 'ta'
+            } : prev);
+            setSubtitleGenerating(false);
+            clearInterval(intervalId);
+          } else if (data && data.status === 'FAILED') {
+            setSubtitleGenerating(false);
+            clearInterval(intervalId);
           }
         } catch (ignored) {}
       }, POLL_INTERVAL_MS);

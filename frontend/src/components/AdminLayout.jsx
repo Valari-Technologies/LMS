@@ -98,7 +98,7 @@ export default function AdminLayout() {
   }, [location.pathname]);
 
   async function loadUnread() {
-    if (!localStorage.getItem('accessToken')) return;
+    if (!user) return;
     if (isContentCreator) return;
     if (isTrainer) {
       try {
@@ -206,7 +206,7 @@ export default function AdminLayout() {
   // Count courses still pending publish (draft) or pending One Tutor approval
   // (content-creator-submitted edits), shown as a badge on the Courses nav link.
   async function loadPendingPublishCount() {
-    if (!localStorage.getItem('accessToken')) return;
+    if (!user) return;
     if (isTrainer) return;
     try {
       const data = await listAdminCourses({ size: 100 });

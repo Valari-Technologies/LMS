@@ -58,7 +58,13 @@ public class SecurityConfig {
                                            org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
-            .csrf(csrf -> csrf.disable()) // stateless JWT API, no cookies used for auth
+            // Auth now rides on httpOnly cookies (see AuthCookieService), but CSRF
+            // tokens are still skipped: the cookies are SameSite=Lax, which browsers
+            // never attach to a cross-site POST/PUT/DELETE, and every mutating
+            // endpoint here requires a JSON body, which a cross-site HTML <form>
+            // cannot forge (forms can only send x-www-form-urlencoded/multipart/
+            // text-plain). That combination is the actual CSRF defense.
+            .csrf(csrf -> csrf.disable())
             .headers(headers -> headers.frameOptions(fo -> fo.disable()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex

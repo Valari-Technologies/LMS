@@ -2,21 +2,12 @@ import axios from 'axios';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
 
-export const api = axios.create({ baseURL: BASE_URL, timeout: 30000 });
+// Access/refresh tokens live in httpOnly cookies set by the backend (AuthCookieService) —
+// never in localStorage, never readable by JS. withCredentials makes the browser send
+// and accept those cookies on every cross-origin request to the API.
+export const api = axios.create({ baseURL: BASE_URL, timeout: 30000, withCredentials: true });
 
-function getAccessToken() {
-  return localStorage.getItem('accessToken');
-}
-function getRefreshToken() {
-  return localStorage.getItem('refreshToken');
-}
-export function setTokens({ accessToken, refreshToken }) {
-  localStorage.setItem('accessToken', accessToken);
-  localStorage.setItem('refreshToken', refreshToken);
-}
 export function clearTokens(reason) {
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
   if (reason === 'another_device') {
     sessionStorage.setItem(
       'logoutNotice',
@@ -29,10 +20,6 @@ export function clearTokens(reason) {
 }
 
 api.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
   if (config.data instanceof FormData) {
     config.timeout = 0;
   }
@@ -77,28 +64,21 @@ api.interceptors.response.use(
     if (isUnauthorized && !originalRequest._retry && !isAuthCall) {
       originalRequest._retry = true;
 
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) {
-        clearTokens();
-        return Promise.reject(error);
-      }
-
       try {
         if (!refreshingPromise) {
+          // No body needed — the refresh token rides in on its own httpOnly cookie.
+          // A successful response sets fresh cookies itself; there's nothing to store.
           refreshingPromise = axios
-            .post(`${BASE_URL}/auth/refresh`, { refreshToken })
-            .then((res) => {
-              setTokens(res.data.data);
+            .post(`${BASE_URL}/auth/refresh`, {}, { withCredentials: true })
+            .then(() => {
               refreshingPromise = null;
-              return res.data.data;
             })
             .catch((err) => {
               refreshingPromise = null;
               throw err;
             });
         }
-        const newTokens = await refreshingPromise;
-        originalRequest.headers.Authorization = `Bearer ${newTokens.accessToken}`;
+        await refreshingPromise;
         return api(originalRequest);
       } catch (refreshError) {
         clearTokens();
