@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { sendRegisterOtp, verifyRegisterOtp, prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput } from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, getPhoneError } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 
@@ -272,13 +272,20 @@ export default function RegisterPage() {
                       <label className="form-label">Phone Number</label>
                       <input
                         type="tel"
+                        inputMode="numeric"
                         name="phoneNumber"
                         className="form-control"
-                        placeholder="+91 98765 43210"
+                        placeholder="9876543210"
                         value={form.phoneNumber}
                         onChange={handleChange}
+                        maxLength={10}
                         required
                       />
+                      {getPhoneError(form.phoneNumber) && (
+                        <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                          {getPhoneError(form.phoneNumber)}
+                        </div>
+                      )}
                     </div>
                   </div>
 

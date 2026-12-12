@@ -13,7 +13,7 @@ public record UpdateProfileRequest(
         @Pattern(regexp = "^$|^(?=.*[A-Za-z])(?=.*\\d).{8,}$",
                 message = "Password must be at least 8 characters and include both letters and numbers")
         String newPassword,
-        @Pattern(regexp = "^$|^[+]?[0-9\\s\\-()]{7,20}$", message = "Please enter a valid phone number")
+        @Pattern(regexp = "^$|^\\d{10}$", message = "Please enter a valid 10-digit phone number")
         String phoneNumber,
         @Past(message = "Date of birth must be in the past")
         LocalDate dateOfBirth

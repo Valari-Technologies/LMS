@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, isValidEmail } from './GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, isValidEmail, getPhoneError } from './GoogleSignupCompletionForm';
 import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
 import { withDefaultEmailDomain } from '../utils/emailInput';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
@@ -663,12 +663,19 @@ export default function FloatingAuthModal() {
                       <label className="ot-auth-label">Phone Number</label>
                       <input
                         type="tel"
+                        inputMode="numeric"
                         className="ot-auth-input"
-                        placeholder="+91 98765 43210"
+                        placeholder="9876543210"
                         value={regPhone}
                         onChange={(e) => setRegPhone(sanitizePhoneInput(e.target.value))}
+                        maxLength={10}
                         required
                       />
+                      {getPhoneError(regPhone) && (
+                        <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                          {getPhoneError(regPhone)}
+                        </div>
+                      )}
                     </div>
                   </div>
 

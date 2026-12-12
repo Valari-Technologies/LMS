@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { updateProfile } from '../../api/users';
 import { uploadUserMedia } from '../../api/media';
 import { useNotification } from '../../context/NotificationContext';
-import { getMaxDobDate, sanitizeNameInput, sanitizePhoneInput, isValidPhone } from '../../components/GoogleSignupCompletionForm';
+import { getMaxDobDate, sanitizeNameInput, sanitizePhoneInput, isValidPhone, getPhoneError } from '../../components/GoogleSignupCompletionForm';
 
 export default function StudentProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -398,9 +398,11 @@ export default function StudentProfilePage() {
                   </label>
                   <input
                     type="tel"
-                    placeholder="+91 98765 43210"
+                    inputMode="numeric"
+                    placeholder="9876543210"
                     value={phoneNumber}
                     onChange={e => setPhoneNumber(sanitizePhoneInput(e.target.value))}
+                    maxLength={10}
                     style={{
                       width: '100%',
                       padding: '12px 14px',
@@ -411,6 +413,11 @@ export default function StudentProfilePage() {
                       color: 'var(--ud-dark-gray)'
                     }}
                   />
+                  {getPhoneError(phoneNumber) && (
+                    <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                      {getPhoneError(phoneNumber)}
+                    </div>
+                  )}
                 </div>
 
                 <div>

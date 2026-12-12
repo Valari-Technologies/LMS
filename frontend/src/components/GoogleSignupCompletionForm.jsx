@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const PHONE_REGEX = /^[+]?[0-9\s\-()]{7,20}$/;
+const PHONE_REGEX = /^\d{10}$/;
 // Letters (incl. accented), spaces, apostrophes, hyphens and dots only — blocks digits,
 // symbols and markup like "<i>Name</i>" from being stored as a display name.
 const NAME_REGEX = /^[A-Za-zÀ-ɏ]+(?:[\s'.\-][A-Za-zÀ-ɏ]+)*$/;
@@ -17,9 +17,12 @@ export function sanitizeNameInput(value) {
   return value.replace(/[^A-Za-zÀ-ɏ\s'.\-]/g, '');
 }
 
+// Digits only, capped at 10 — a +91/country-code prefix, spaces, hyphens etc.
+// are stripped rather than allowed, so the field can never hold more than a
+// plain 10-digit mobile number.
 export function sanitizePhoneInput(value) {
   if (!value) return value;
-  return value.replace(/[^0-9+\s\-()]/g, '');
+  return value.replace(/[^0-9]/g, '').slice(0, 10);
 }
 
 // Strips whitespace and any character that can't appear in an email address,
@@ -35,6 +38,20 @@ export function isValidEmail(value) {
 
 export function isValidPhone(value) {
   return PHONE_REGEX.test((value || '').trim());
+}
+
+// Live inline message to render under a phone field, red, while the user is
+// still typing — '' means no error to show.
+export function getPhoneError(value) {
+  const digits = (value || '').trim();
+  if (!digits) return '';
+  if (!/^\d+$/.test(digits)) return 'Phone number must contain digits only.';
+  if (digits.length < 10) {
+    const remaining = 10 - digits.length;
+    return `Enter ${remaining} more digit${remaining === 1 ? '' : 's'} — phone number must be 10 digits.`;
+  }
+  if (digits.length > 10) return 'Phone number must be exactly 10 digits.';
+  return '';
 }
 
 export function getMaxDobDate() {
@@ -82,7 +99,7 @@ export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, 
     return 'Please enter a valid date of birth.';
   }
   if (!phoneNumber || !PHONE_REGEX.test(phoneNumber.trim())) {
-    return 'Please enter a valid phone number (7 to 20 digits).';
+    return 'Please enter a valid 10-digit phone number.';
   }
   if (email !== undefined && (!email || !EMAIL_REGEX.test(email.trim()))) {
     return 'Please enter a valid email address (e.g. name@example.com).';
@@ -227,12 +244,19 @@ export default function GoogleSignupCompletionForm({
         <label className={labelClass}>Phone Number</label>
         <input
           type="tel"
+          inputMode="numeric"
           className={inputClass}
-          placeholder="+91 98765 43210"
+          placeholder="9876543210"
           value={phoneNumber}
           onChange={(e) => setPhoneNumber(sanitizePhoneInput(e.target.value))}
+          maxLength={10}
           required
         />
+        {getPhoneError(phoneNumber) && (
+          <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+            {getPhoneError(phoneNumber)}
+          </div>
+        )}
       </div>
 
       <button
