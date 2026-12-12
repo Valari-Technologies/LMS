@@ -97,14 +97,14 @@ export default function CookieConsentBanner() {
         zIndex: 10000,
         display: 'flex',
         alignItems: 'flex-end',
-        justifyContent: showManage ? 'center' : 'flex-start',
-        pointerEvents: 'none'
+        justifyContent: 'center',
+        pointerEvents: showManage ? 'auto' : 'none'
       }}
     >
       {showManage && (
         <div
           onClick={handleCloseManage}
-          style={{ position: 'absolute', inset: 0, background: 'rgba(11, 31, 58, 0.55)', backdropFilter: 'blur(3px)', pointerEvents: 'auto' }}
+          style={{ position: 'absolute', inset: 0, background: 'rgba(11, 31, 58, 0.55)', backdropFilter: 'blur(3px)' }}
         />
       )}
 
@@ -113,75 +113,73 @@ export default function CookieConsentBanner() {
           style={{
             pointerEvents: 'auto',
             width: '100%',
-            maxWidth: '380px',
-            margin: '0 0 20px 20px',
-            background: '#0b1f3a',
-            borderRadius: '20px',
-            boxShadow: '0 20px 48px rgba(11, 31, 58, 0.45)',
-            padding: '24px',
+            maxWidth: '960px',
+            margin: '0 16px 16px 16px',
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '16px',
+            boxShadow: '0 -8px 32px rgba(11, 31, 58, 0.18)',
+            padding: '22px 24px',
             display: 'flex',
-            flexDirection: 'column',
-            gap: '14px'
+            alignItems: 'center',
+            gap: '20px',
+            flexWrap: 'wrap'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '11px',
-              background: 'rgba(90, 112, 211, 0.22)',
-              color: '#8ca0f0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.15rem',
-              flexShrink: 0
-            }}>
-              <i className="fa-solid fa-cookie-bite"></i>
-            </div>
-            <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#ffffff' }}>
-              We value your privacy
-            </h3>
+          <div style={{
+            width: '46px',
+            height: '46px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, rgba(90, 112, 211, 0.15), rgba(75, 97, 196, 0.25))',
+            color: '#5A70D3',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '1.3rem',
+            flexShrink: 0
+          }}>
+            <i className="fa-solid fa-cookie-bite"></i>
           </div>
 
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#b9c3d8', lineHeight: 1.6 }}>
-            We use essential storage to keep you signed in, plus optional preference and analytics storage to
-            improve your experience. See our{' '}
-            <Link to="/privacy-policy" style={{ color: '#8ca0f0', fontWeight: 700, textDecoration: 'none' }}>Privacy Policy</Link>.
-          </p>
+          <div style={{ flex: 1, minWidth: '260px' }}>
+            <h3 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', fontWeight: 800, color: '#0b1f3a' }}>
+              We value your privacy
+            </h3>
+            <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.55 }}>
+              OneTutor uses essential cookies/storage to keep you signed in and the site running, plus optional
+              preference and analytics storage to improve your experience. Choose what you're comfortable with — see our{' '}
+              <Link to="/privacy-policy" style={{ color: '#5A70D3', fontWeight: 700, textDecoration: 'none' }}>Privacy Policy</Link> for details.
+            </p>
+          </div>
 
-          <button
-            type="button"
-            onClick={handleAcceptAll}
-            style={{
-              width: '100%',
-              padding: '12px',
-              borderRadius: '10px',
-              fontSize: '0.88rem',
-              fontWeight: 800,
-              border: 'none',
-              background: '#5A70D3',
-              color: '#ffffff',
-              cursor: 'pointer',
-              boxShadow: '0 6px 18px rgba(90, 112, 211, 0.4)'
-            }}
-          >
-            Accept All
-          </button>
-
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleOpenManage}
+              style={{
+                padding: '10px 16px',
+                borderRadius: '8px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#475569',
+                cursor: 'pointer'
+              }}
+            >
+              Manage Preferences
+            </button>
             <button
               type="button"
               onClick={handleRejectAll}
               style={{
-                flex: 1,
-                padding: '10px',
-                borderRadius: '10px',
-                fontSize: '0.84rem',
+                padding: '10px 16px',
+                borderRadius: '8px',
+                fontSize: '0.86rem',
                 fontWeight: 700,
-                border: '1px solid rgba(255, 255, 255, 0.18)',
-                background: 'transparent',
-                color: '#e2e8f0',
+                border: '1px solid #cbd5e1',
+                background: '#f8fafc',
+                color: '#334155',
                 cursor: 'pointer'
               }}
             >
@@ -189,20 +187,20 @@ export default function CookieConsentBanner() {
             </button>
             <button
               type="button"
-              onClick={handleOpenManage}
+              onClick={handleAcceptAll}
               style={{
-                flex: 1,
-                padding: '10px',
-                borderRadius: '10px',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                border: '1px solid rgba(255, 255, 255, 0.18)',
-                background: 'transparent',
-                color: '#e2e8f0',
-                cursor: 'pointer'
+                padding: '10px 20px',
+                borderRadius: '8px',
+                fontSize: '0.86rem',
+                fontWeight: 800,
+                border: 'none',
+                background: '#5A70D3',
+                color: '#ffffff',
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(90, 112, 211, 0.35)'
               }}
             >
-              Manage
+              Accept All
             </button>
           </div>
         </div>
