@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, validateStudentDetails } from './GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails } from './GoogleSignupCompletionForm';
 import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
 import { withDefaultEmailDomain } from '../utils/emailInput';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
@@ -42,6 +42,7 @@ export default function FloatingAuthModal() {
   const [regOtp, setRegOtp] = useState('');
   const [regCountdown, setRegCountdown] = useState(60);
   const [regCanResend, setRegCanResend] = useState(false);
+  const [regOtpDelivery, setRegOtpDelivery] = useState(null); // { message, devOtp } from the server
 
   // Forgot password form state
   const [forgotEmail, setForgotEmail] = useState('');
@@ -52,12 +53,22 @@ export default function FloatingAuthModal() {
   const [forgotStep, setForgotStep] = useState(1); // 1: Email, 2: OTP & New PW, 3: Success
   const [forgotCountdown, setForgotCountdown] = useState(60);
   const [forgotCanResend, setForgotCanResend] = useState(false);
+  const [forgotOtpDelivery, setForgotOtpDelivery] = useState(null); // { message, devOtp } from the server
 
   // Common status
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittingSeconds, setSubmittingSeconds] = useState(0);
+  const errorRef = useRef(null);
+
+  // Errors render near the top of the modal; scroll them into view so they're
+  // not missed while the user is looking at a submit button further down.
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error]);
 
   useEffect(() => {
     let timer = null;
@@ -228,10 +239,13 @@ export default function FloatingAuthModal() {
   // --- REGISTER HANDLERS ---
   const handleRegisterSendOtp = async (e) => {
     e.preventDefault();
+    const resolvedEmail = withDefaultEmailDomain(regEmail);
     const validationError = validateStudentDetails({
       name: regName,
       dateOfBirth: regDob,
       phoneNumber: regPhone,
+      email: resolvedEmail,
+      password: regPassword,
     });
     if (validationError) {
       setError(validationError);
@@ -239,10 +253,10 @@ export default function FloatingAuthModal() {
     }
     setError('');
     setSubmitting(true);
-    const resolvedEmail = withDefaultEmailDomain(regEmail);
     setRegEmail(resolvedEmail);
     try {
-      await sendRegisterOtp(resolvedEmail);
+      const result = await sendRegisterOtp(resolvedEmail);
+      setRegOtpDelivery(result || null);
       setRegStep(2);
       setRegCountdown(60);
       setRegCanResend(false);
@@ -262,7 +276,8 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(regEmail);
     setRegEmail(resolvedEmail);
     try {
-      await sendRegisterOtp(resolvedEmail);
+      const result = await sendRegisterOtp(resolvedEmail);
+      setRegOtpDelivery(result || null);
       setRegCountdown(60);
       setRegCanResend(false);
     } catch (err) {
@@ -315,7 +330,8 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(forgotEmail);
     setForgotEmail(resolvedEmail);
     try {
-      await sendForgotPasswordOtp(resolvedEmail);
+      const result = await sendForgotPasswordOtp(resolvedEmail);
+      setForgotOtpDelivery(result || null);
       setForgotStep(2);
       setForgotCountdown(60);
       setForgotCanResend(false);
@@ -333,7 +349,8 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(forgotEmail);
     setForgotEmail(resolvedEmail);
     try {
-      await sendForgotPasswordOtp(resolvedEmail);
+      const result = await sendForgotPasswordOtp(resolvedEmail);
+      setForgotOtpDelivery(result || null);
       setForgotCountdown(60);
       setForgotCanResend(false);
     } catch (err) {
@@ -350,8 +367,8 @@ export default function FloatingAuthModal() {
       return;
     }
     const resolvedPassword = forgotNewPassword.trim();
-    if (resolvedPassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(resolvedPassword)) {
+      setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
     if (resolvedPassword !== forgotConfirmPassword.trim()) {
@@ -431,7 +448,7 @@ export default function FloatingAuthModal() {
 
         {/* Alerts */}
         {error && (
-          <div className="ot-auth-error">
+          <div className="ot-auth-error" ref={errorRef}>
             <i className="fa-solid fa-circle-exclamation" style={{ marginTop: '2px', flexShrink: 0 }}></i>
             <div>{error}</div>
           </div>
@@ -629,6 +646,7 @@ export default function FloatingAuthModal() {
                         value={regDob}
                         onChange={(e) => setRegDob(e.target.value)}
                         max={getMaxDobDate()}
+                        min={getMinDobDate()}
                         required
                       />
                     </div>
@@ -647,7 +665,7 @@ export default function FloatingAuthModal() {
                   </div>
 
                   <div className="ot-auth-form-group">
-                    <label className="ot-auth-label">Password (min. 8 characters)</label>
+                    <label className="ot-auth-label">Password (min. 8 characters, with a letter and a number)</label>
                     <div className="ot-auth-input-wrap">
                       <input
                         type={showRegPassword ? 'text' : 'password'}
@@ -702,9 +720,18 @@ export default function FloatingAuthModal() {
               <form onSubmit={handleRegisterVerifyOtp}>
                 <div style={{ textAlign: 'center', marginBottom: '18px' }}>
                   <span style={{ fontSize: '2.4rem', display: 'block', marginBottom: '8px' }}>📬</span>
-                  <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0 }}>
-                    We sent a 6-digit verification code to <strong style={{ color: '#0f172a' }}>{regEmail}</strong>
-                  </p>
+                  {regOtpDelivery?.devOtp ? (
+                    <>
+                      <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0 }}>{regOtpDelivery.message}</p>
+                      <p style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '0.3em', color: '#0f172a', margin: '6px 0 0' }}>
+                        {regOtpDelivery.devOtp}
+                      </p>
+                    </>
+                  ) : (
+                    <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0 }}>
+                      We sent a 6-digit verification code to <strong style={{ color: '#0f172a' }}>{regEmail}</strong>
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => setRegStep(1)}
@@ -798,9 +825,18 @@ export default function FloatingAuthModal() {
             {forgotStep === 2 && (
               <form onSubmit={handleForgotResetPassword}>
                 <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-                  <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0 }}>
-                    Enter verification code sent to <strong style={{ color: '#0f172a' }}>{forgotEmail}</strong>
-                  </p>
+                  {forgotOtpDelivery?.devOtp ? (
+                    <>
+                      <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0 }}>{forgotOtpDelivery.message}</p>
+                      <p style={{ fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.3em', color: '#0f172a', margin: '6px 0 0' }}>
+                        {forgotOtpDelivery.devOtp}
+                      </p>
+                    </>
+                  ) : (
+                    <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0 }}>
+                      Enter verification code sent to <strong style={{ color: '#0f172a' }}>{forgotEmail}</strong>
+                    </p>
+                  )}
                 </div>
 
                 <div className="ot-auth-form-group">
@@ -819,7 +855,7 @@ export default function FloatingAuthModal() {
                 </div>
 
                 <div className="ot-auth-form-group">
-                  <label className="ot-auth-label">New Password (min. 8 characters)</label>
+                  <label className="ot-auth-label">New Password (min. 8 characters, with a letter and a number)</label>
                   <div className="ot-auth-input-wrap">
                     <input
                       type={showForgotPw ? 'text' : 'password'}

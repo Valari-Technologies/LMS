@@ -1,14 +1,45 @@
 import { useState } from 'react';
 
 const PHONE_REGEX = /^[+]?[0-9\s\-()]{7,20}$/;
+// Letters (incl. accented), spaces, apostrophes, hyphens and dots only — blocks digits,
+// symbols and markup like "<i>Name</i>" from being stored as a display name.
+const NAME_REGEX = /^[A-Za-zÀ-ɏ]+(?:[\s'.\-][A-Za-zÀ-ɏ]+)*$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// At least 8 characters with at least one letter and one digit.
+const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+
+export const MIN_REGISTRATION_AGE = 13;
+export const MAX_REGISTRATION_AGE = 100;
 
 export function getMaxDobDate() {
   return new Date(Date.now() - 86400000).toISOString().split('T')[0];
 }
 
-export function validateStudentDetails({ name, dateOfBirth, phoneNumber }) {
+// Earliest selectable date of birth — keeps obviously unrealistic ages (e.g. 126 years old)
+// out of the date picker instead of only rejecting them after submit.
+export function getMinDobDate() {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - MAX_REGISTRATION_AGE);
+  return d.toISOString().split('T')[0];
+}
+
+function calculateAge(dateOfBirth) {
+  const dob = new Date(dateOfBirth);
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const monthDiff = today.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age;
+}
+
+export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, password }) {
   if (!name || !name.trim() || name.trim().length < 2) {
     return 'Please enter your full name (at least 2 characters).';
+  }
+  if (!NAME_REGEX.test(name.trim())) {
+    return 'Please enter your name using letters only (no numbers, symbols, or tags).';
   }
   if (!dateOfBirth) {
     return 'Please select your date of birth.';
@@ -17,8 +48,21 @@ export function validateStudentDetails({ name, dateOfBirth, phoneNumber }) {
   if (dateOfBirth >= todayStr) {
     return 'Date of birth must be in the past.';
   }
+  const age = calculateAge(dateOfBirth);
+  if (age < MIN_REGISTRATION_AGE) {
+    return `You must be at least ${MIN_REGISTRATION_AGE} years old to create an account.`;
+  }
+  if (age > MAX_REGISTRATION_AGE) {
+    return 'Please enter a valid date of birth.';
+  }
   if (!phoneNumber || !PHONE_REGEX.test(phoneNumber.trim())) {
     return 'Please enter a valid phone number (7 to 20 digits).';
+  }
+  if (email !== undefined && (!email || !EMAIL_REGEX.test(email.trim()))) {
+    return 'Please enter a valid email address (e.g. name@example.com).';
+  }
+  if (password !== undefined && !PASSWORD_REGEX.test(password)) {
+    return 'Password must be at least 8 characters and include both letters and numbers.';
   }
   return null;
 }
@@ -148,6 +192,7 @@ export default function GoogleSignupCompletionForm({
           value={dateOfBirth}
           onChange={(e) => setDateOfBirth(e.target.value)}
           max={maxDob}
+          min={getMinDobDate()}
           required
         />
       </div>

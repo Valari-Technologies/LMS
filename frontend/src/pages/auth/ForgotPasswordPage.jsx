@@ -23,6 +23,7 @@ export default function ForgotPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
+  const [otpDelivery, setOtpDelivery] = useState(null); // { message, devOtp } from the server
   const navigate = useNavigate();
   const otpInputRef = useRef(null);
 
@@ -56,7 +57,8 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
     const normalizedEmail = withDefaultEmailDomain(email);
     try {
-      await sendForgotPasswordOtp(normalizedEmail);
+      const result = await sendForgotPasswordOtp(normalizedEmail);
+      setOtpDelivery(result || null);
       setEmail(normalizedEmail);
       setStep(2);
       setCountdown(60);
@@ -76,7 +78,8 @@ export default function ForgotPasswordPage() {
     const resolvedEmail = withDefaultEmailDomain(email);
     setEmail(resolvedEmail);
     try {
-      await sendForgotPasswordOtp(resolvedEmail);
+      const result = await sendForgotPasswordOtp(resolvedEmail);
+      setOtpDelivery(result || null);
       setCountdown(60);
       setCanResend(false);
     } catch (err) {
@@ -94,8 +97,8 @@ export default function ForgotPasswordPage() {
       return;
     }
     const resolvedPassword = newPassword.trim();
-    if (resolvedPassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(resolvedPassword)) {
+      setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
     if (resolvedPassword !== confirmPassword.trim()) {
@@ -183,9 +186,18 @@ export default function ForgotPasswordPage() {
                 <i className="fa-solid fa-key"></i>
               </div>
               <h1 className="auth-title">Reset Your Password</h1>
-              <p className="auth-subtitle">
-                Enter the code sent to <br /><strong style={{ color: 'var(--text-primary)' }}>{email}</strong>
-              </p>
+              {otpDelivery?.devOtp ? (
+                <>
+                  <p className="auth-subtitle">{otpDelivery.message}</p>
+                  <p style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '0.3em', color: 'var(--text-primary)', margin: '6px 0 0' }}>
+                    {otpDelivery.devOtp}
+                  </p>
+                </>
+              ) : (
+                <p className="auth-subtitle">
+                  Enter the code sent to <br /><strong style={{ color: 'var(--text-primary)' }}>{email}</strong>
+                </p>
+              )}
             </div>
 
             {error && (
@@ -230,7 +242,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">New Password (min 8 characters)</label>
+                <label className="form-label">New Password (min 8 characters, with a letter and a number)</label>
                 <div className="password-input-wrap">
                   <input 
                     type={showPassword ? 'text' : 'password'} 

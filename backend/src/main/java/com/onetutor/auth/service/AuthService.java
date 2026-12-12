@@ -32,6 +32,7 @@ import org.springframework.web.client.RestClient;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,22 @@ public class AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final SecureRandom RNG = new SecureRandom();
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[+]?[0-9\\s\\-()]{7,20}$");
+    private static final int MIN_REGISTRATION_AGE = 13;
+    private static final int MAX_REGISTRATION_AGE = 100;
+
+    // Server-side backstop for account age: client-side checks can be bypassed, so a
+    // minor (e.g. age 10) or an unrealistic date of birth (e.g. 126 years old) must
+    // still be rejected here before an account is created.
+    private void assertValidAge(LocalDate dateOfBirth) {
+        int age = Period.between(dateOfBirth, LocalDate.now()).getYears();
+        if (age < MIN_REGISTRATION_AGE) {
+            throw new BadRequestException("UNDERAGE",
+                    "You must be at least " + MIN_REGISTRATION_AGE + " years old to create an account.");
+        }
+        if (age > MAX_REGISTRATION_AGE) {
+            throw new BadRequestException("INVALID_DOB", "Please enter a valid date of birth.");
+        }
+    }
 
     public AuthService(UserRepository userRepository,
                         RefreshTokenRepository refreshTokenRepository,
@@ -92,6 +109,7 @@ public class AuthService {
         if (userRepository.existsByEmail(req.email().toLowerCase())) {
             throw new ConflictException("EMAIL_TAKEN", "An account with this email already exists");
         }
+        assertValidAge(req.dateOfBirth());
 
         User user = new User();
         user.setName(req.name().trim());
@@ -341,6 +359,7 @@ public class AuthService {
             throw new BadRequestException("GOOGLE_PROFILE_REQUIRED",
                     "Please enter your valid date of birth to complete your student registration.");
         }
+        assertValidAge(req.dateOfBirth());
 
         User newUser = new User();
         newUser.setName(finalName != null && !finalName.isBlank() ? finalName : "Student");
@@ -413,6 +432,7 @@ public class AuthService {
 
         otpRecord.setUsedAt(Instant.now());
         emailOtpRepository.save(otpRecord);
+        assertValidAge(req.dateOfBirth());
 
         // Create or activate student user
         User user = userRepository.findByEmail(normalizedEmail).orElse(null);

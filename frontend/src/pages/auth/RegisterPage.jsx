@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { sendRegisterOtp, verifyRegisterOtp, prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, validateStudentDetails } from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 
@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [otp, setOtp] = useState('');
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
+  const [otpDelivery, setOtpDelivery] = useState(null); // { message, devOtp } from the server
 
   const { loginWithGoogle, setSessionUser } = useAuth();
   const navigate = useNavigate();
@@ -51,10 +52,13 @@ export default function RegisterPage() {
   // Step 1: Send OTP
   const handleSendOtp = async (e) => {
     e.preventDefault();
+    const normalizedEmail = withDefaultEmailDomain(form.email);
     const validationError = validateStudentDetails({
       name: form.name,
       dateOfBirth: form.dateOfBirth,
-      phoneNumber: form.phoneNumber
+      phoneNumber: form.phoneNumber,
+      email: normalizedEmail,
+      password: form.password
     });
     if (validationError) {
       setError(validationError);
@@ -62,10 +66,10 @@ export default function RegisterPage() {
     }
     setError('');
     setSubmitting(true);
-    const normalizedEmail = withDefaultEmailDomain(form.email);
     try {
-      await sendRegisterOtp(normalizedEmail);
+      const result = await sendRegisterOtp(normalizedEmail);
       setForm((f) => ({ ...f, email: normalizedEmail }));
+      setOtpDelivery(result || null);
       setStep(2);
       setCountdown(60);
       setCanResend(false);
@@ -86,7 +90,8 @@ export default function RegisterPage() {
     const resolvedEmail = withDefaultEmailDomain(form.email);
     setForm((f) => ({ ...f, email: resolvedEmail }));
     try {
-      await sendRegisterOtp(resolvedEmail);
+      const result = await sendRegisterOtp(resolvedEmail);
+      setOtpDelivery(result || null);
       setCountdown(60);
       setCanResend(false);
     } catch (err) {
@@ -251,6 +256,7 @@ export default function RegisterPage() {
                         value={form.dateOfBirth}
                         onChange={handleChange}
                         max={maxDob}
+                        min={getMinDobDate()}
                         required
                       />
                     </div>
@@ -270,7 +276,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Password (min 8 characters)</label>
+                    <label className="form-label">Password (min 8 characters, with a letter and a number)</label>
                     <div className="password-input-wrap">
                       <input
                         type={showPassword ? 'text' : 'password'}
@@ -319,9 +325,26 @@ export default function RegisterPage() {
                 <i className="fa-solid fa-envelope"></i>
               </div>
               <h1 className="auth-title">Verify Your Email</h1>
-              <p className="auth-subtitle">
-                We sent a 6-digit code to <br /><strong style={{ color: 'var(--text-primary)' }}>{form.email}</strong>
-              </p>
+              {otpDelivery?.devOtp ? (
+                <>
+                  <p className="auth-subtitle">{otpDelivery.message}</p>
+                  <p
+                    style={{
+                      fontSize: '1.6rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.3em',
+                      color: 'var(--text-primary)',
+                      margin: '6px 0 0'
+                    }}
+                  >
+                    {otpDelivery.devOtp}
+                  </p>
+                </>
+              ) : (
+                <p className="auth-subtitle">
+                  We sent a 6-digit code to <br /><strong style={{ color: 'var(--text-primary)' }}>{form.email}</strong>
+                </p>
+              )}
             </div>
 
             {error && (

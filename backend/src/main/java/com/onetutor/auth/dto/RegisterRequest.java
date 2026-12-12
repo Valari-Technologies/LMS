@@ -11,6 +11,8 @@ import java.time.LocalDate;
 public record RegisterRequest(
         @NotBlank(message = "Name is required")
         @Size(max = 100)
+        @Pattern(regexp = "^[A-Za-z\\u00C0-\\u024F]+(?:[\\s'.\\-][A-Za-z\\u00C0-\\u024F]+)*$",
+                message = "Name must contain letters only (no numbers, symbols, or tags)")
         String name,
 
         @NotBlank(message = "Email is required")
@@ -18,7 +20,8 @@ public record RegisterRequest(
         String email,
 
         @NotBlank(message = "Password is required")
-        @Size(min = 8, message = "Password must be at least 8 characters")
+        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,}$",
+                message = "Password must be at least 8 characters and include both letters and numbers")
         String password,
 
         @NotBlank(message = "Phone number is required")
