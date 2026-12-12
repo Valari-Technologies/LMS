@@ -8,6 +8,7 @@ import {
   rejoinStudentEnrollment
 } from '../../api/admin';
 import { getCourseBatches } from '../../api/batches';
+import { PLAN_DEFINITIONS } from '../../utils/courseSellingPlans';
 
 export default function AdminEnrollmentsPage() {
   const [enrollments, setEnrollments] = useState([]);
@@ -443,39 +444,42 @@ export default function AdminEnrollmentsPage() {
                             )}
                           </td>
                           <td>
-                            {e.pricingType === 'subscription' || (e.amountPaid && Number(e.amountPaid) > 0) ? (
-                              <span style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                background: '#eef2ff',
-                                color: '#4f46e5',
-                                border: '1px solid #c7d2fe'
-                              }}>
-                                <i className="fa-solid fa-gem" style={{ fontSize: '0.72rem' }}></i>
-                                Paid • ₹{Number(e.amountPaid || 0).toLocaleString()}
-                              </span>
-                            ) : (
-                              <span style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                background: '#ecfdf5',
-                                color: '#059669',
-                                border: '1px solid #a7f3d0'
-                              }}>
-                                <i className="fa-solid fa-gift" style={{ fontSize: '0.72rem' }}></i>
-                                Free
-                              </span>
-                            )}
+                            {(() => {
+                              const planDef = PLAN_DEFINITIONS.find(d => d.id === e.planType);
+                              const planLabel = planDef?.shortName || e.planType;
+                              const isPaid = e.pricingType === 'subscription' || (e.amountPaid && Number(e.amountPaid) > 0);
+                              return (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                  <span style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    fontSize: '0.8rem',
+                                    fontWeight: 700,
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    background: isPaid ? '#eef2ff' : '#ecfdf5',
+                                    color: isPaid ? '#4f46e5' : '#059669',
+                                    border: isPaid ? '1px solid #c7d2fe' : '1px solid #a7f3d0',
+                                    width: 'fit-content'
+                                  }}>
+                                    <i className={`fa-solid ${isPaid ? 'fa-gem' : 'fa-gift'}`} style={{ fontSize: '0.72rem' }}></i>
+                                    {isPaid ? `Paid • ₹${Number(e.amountPaid || 0).toLocaleString()}` : 'Free'}
+                                  </span>
+                                  {planLabel && (
+                                    <span style={{
+                                      fontSize: '0.72rem',
+                                      color: 'var(--text-secondary)',
+                                      fontWeight: 600,
+                                      paddingLeft: '2px'
+                                    }}>
+                                      <i className="fa-solid fa-layer-group" style={{ fontSize: '0.65rem', marginRight: '4px' }}></i>
+                                      {planLabel}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td>
                             <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
