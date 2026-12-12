@@ -742,7 +742,7 @@ export default function AdminCourseFormPage() {
                     {uploadingImage ? `Uploading Image… ${uploadProgress}%` : 'Click to Upload or Drag & Drop Cover Image'}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    Supports PNG, JPG, WEBP (16:9 ratio, max 15MB)
+                    Supports PNG, JPG, WEBP (16:9 ratio, recommended 1280 × 720px, max 15MB)
                   </div>
                   {uploadingImage && (
                     <div style={{ marginTop: '10px', height: '6px', borderRadius: '999px', background: 'rgba(90, 112, 211, 0.15)', overflow: 'hidden' }}>
