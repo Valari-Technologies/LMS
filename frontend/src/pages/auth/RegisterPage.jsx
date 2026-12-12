@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { sendRegisterOtp, verifyRegisterOtp, prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput } from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 
@@ -52,6 +52,7 @@ export default function RegisterPage() {
     let next = value;
     if (name === 'name') next = sanitizeNameInput(value);
     else if (name === 'phoneNumber') next = sanitizePhoneInput(value);
+    else if (name === 'email') next = sanitizeEmailInput(value);
     setForm({ ...form, [name]: next });
   };
 

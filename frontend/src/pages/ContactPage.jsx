@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { submitContactMessage, getMyContactMessages } from '../api/contact';
 import { useAuth } from '../auth/AuthContext';
 import { withDefaultEmailDomain } from '../utils/emailInput';
+import { sanitizeEmailInput, isValidEmail } from '../components/GoogleSignupCompletionForm';
 
 export default function ContactPage() {
   const { user } = useAuth();
@@ -48,12 +49,17 @@ export default function ContactPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    const resolvedEmail = withDefaultEmailDomain(formData.email);
+    if (!isValidEmail(resolvedEmail)) {
+      setErrorMessage('Please enter a valid email address (e.g. name@example.com).');
+      return;
+    }
     setErrorMessage('');
     setSubmitting(true);
 
     const payload = {
       ...formData,
-      email: withDefaultEmailDomain(formData.email)
+      email: resolvedEmail
     };
     if (!user && payload.email !== formData.email) {
       setFormData(payload);
@@ -381,7 +387,7 @@ export default function ContactPage() {
                       readOnly={Boolean(user)}
                       placeholder="e.g. alex@gmail.com"
                       value={formData.email}
-                      onChange={e => !user && setFormData({ ...formData, email: e.target.value })}
+                      onChange={e => !user && setFormData({ ...formData, email: sanitizeEmailInput(e.target.value) })}
                       onBlur={e => !user && setFormData(f => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
                       className="ot-contact-field-input"
                       style={{

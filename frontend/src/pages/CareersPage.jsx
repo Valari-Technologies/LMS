@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { withDefaultEmailDomain } from '../utils/emailInput';
+import { sanitizeEmailInput } from '../components/GoogleSignupCompletionForm';
 import { Link } from 'react-router-dom';
 
 export default function CareersPage() {
@@ -326,7 +327,7 @@ export default function CareersPage() {
                       required
                       placeholder="jane@gmail.com"
                       value={applicantEmail}
-                      onChange={e => setApplicantEmail(e.target.value)}
+                      onChange={e => setApplicantEmail(sanitizeEmailInput(e.target.value))}
                       onBlur={e => setApplicantEmail(withDefaultEmailDomain(e.target.value))}
                       style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.92rem' }}
                     />

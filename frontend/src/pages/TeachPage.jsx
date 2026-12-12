@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { withDefaultEmailDomain } from '../utils/emailInput';
+import { sanitizeEmailInput } from '../components/GoogleSignupCompletionForm';
 
 export default function TeachPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -137,7 +138,7 @@ export default function TeachPage() {
                   required
                   placeholder="michael@gmail.com"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={e => setEmail(sanitizeEmailInput(e.target.value))}
                   onBlur={e => setEmail(withDefaultEmailDomain(e.target.value))}
                   style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.92rem' }}
                 />

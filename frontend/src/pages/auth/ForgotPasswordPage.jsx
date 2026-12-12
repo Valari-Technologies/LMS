@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
+import { sanitizeEmailInput, isValidEmail } from '../../components/GoogleSignupCompletionForm';
 
 export default function ForgotPasswordPage() {
   const location = useLocation();
@@ -53,9 +54,13 @@ export default function ForgotPasswordPage() {
   // Step 1: Request OTP
   const handleSendOtp = async (e) => {
     e.preventDefault();
+    const normalizedEmail = withDefaultEmailDomain(email);
+    if (!isValidEmail(normalizedEmail)) {
+      setError('Please enter a valid email address (e.g. name@example.com).');
+      return;
+    }
     setError('');
     setSubmitting(true);
-    const normalizedEmail = withDefaultEmailDomain(email);
     try {
       const result = await sendForgotPasswordOtp(normalizedEmail);
       setOtpDelivery(result || null);
@@ -156,7 +161,7 @@ export default function ForgotPasswordPage() {
                   className="form-control" 
                   placeholder="name@gmail.com"
                   value={email} 
-                  onChange={(e) => setEmail(e.target.value)} 
+                  onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
                   onBlur={(e) => setEmail(withDefaultEmailDomain(e.target.value))}
                   required 
                 />

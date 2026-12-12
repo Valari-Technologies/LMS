@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { withDefaultEmailDomain } from '../utils/emailInput';
+import { sanitizeEmailInput } from './GoogleSignupCompletionForm';
 
 function GoogleIcon() {
   return (
@@ -334,7 +335,7 @@ export default function GoogleAuthButton({ mode = 'signup', onAuthSuccess, onErr
                     autoComplete="email"
                     className="form-control"
                     value={devEmail}
-                    onChange={(e) => setDevEmail(e.target.value)}
+                    onChange={(e) => setDevEmail(sanitizeEmailInput(e.target.value))}
                     onBlur={(e) => setDevEmail(withDefaultEmailDomain(e.target.value))}
                     placeholder="student@gmail.com"
                   />

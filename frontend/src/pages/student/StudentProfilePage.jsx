@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { updateProfile } from '../../api/users';
 import { uploadUserMedia } from '../../api/media';
 import { useNotification } from '../../context/NotificationContext';
-import { getMaxDobDate, sanitizeNameInput, sanitizePhoneInput } from '../../components/GoogleSignupCompletionForm';
+import { getMaxDobDate, sanitizeNameInput, sanitizePhoneInput, isValidPhone } from '../../components/GoogleSignupCompletionForm';
 
 export default function StudentProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -137,6 +137,12 @@ export default function StudentProfilePage() {
     } else {
       if (newPassword && newPassword !== confirmPassword) {
         const err = 'New passwords do not match';
+        setError(err);
+        toast.error(err);
+        return;
+      }
+      if (phoneNumber && !isValidPhone(phoneNumber)) {
+        const err = 'Please enter a valid phone number (7 to 20 digits).';
         setError(err);
         toast.error(err);
         return;

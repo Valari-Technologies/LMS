@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getAdmins, createAdmin, disableUserAccount, enableUserAccount, resetUserPassword, updateUserPermissions } from '../../api/users';
 import { useNotification } from '../../context/NotificationContext';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
+import { sanitizeEmailInput, isValidEmail } from '../../components/GoogleSignupCompletionForm';
 import { useAuth } from '../../auth/AuthContext';
 import AlertBanner from '../../components/AlertBanner';
 
@@ -229,6 +230,13 @@ export default function AdminAdminsPage() {
 
     if (createForm.password.length < 8) {
       const msg = 'Password must be at least 8 characters.';
+      setError(msg);
+      toast.warning(msg);
+      return;
+    }
+
+    if (!isValidEmail(withDefaultEmailDomain(createForm.email))) {
+      const msg = 'Please enter a valid email address (e.g. name@example.com).';
       setError(msg);
       toast.warning(msg);
       return;
@@ -761,7 +769,7 @@ export default function AdminAdminsPage() {
                     required
                     className="form-control"
                     value={createForm.email}
-                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                    onChange={(e) => setCreateForm({ ...createForm, email: sanitizeEmailInput(e.target.value) })}
                     onBlur={(e) => setCreateForm((f) => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
                     placeholder="creator@gmail.com"
                   />

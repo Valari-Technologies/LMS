@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput } from './GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, isValidEmail } from './GoogleSignupCompletionForm';
 import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
 import { withDefaultEmailDomain } from '../utils/emailInput';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
@@ -163,9 +163,13 @@ export default function FloatingAuthModal() {
   // --- LOGIN HANDLERS ---
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    const resolvedEmail = withDefaultEmailDomain(loginEmail);
+    if (!isValidEmail(resolvedEmail)) {
+      setError('Please enter a valid email address (e.g. name@example.com).');
+      return;
+    }
     setError('');
     setSubmitting(true);
-    const resolvedEmail = withDefaultEmailDomain(loginEmail);
     setLoginEmail(resolvedEmail);
     try {
       const user = await login({ email: resolvedEmail, password: loginPassword.trim() });
@@ -325,9 +329,13 @@ export default function FloatingAuthModal() {
   // --- FORGOT PASSWORD HANDLERS ---
   const handleForgotSendOtp = async (e) => {
     e.preventDefault();
+    const resolvedEmail = withDefaultEmailDomain(forgotEmail);
+    if (!isValidEmail(resolvedEmail)) {
+      setError('Please enter a valid email address (e.g. name@example.com).');
+      return;
+    }
     setError('');
     setSubmitting(true);
-    const resolvedEmail = withDefaultEmailDomain(forgotEmail);
     setForgotEmail(resolvedEmail);
     try {
       const result = await sendForgotPasswordOtp(resolvedEmail);
@@ -503,7 +511,7 @@ export default function FloatingAuthModal() {
                     className="ot-auth-input"
                     placeholder="student@gmail.com"
                     value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
+                    onChange={(e) => setLoginEmail(sanitizeEmailInput(e.target.value))}
                     onBlur={(e) => setLoginEmail(withDefaultEmailDomain(e.target.value))}
                     required
                     autoFocus
@@ -631,7 +639,7 @@ export default function FloatingAuthModal() {
                       className="ot-auth-input"
                       placeholder="name@gmail.com"
                       value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
+                      onChange={(e) => setRegEmail(sanitizeEmailInput(e.target.value))}
                       onBlur={(e) => setRegEmail(withDefaultEmailDomain(e.target.value))}
                       required
                     />
@@ -809,7 +817,7 @@ export default function FloatingAuthModal() {
                     className="ot-auth-input"
                     placeholder="name@gmail.com"
                     value={forgotEmail}
-                    onChange={(e) => setForgotEmail(e.target.value)}
+                    onChange={(e) => setForgotEmail(sanitizeEmailInput(e.target.value))}
                     onBlur={(e) => setForgotEmail(withDefaultEmailDomain(e.target.value))}
                     required
                     autoFocus

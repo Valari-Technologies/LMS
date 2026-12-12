@@ -4,7 +4,7 @@ import { prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { sanitizeEmailInput, isValidEmail } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 
 export default function LoginPage() {
@@ -58,10 +58,14 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const resolvedEmail = withDefaultEmailDomain(email);
+    if (!isValidEmail(resolvedEmail)) {
+      setError('Please enter a valid email address (e.g. name@example.com).');
+      return;
+    }
     setError('');
     setLogoutNotice('');
     setSubmitting(true);
-    const resolvedEmail = withDefaultEmailDomain(email);
     setEmail(resolvedEmail);
     const resolvedPassword = password.trim();
     try {
@@ -188,7 +192,7 @@ export default function LoginPage() {
                   className="form-control" 
                   placeholder="name@gmail.com"
                   value={email} 
-                  onChange={(e) => setEmail(e.target.value)} 
+                  onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
                   onBlur={(e) => setEmail(withDefaultEmailDomain(e.target.value))}
                   required 
                 />

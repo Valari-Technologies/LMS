@@ -22,6 +22,21 @@ export function sanitizePhoneInput(value) {
   return value.replace(/[^0-9+\s\-()]/g, '');
 }
 
+// Strips whitespace and any character that can't appear in an email address,
+// as the user types (an email never contains a space, for instance).
+export function sanitizeEmailInput(value) {
+  if (!value) return value;
+  return value.replace(/\s/g, '').replace(/[^A-Za-z0-9@._%+\-]/g, '');
+}
+
+export function isValidEmail(value) {
+  return EMAIL_REGEX.test((value || '').trim());
+}
+
+export function isValidPhone(value) {
+  return PHONE_REGEX.test((value || '').trim());
+}
+
 export function getMaxDobDate() {
   return new Date(Date.now() - 86400000).toISOString().split('T')[0];
 }
