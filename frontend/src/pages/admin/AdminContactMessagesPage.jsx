@@ -112,9 +112,9 @@ export default function AdminContactMessagesPage() {
 
     setSendingReply(true);
     try {
-      const updated = await replyToContactMessage(selectedMessage.id, replyText);
+      await replyToContactMessage(selectedMessage.id, replyText);
       if (toast?.success) toast.success('Reply successfully sent via email and in-app notification!');
-      setSelectedMessage(updated);
+      handleCloseModal();
       loadMessages();
       loadStats();
     } catch (e) {
