@@ -169,6 +169,9 @@ public class UserService {
         int totalCompletedCourses = 0;
         int totalInProgressCourses = 0;
         double sumProgress = 0.0;
+        // Progress is a lesson-content concept: a live-only enrollment has no lessons to
+        // progress through, so it must not drag the average down to a meaningless 0%.
+        int coursesWithContent = 0;
 
         List<StudentDetailResponse.EnrolledCourseSummary> courseSummaries = new java.util.ArrayList<>();
         for (var e : enrollments) {
@@ -176,11 +179,14 @@ public class UserService {
             var cp = progressService.getCourseProgressForStudent(course.getId(), studentId);
 
             double pPercent = cp.progressPercent();
-            sumProgress += pPercent;
-            if (pPercent >= 100.0) {
-                totalCompletedCourses++;
-            } else if (pPercent > 0.0) {
-                totalInProgressCourses++;
+            if (cp.totalContents() > 0) {
+                coursesWithContent++;
+                sumProgress += pPercent;
+                if (pPercent >= 100.0) {
+                    totalCompletedCourses++;
+                } else if (pPercent > 0.0) {
+                    totalInProgressCourses++;
+                }
             }
 
             List<StudentDetailResponse.SectionProgressSummary> sectionSummaries = cp.sections() != null
@@ -217,7 +223,7 @@ public class UserService {
             totalLearningMinutes = totalLessonsCompleted * 12;
         }
 
-        double overallProgressPercent = enrollments.isEmpty() ? 0.0 : Math.round((sumProgress / enrollments.size()) * 10.0) / 10.0;
+        double overallProgressPercent = coursesWithContent == 0 ? 0.0 : Math.round((sumProgress / coursesWithContent) * 10.0) / 10.0;
 
         // Assessment attempts
         List<AssessmentAttempt> attempts = assessmentAttemptRepository.findByStudentIdOrderByStartedAtDesc(studentId);

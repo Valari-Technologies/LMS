@@ -786,6 +786,10 @@ export default function AdminStudentsPage() {
                       ? Math.round((analytics.liveSessionsAttended / analytics.totalLiveSessions) * 100)
                       : (analytics.liveSessionsAttended > 0 ? 100 : 0);
 
+                    // Progress is a lesson-content concept -- a student enrolled only in
+                    // live-session plans has no lessons to show progress for.
+                    const hasAnyVideoCourse = (selectedStudent.enrolledCourses || []).some(c => (c.totalContents || 0) > 0);
+
                     return (
                       <div style={{
                         display: 'grid',
@@ -841,10 +845,10 @@ export default function AdminStudentsPage() {
                           </div>
                           <div>
                             <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                              {Math.round(analytics.overallProgressPercent)}%
+                              {hasAnyVideoCourse ? `${Math.round(analytics.overallProgressPercent)}%` : '—'}
                             </div>
                             <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                              {analytics.completedCourses} Done • {analytics.inProgressCourses} In-Progress
+                              {hasAnyVideoCourse ? `${analytics.completedCourses} Done • ${analytics.inProgressCourses} In-Progress` : 'No video courses'}
                             </div>
                           </div>
                         </div>
