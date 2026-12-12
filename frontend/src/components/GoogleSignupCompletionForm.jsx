@@ -11,6 +11,17 @@ const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const MIN_REGISTRATION_AGE = 13;
 export const MAX_REGISTRATION_AGE = 100;
 
+// Strip disallowed characters as the user types, instead of only rejecting on submit.
+export function sanitizeNameInput(value) {
+  if (!value) return value;
+  return value.replace(/[^A-Za-zÀ-ɏ\s'.\-]/g, '');
+}
+
+export function sanitizePhoneInput(value) {
+  if (!value) return value;
+  return value.replace(/[^0-9+\s\-()]/g, '');
+}
+
 export function getMaxDobDate() {
   return new Date(Date.now() - 86400000).toISOString().split('T')[0];
 }
@@ -176,7 +187,7 @@ export default function GoogleSignupCompletionForm({
           className={inputClass}
           placeholder="Enter your full name"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => setName(sanitizeNameInput(e.target.value))}
           minLength={2}
           maxLength={100}
           required
@@ -204,7 +215,7 @@ export default function GoogleSignupCompletionForm({
           className={inputClass}
           placeholder="+91 98765 43210"
           value={phoneNumber}
-          onChange={(e) => setPhoneNumber(e.target.value)}
+          onChange={(e) => setPhoneNumber(sanitizePhoneInput(e.target.value))}
           required
         />
       </div>

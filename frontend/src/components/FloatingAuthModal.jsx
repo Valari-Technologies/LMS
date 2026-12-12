@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails } from './GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput } from './GoogleSignupCompletionForm';
 import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
 import { withDefaultEmailDomain } from '../utils/emailInput';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
@@ -616,7 +616,7 @@ export default function FloatingAuthModal() {
                       className="ot-auth-input"
                       placeholder="Surya Prakash"
                       value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
+                      onChange={(e) => setRegName(sanitizeNameInput(e.target.value))}
                       required
                       autoFocus
                     />
@@ -658,7 +658,7 @@ export default function FloatingAuthModal() {
                         className="ot-auth-input"
                         placeholder="+91 98765 43210"
                         value={regPhone}
-                        onChange={(e) => setRegPhone(e.target.value)}
+                        onChange={(e) => setRegPhone(sanitizePhoneInput(e.target.value))}
                         required
                       />
                     </div>

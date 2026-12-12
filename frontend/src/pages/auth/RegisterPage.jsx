@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { sendRegisterOtp, verifyRegisterOtp, prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails } from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 
@@ -47,7 +47,13 @@ export default function RegisterPage() {
     }
   }, [step]);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    let next = value;
+    if (name === 'name') next = sanitizeNameInput(value);
+    else if (name === 'phoneNumber') next = sanitizePhoneInput(value);
+    setForm({ ...form, [name]: next });
+  };
 
   // Step 1: Send OTP
   const handleSendOtp = async (e) => {

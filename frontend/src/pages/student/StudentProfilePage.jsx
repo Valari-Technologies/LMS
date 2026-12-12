@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { updateProfile } from '../../api/users';
 import { uploadUserMedia } from '../../api/media';
 import { useNotification } from '../../context/NotificationContext';
-import { getMaxDobDate } from '../../components/GoogleSignupCompletionForm';
+import { getMaxDobDate, sanitizeNameInput, sanitizePhoneInput } from '../../components/GoogleSignupCompletionForm';
 
 export default function StudentProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -122,8 +122,8 @@ export default function StudentProfilePage() {
         toast.error(err);
         return;
       }
-      if (newPassword.length < 8) {
-        const err = 'New password must be at least 8 characters';
+      if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(newPassword)) {
+        const err = 'New password must be at least 8 characters and include both letters and numbers';
         setError(err);
         toast.error(err);
         return;
@@ -351,7 +351,7 @@ export default function StudentProfilePage() {
                   type="text"
                   required
                   value={name}
-                  onChange={e => setName(e.target.value)}
+                  onChange={e => setName(sanitizeNameInput(e.target.value))}
                   style={{
                     width: '100%',
                     padding: '12px 14px',
@@ -394,7 +394,7 @@ export default function StudentProfilePage() {
                     type="tel"
                     placeholder="+91 98765 43210"
                     value={phoneNumber}
-                    onChange={e => setPhoneNumber(e.target.value)}
+                    onChange={e => setPhoneNumber(sanitizePhoneInput(e.target.value))}
                     style={{
                       width: '100%',
                       padding: '12px 14px',
