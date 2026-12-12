@@ -25,7 +25,7 @@ public record RegisterRequest(
         String password,
 
         @NotBlank(message = "Phone number is required")
-        @Pattern(regexp = "^\\d{10}$", message = "Please enter a valid 10-digit phone number")
+        @Pattern(regexp = "^(?!(\\d)\\1{9}$)[6-9]\\d{9}$", message = "Please enter a valid 10-digit mobile number")
         String phoneNumber,
 
         @NotNull(message = "Date of birth is required")

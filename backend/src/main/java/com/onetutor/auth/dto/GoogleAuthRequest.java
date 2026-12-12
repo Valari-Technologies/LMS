@@ -11,7 +11,7 @@ public record GoogleAuthRequest(
         @NotBlank @Email String email,
         @NotBlank String name,
         String picture,
-        @Pattern(regexp = "^$|^\\d{10}$", message = "Please enter a valid 10-digit phone number")
+        @Pattern(regexp = "^$|^(?!(\\d)\\1{9}$)[6-9]\\d{9}$", message = "Please enter a valid 10-digit mobile number")
         String phoneNumber,
         @Past(message = "Date of birth must be in the past")
         LocalDate dateOfBirth

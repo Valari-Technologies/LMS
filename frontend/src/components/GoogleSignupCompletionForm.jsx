@@ -1,6 +1,11 @@
 import { useState } from 'react';
 
-const PHONE_REGEX = /^\d{10}$/;
+// Indian mobile numbers: exactly 10 digits, first digit 6-9 (landline/other
+// prefixes like 0-5 are never valid mobile numbers).
+const PHONE_REGEX = /^[6-9]\d{9}$/;
+// Catches obviously fake numbers that still pass the shape check above,
+// e.g. "6666666666" — every digit identical.
+const REPEATED_DIGIT_REGEX = /^(\d)\1{9}$/;
 // Letters (incl. accented), spaces, apostrophes, hyphens and dots only — blocks digits,
 // symbols and markup like "<i>Name</i>" from being stored as a display name.
 const NAME_REGEX = /^[A-Za-zÀ-ɏ]+(?:[\s'.\-][A-Za-zÀ-ɏ]+)*$/;
@@ -37,7 +42,8 @@ export function isValidEmail(value) {
 }
 
 export function isValidPhone(value) {
-  return PHONE_REGEX.test((value || '').trim());
+  const digits = (value || '').trim();
+  return PHONE_REGEX.test(digits) && !REPEATED_DIGIT_REGEX.test(digits);
 }
 
 // Live inline message to render under a phone field, red, while the user is
@@ -51,6 +57,8 @@ export function getPhoneError(value) {
     return `Enter ${remaining} more digit${remaining === 1 ? '' : 's'} — phone number must be 10 digits.`;
   }
   if (digits.length > 10) return 'Phone number must be exactly 10 digits.';
+  if (!/^[6-9]/.test(digits)) return 'Enter a valid mobile number — it must start with 6, 7, 8 or 9.';
+  if (REPEATED_DIGIT_REGEX.test(digits)) return 'Please enter a real phone number.';
   return '';
 }
 
@@ -133,8 +141,8 @@ export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, 
   if (age > MAX_REGISTRATION_AGE) {
     return 'Please enter a valid date of birth.';
   }
-  if (!phoneNumber || !PHONE_REGEX.test(phoneNumber.trim())) {
-    return 'Please enter a valid 10-digit phone number.';
+  if (!phoneNumber || !isValidPhone(phoneNumber)) {
+    return 'Please enter a valid 10-digit mobile number.';
   }
   if (email !== undefined && (!email || !EMAIL_REGEX.test(email.trim()))) {
     return 'Please enter a valid email address (e.g. name@example.com).';
