@@ -102,6 +102,10 @@ public class SecurityConfig {
                 ).permitAll()
                 // Public catalog browsing & media file streaming
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/courses/**").permitAll()
+                // Course curriculum preview (section -> lesson list) for anonymous visitors;
+                // ContentController already strips media/resource fields via withoutMedia()
+                // for callers without an active enrollment, so this is safe to expose.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/sections/*/contents").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/categories/**").permitAll()
                 .requestMatchers("/api/v1/media/files/**", "/api/v1/media/file", "/api/v1/media/file/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/banners/**").permitAll()
