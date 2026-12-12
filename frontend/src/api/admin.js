@@ -51,3 +51,8 @@ export async function rejoinStudentEnrollment(enrollmentId, batchId = null) {
   return res.data;
 }
 
+export async function getEnrollmentPaymentHistory(enrollmentId) {
+  const res = await api.get(`/admin/enrollments/${enrollmentId}/payments`);
+  return res.data.data || [];
+}
+

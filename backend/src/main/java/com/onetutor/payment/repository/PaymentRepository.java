@@ -8,12 +8,26 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByTransactionId(String transactionId);
+
+    @Query("SELECT p FROM Payment p WHERE p.student.id IN :studentIds AND p.course.id IN :courseIds ORDER BY p.createdAt ASC")
+    List<Payment> findByStudentIdsAndCourseIdsOrderByCreatedAtAsc(
+            @Param("studentIds") Collection<Long> studentIds,
+            @Param("courseIds") Collection<Long> courseIds);
+
+    @Query("SELECT p FROM Payment p WHERE (p.enrollment IS NOT NULL AND p.enrollment.id = :enrollmentId) " +
+           "OR (p.student.id = :studentId AND p.course.id = :courseId) ORDER BY p.createdAt ASC")
+    List<Payment> findHistoryForEnrollment(
+            @Param("enrollmentId") Long enrollmentId,
+            @Param("studentId") Long studentId,
+            @Param("courseId") Long courseId);
 
     Page<Payment> findByStudentIdOrderByCreatedAtDesc(Long studentId, Pageable pageable);
 

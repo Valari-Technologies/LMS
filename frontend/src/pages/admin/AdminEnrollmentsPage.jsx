@@ -5,10 +5,24 @@ import {
   getCategories,
   assignEnrollmentBatch,
   removeStudentEnrollment,
-  rejoinStudentEnrollment
+  rejoinStudentEnrollment,
+  getEnrollmentPaymentHistory
 } from '../../api/admin';
 import { getCourseBatches } from '../../api/batches';
 import { PLAN_DEFINITIONS } from '../../utils/courseSellingPlans';
+
+const formatCurrencyAmount = (amount, currency = 'INR') => {
+  const num = Number(amount || 0);
+  const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '₹';
+  return `${symbol}${Number.isInteger(num) ? num.toLocaleString() : num.toFixed(2)}`;
+};
+
+const getPlanLabel = (planType, full = false) => {
+  if (!planType) return null;
+  const def = PLAN_DEFINITIONS.find(d => d.id === planType);
+  if (def) return full ? def.name : (def.shortName || def.name);
+  return planType;
+};
 
 export default function AdminEnrollmentsPage() {
   const [enrollments, setEnrollments] = useState([]);
@@ -38,6 +52,10 @@ export default function AdminEnrollmentsPage() {
   const [confirmRejoinModal, setConfirmRejoinModal] = useState(null);
   const [rejoinBatchId, setRejoinBatchId] = useState('');
   const [submittingRejoin, setSubmittingRejoin] = useState(false);
+
+  const [paymentModalEnrollment, setPaymentModalEnrollment] = useState(null);
+  const [modalPayments, setModalPayments] = useState([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
 
   const [toastMsg, setToastMsg] = useState('');
 
@@ -116,6 +134,23 @@ export default function AdminEnrollmentsPage() {
   function handleTabChange(key) {
     setActiveTab(key);
     setPage(0);
+  }
+
+  async function handleOpenPaymentModal(enrollment) {
+    setPaymentModalEnrollment(enrollment);
+    const cached = Array.isArray(enrollment.payments) ? enrollment.payments : [];
+    setModalPayments(cached);
+    setLoadingPayments(true);
+    try {
+      const fresh = await getEnrollmentPaymentHistory(enrollment.id);
+      if (Array.isArray(fresh) && fresh.length > 0) {
+        setModalPayments(fresh);
+      }
+    } catch (err) {
+      console.warn('Could not refresh enrollment payment history:', err);
+    } finally {
+      setLoadingPayments(false);
+    }
   }
 
   async function handleOpenBatchModal(e) {
@@ -357,7 +392,12 @@ export default function AdminEnrollmentsPage() {
                       const isRemoved = e.status === 'removed';
                       const batchDisplayName = e.batchName || e.batch_name || (typeof e.batch === 'object' ? e.batch?.name : null);
                       return (
-                        <tr key={e.id}>
+                        <tr
+                          key={e.id}
+                          onClick={() => handleOpenPaymentModal(e)}
+                          style={{ cursor: 'pointer' }}
+                          title="Click row to view payment history and plan upgrade details"
+                        >
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                               <div className="avatar-circle" style={{ width: '34px', height: '34px', fontSize: '0.82rem' }}>
@@ -413,7 +453,10 @@ export default function AdminEnrollmentsPage() {
                                     className="btn btn-ghost btn-sm"
                                     style={{ padding: '2px 6px', color: '#6b7280' }}
                                     title="Change Batch"
-                                    onClick={() => handleOpenBatchModal(e)}
+                                    onClick={(ev) => {
+                                      ev.stopPropagation();
+                                      handleOpenBatchModal(e);
+                                    }}
                                   >
                                     <i className="fa-solid fa-pen-to-square" style={{ fontSize: '0.78rem' }}></i>
                                   </button>
@@ -437,7 +480,10 @@ export default function AdminEnrollmentsPage() {
                                   gap: '5px',
                                   cursor: isRemoved ? 'not-allowed' : 'pointer'
                                 }}
-                                onClick={() => !isRemoved && handleOpenBatchModal(e)}
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  if (!isRemoved) handleOpenBatchModal(e);
+                                }}
                               >
                                 <i className="fa-solid fa-plus"></i> Add to Batch
                               </button>
@@ -445,36 +491,80 @@ export default function AdminEnrollmentsPage() {
                           </td>
                           <td>
                             {(() => {
-                              const planDef = PLAN_DEFINITIONS.find(d => d.id === e.planType);
-                              const planLabel = planDef?.shortName || e.planType;
-                              const isPaid = e.pricingType === 'subscription' || (e.amountPaid && Number(e.amountPaid) > 0);
+                              const paymentsList = Array.isArray(e.payments) ? e.payments : [];
+                              const successPayments = paymentsList.filter(p => !p.status || p.status === 'SUCCESS');
+                              const planLabel = getPlanLabel(e.planType);
+                              const paymentsSum = successPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+                              const effectiveAmount = Math.max(Number(e.amountPaid || 0), paymentsSum);
+                              const isPaid = e.pricingType === 'subscription' || e.pricingType === 'paid' || effectiveAmount > 0 || successPayments.length > 0;
+                              const isUpgraded = successPayments.length > 1 || paymentsList.some(p => (p.paymentDetails || '').includes('Upgrade:'));
                               return (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                  <span style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '5px',
-                                    fontSize: '0.8rem',
-                                    fontWeight: 700,
-                                    padding: '3px 8px',
-                                    borderRadius: '6px',
-                                    background: isPaid ? '#eef2ff' : '#ecfdf5',
-                                    color: isPaid ? '#4f46e5' : '#059669',
-                                    border: isPaid ? '1px solid #c7d2fe' : '1px solid #a7f3d0',
-                                    width: 'fit-content'
-                                  }}>
-                                    <i className={`fa-solid ${isPaid ? 'fa-gem' : 'fa-gift'}`} style={{ fontSize: '0.72rem' }}></i>
-                                    {isPaid ? `Paid • ₹${Number(e.amountPaid || 0).toLocaleString()}` : 'Free'}
-                                  </span>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                    <span style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                      fontSize: '0.8rem',
+                                      fontWeight: 700,
+                                      padding: '3px 8px',
+                                      borderRadius: '6px',
+                                      background: isPaid ? '#eef2ff' : '#ecfdf5',
+                                      color: isPaid ? '#4f46e5' : '#059669',
+                                      border: isPaid ? '1px solid #c7d2fe' : '1px solid #a7f3d0',
+                                      width: 'fit-content'
+                                    }}>
+                                      <i className={`fa-solid ${isPaid ? 'fa-gem' : 'fa-gift'}`} style={{ fontSize: '0.72rem' }}></i>
+                                      {isPaid ? `Paid • ${formatCurrencyAmount(effectiveAmount)}` : 'Free'}
+                                    </span>
+                                    {isUpgraded && (
+                                      <span style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        fontSize: '0.68rem',
+                                        fontWeight: 800,
+                                        padding: '2px 7px',
+                                        borderRadius: '9999px',
+                                        background: 'rgba(16, 185, 129, 0.12)',
+                                        color: '#059669',
+                                        border: '1px solid rgba(16, 185, 129, 0.28)',
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '0.03em'
+                                      }}>
+                                        <i className="fa-solid fa-arrow-up-right-dots" style={{ fontSize: '0.64rem' }}></i>
+                                        Upgraded ({successPayments.length})
+                                      </span>
+                                    )}
+                                  </div>
                                   {planLabel && (
                                     <span style={{
-                                      fontSize: '0.72rem',
+                                      fontSize: '0.73rem',
                                       color: 'var(--text-secondary)',
                                       fontWeight: 600,
                                       paddingLeft: '2px'
                                     }}>
                                       <i className="fa-solid fa-layer-group" style={{ fontSize: '0.65rem', marginRight: '4px' }}></i>
                                       {planLabel}
+                                    </span>
+                                  )}
+                                  {isUpgraded && successPayments.length > 1 && (
+                                    <span style={{
+                                      fontSize: '0.7rem',
+                                      color: '#4f46e5',
+                                      fontWeight: 600,
+                                      paddingLeft: '2px'
+                                    }}>
+                                      {successPayments.map((p, idx) => {
+                                        const tierShort = getPlanLabel(p.planType) || (idx === 0 ? 'Initial' : 'Upgrade');
+                                        return `${tierShort} (${formatCurrencyAmount(p.amount, p.currency)})`;
+                                      }).join(' + ')}
+                                    </span>
+                                  )}
+                                  {isPaid && (
+                                    <span style={{ fontSize: '0.69rem', color: 'var(--text-muted)', paddingLeft: '2px' }}>
+                                      <i className="fa-solid fa-receipt" style={{ marginRight: '4px', fontSize: '0.64rem' }}></i>
+                                      Click for payment history
                                     </span>
                                   )}
                                 </div>
@@ -509,7 +599,10 @@ export default function AdminEnrollmentsPage() {
                                   gap: '5px',
                                   cursor: 'pointer'
                                 }}
-                                onClick={() => handleOpenRejoinModal(e)}
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  handleOpenRejoinModal(e);
+                                }}
                               >
                                 <i className="fa-solid fa-rotate-left"></i> Rejoin
                               </button>
@@ -530,7 +623,10 @@ export default function AdminEnrollmentsPage() {
                                   gap: '5px',
                                   cursor: 'pointer'
                                 }}
-                                onClick={() => handleOpenRemoveModal(e)}
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  handleOpenRemoveModal(e);
+                                }}
                               >
                                 <i className="fa-solid fa-user-minus"></i> Remove
                               </button>
@@ -833,6 +929,289 @@ export default function AdminEnrollmentsPage() {
           </div>
         </div>
       )}
+
+      {/* ── Payment History & Plan Upgrade Details Modal ───────────────── */}
+      {paymentModalEnrollment && (() => {
+        const successList = modalPayments.filter(p => !p.status || p.status === 'SUCCESS');
+        const totalPaidFromHistory = successList.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+        const totalPaid = Math.max(Number(paymentModalEnrollment.amountPaid || 0), totalPaidFromHistory);
+        const isUpgraded = successList.length > 1 || modalPayments.some(p => (p.paymentDetails || '').includes('Upgrade:'));
+        const activePlanFull = getPlanLabel(paymentModalEnrollment.planType, true) || 'Full Access';
+        const initials = paymentModalEnrollment.studentName
+          ? paymentModalEnrollment.studentName.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()
+          : 'S';
+
+        return (
+          <div
+            onClick={() => setPaymentModalEnrollment(null)}
+            style={{
+              position: 'fixed',
+              top: 0, left: 0, right: 0, bottom: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.55)',
+              backdropFilter: 'blur(3px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: '20px'
+            }}
+          >
+            <div
+              onClick={(ev) => ev.stopPropagation()}
+              style={{
+                background: 'var(--bg-card, #ffffff)',
+                borderRadius: '16px',
+                width: '100%',
+                maxWidth: '680px',
+                maxHeight: '90vh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.25)',
+                border: '1px solid var(--border-subtle, #e2e8f0)'
+              }}
+            >
+              {/* Modal Header */}
+              <div style={{
+                padding: '18px 24px',
+                borderBottom: '1px solid var(--border-subtle, #e2e8f0)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '14px',
+                background: 'var(--bg-surface, #f8fafc)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <div className="avatar-circle" style={{ width: '40px', height: '40px', fontSize: '0.9rem', flexShrink: 0 }}>
+                    {initials}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span>{paymentModalEnrollment.studentName}</span>
+                      <span className={`status-badge ${paymentModalEnrollment.status}`} style={{ fontSize: '0.7rem' }}>
+                        {paymentModalEnrollment.status}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      {paymentModalEnrollment.studentEmail} • {paymentModalEnrollment.courseName}
+                      {paymentModalEnrollment.batchName ? ` (${paymentModalEnrollment.batchName})` : ''}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPaymentModalEnrollment(null)}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--border-subtle, #cbd5e1)',
+                    borderRadius: '8px',
+                    width: '32px',
+                    height: '32px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: 'var(--text-secondary)',
+                    flexShrink: 0
+                  }}
+                  aria-label="Close modal"
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {/* Summary Strip */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
+                  gap: '12px'
+                }}>
+                  <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Current Access Plan
+                    </div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0f172a', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span>{activePlanFull}</span>
+                      {isUpgraded && (
+                        <span style={{ fontSize: '0.66rem', padding: '2px 7px', borderRadius: '9999px', background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0' }}>
+                          UNLOCKED
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#eef2ff', border: '1px solid #c7d2fe' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Total Paid
+                    </div>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#312e81', marginTop: '2px' }}>
+                      {totalPaid > 0 ? formatCurrencyAmount(totalPaid) : 'Free'}
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#4f46e5', marginLeft: '6px' }}>
+                        ({successList.length || (totalPaid > 0 ? 1 : 0)} payment{(successList.length || 1) > 1 ? 's' : ''})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Enrolled At
+                    </div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>
+                      {new Date(paymentModalEnrollment.enrolledAt).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Upgrade Journey Banner when 2+ payments */}
+                {isUpgraded && successList.length > 1 && (
+                  <div style={{
+                    padding: '14px 16px',
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%)',
+                    border: '1px solid rgba(79, 70, 229, 0.22)'
+                  }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#3730a3', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <i className="fa-solid fa-crown" style={{ color: '#4f46e5' }}></i>
+                      Plan Upgrade Breakdown
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.84rem', fontWeight: 700, color: '#1e293b' }}>
+                      {successList.map((p, idx) => (
+                        <span key={p.id || idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          {idx > 0 && <i className="fa-solid fa-plus" style={{ fontSize: '0.72rem', color: '#4f46e5' }}></i>}
+                          <span style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px' }}>
+                            {getPlanLabel(p.planType, true) || (idx === 0 ? 'Initial Plan' : 'Upgrade Plan')} • {formatCurrencyAmount(p.amount, p.currency)}
+                          </span>
+                        </span>
+                      ))}
+                      <i className="fa-solid fa-arrow-right" style={{ fontSize: '0.78rem', color: '#059669' }}></i>
+                      <span style={{ background: '#059669', color: '#ffffff', borderRadius: '8px', padding: '4px 10px' }}>
+                        Unlocked: {activePlanFull}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Payment Transactions Timeline */}
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>Payment History</span>
+                    {loadingPayments && (
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                        Refreshing…
+                      </span>
+                    )}
+                  </div>
+
+                  {modalPayments.length === 0 ? (
+                    <div style={{ padding: '18px', borderRadius: '10px', background: '#f8fafc', border: '1px dashed #cbd5e1', textAlign: 'center', fontSize: '0.85rem', color: '#64748b' }}>
+                      {totalPaid > 0
+                        ? `Recorded total payment: ${formatCurrencyAmount(totalPaid)} (${activePlanFull}).`
+                        : 'Free enrollment — no payment transactions recorded.'}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {modalPayments.map((p, idx) => {
+                        const isUpgradeStep = idx > 0 || (p.paymentDetails || '').includes('Upgrade:');
+                        const isSuccess = !p.status || p.status === 'SUCCESS';
+                        return (
+                          <div
+                            key={p.id || p.transactionId || idx}
+                            style={{
+                              padding: '13px 15px',
+                              borderRadius: '12px',
+                              border: isUpgradeStep ? '1.5px solid #c7d2fe' : '1px solid #e2e8f0',
+                              background: isUpgradeStep ? 'rgba(90, 112, 211, 0.04)' : '#ffffff',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '6px'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <span style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  padding: '2px 8px',
+                                  borderRadius: '9999px',
+                                  background: isUpgradeStep ? '#4f46e5' : '#0f172a',
+                                  color: '#ffffff',
+                                  textTransform: 'uppercase'
+                                }}>
+                                  #{idx + 1} {isUpgradeStep ? 'Plan Upgrade' : 'Initial Purchase'}
+                                </span>
+                                <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a' }}>
+                                  {getPlanLabel(p.planType, true) || activePlanFull}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ fontWeight: 900, fontSize: '1rem', color: '#0f172a' }}>
+                                  {formatCurrencyAmount(p.amount, p.currency)}
+                                </span>
+                                <span style={{
+                                  fontSize: '0.68rem',
+                                  fontWeight: 800,
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                  background: isSuccess ? '#ecfdf5' : '#fef2f2',
+                                  color: isSuccess ? '#059669' : '#dc2626',
+                                  border: isSuccess ? '1px solid #a7f3d0' : '1px solid #fecaca'
+                                }}>
+                                  {p.status || 'SUCCESS'}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', fontSize: '0.76rem', color: '#475569' }}>
+                              <span>
+                                <i className="fa-regular fa-calendar" style={{ marginRight: '5px' }}></i>
+                                {p.createdAt ? new Date(p.createdAt).toLocaleString() : '—'}
+                              </span>
+                              <span>
+                                <i className="fa-solid fa-credit-card" style={{ marginRight: '5px' }}></i>
+                                {p.paymentMethod || 'RAZORPAY'}
+                              </span>
+                              {p.transactionId && (
+                                <span style={{ fontFamily: 'monospace', color: '#334155' }}>
+                                  Txn: {p.transactionId}
+                                </span>
+                              )}
+                            </div>
+
+                            {p.paymentDetails && (
+                              <div style={{ fontSize: '0.74rem', color: '#64748b', background: '#f8fafc', padding: '5px 8px', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
+                                {p.paymentDetails}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div style={{
+                padding: '14px 24px',
+                borderTop: '1px solid var(--border-subtle, #e2e8f0)',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                background: 'var(--bg-surface, #f8fafc)'
+              }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setPaymentModalEnrollment(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

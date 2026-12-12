@@ -13,7 +13,10 @@ import com.onetutor.enrollment.entity.Enrollment;
 import com.onetutor.enrollment.entity.EnrollmentStatus;
 import com.onetutor.enrollment.repository.EnrollmentRepository;
 import com.onetutor.notifications.service.NotificationService;
+import com.onetutor.payment.entity.Payment;
+import com.onetutor.payment.repository.PaymentRepository;
 import com.onetutor.users.entity.User;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -22,7 +25,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/admin/enrollments")
@@ -34,15 +42,26 @@ public class AdminEnrollmentController {
     private final BatchRepository batchRepository;
     private final AuditService auditService;
     private final NotificationService notificationService;
+    private final PaymentRepository paymentRepository;
 
     public AdminEnrollmentController(EnrollmentRepository enrollmentRepository,
                                      BatchRepository batchRepository,
                                      AuditService auditService,
                                      NotificationService notificationService) {
+        this(enrollmentRepository, batchRepository, auditService, notificationService, null);
+    }
+
+    @Autowired
+    public AdminEnrollmentController(EnrollmentRepository enrollmentRepository,
+                                     BatchRepository batchRepository,
+                                     AuditService auditService,
+                                     NotificationService notificationService,
+                                     PaymentRepository paymentRepository) {
         this.enrollmentRepository = enrollmentRepository;
         this.batchRepository = batchRepository;
         this.auditService = auditService;
         this.notificationService = notificationService;
+        this.paymentRepository = paymentRepository;
     }
 
     @GetMapping
@@ -83,7 +102,48 @@ public class AdminEnrollmentController {
             result = enrollmentRepository.findAll(pageable);
         }
 
-        return ApiResponse.ok(PageResponse.from(result.map(AdminEnrollmentResponse::from)));
+        if (paymentRepository == null || result.isEmpty()) {
+            return ApiResponse.ok(PageResponse.from(result.map(AdminEnrollmentResponse::from)));
+        }
+
+        Set<Long> studentIds = result.getContent().stream()
+                .map(e -> e.getStudent() != null ? e.getStudent().getId() : null)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> courseIds = result.getContent().stream()
+                .map(e -> e.getCourse() != null ? e.getCourse().getId() : null)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<String, List<Payment>> paymentsByStudentCourse = new HashMap<>();
+        if (!studentIds.isEmpty() && !courseIds.isEmpty()) {
+            for (Payment p : paymentRepository.findByStudentIdsAndCourseIdsOrderByCreatedAtAsc(studentIds, courseIds)) {
+                if (p.getStudent() != null && p.getCourse() != null) {
+                    String key = p.getStudent().getId() + ":" + p.getCourse().getId();
+                    paymentsByStudentCourse.computeIfAbsent(key, k -> new ArrayList<>()).add(p);
+                }
+            }
+        }
+
+        return ApiResponse.ok(PageResponse.from(result.map(e -> {
+            String key = (e.getStudent() != null && e.getCourse() != null)
+                    ? (e.getStudent().getId() + ":" + e.getCourse().getId())
+                    : "";
+            return AdminEnrollmentResponse.from(e, paymentsByStudentCourse.getOrDefault(key, List.of()));
+        })));
+    }
+
+    @GetMapping("/{id}/payments")
+    public ApiResponse<List<AdminEnrollmentResponse.EnrollmentPaymentItem>> paymentHistory(@PathVariable Long id) {
+        Enrollment enrollment = enrollmentRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("ENROLLMENT_NOT_FOUND", "Enrollment not found with ID: " + id));
+        if (paymentRepository == null) {
+            return ApiResponse.ok(List.of());
+        }
+        Long studentId = enrollment.getStudent() != null ? enrollment.getStudent().getId() : -1L;
+        Long courseId = enrollment.getCourse() != null ? enrollment.getCourse().getId() : -1L;
+        List<Payment> list = paymentRepository.findHistoryForEnrollment(enrollment.getId(), studentId, courseId);
+        return ApiResponse.ok(list.stream().map(AdminEnrollmentResponse.EnrollmentPaymentItem::from).toList());
     }
 
     @GetMapping("/stats")

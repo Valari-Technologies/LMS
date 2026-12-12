@@ -217,6 +217,11 @@ public class RazorpayService {
                 ? " | Coupon: " + req.couponCode().toUpperCase()
                 : "";
 
+        String previousPlan = existingEnrollment != null ? PaymentService.normalizePlanType(existingEnrollment.getPlanType()) : null;
+        String upgradeNote = isUpgrade
+                ? " | Upgrade: " + previousPlan + " + " + requestedPlanType + " -> " + resolvedPlanType
+                : "";
+
         // Create Payment record
         Payment payment = new Payment();
         payment.setStudent(student);
@@ -228,8 +233,8 @@ public class RazorpayService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
         payment.setSubscriptionPeriod(period);
-        payment.setPlanType(resolvedPlanType);
-        payment.setPaymentDetails("Razorpay Order: " + req.razorpayOrderId() + " | Payment ID: " + req.razorpayPaymentId() + couponNote);
+        payment.setPlanType(requestedPlanType);
+        payment.setPaymentDetails("Razorpay Order: " + req.razorpayOrderId() + " | Payment ID: " + req.razorpayPaymentId() + couponNote + upgradeNote);
         payment.setCreatedAt(Instant.now());
 
         payment = paymentRepository.save(payment);
@@ -382,6 +387,11 @@ public class RazorpayService {
         String currency = paymentEntity.path("currency").asText("INR");
         String pricingType = course.getPricingType() != null ? course.getPricingType() : "subscription";
 
+        String previousPlan = existingEnrollment != null ? PaymentService.normalizePlanType(existingEnrollment.getPlanType()) : null;
+        String upgradeNote = isUpgrade
+                ? " | Upgrade: " + previousPlan + " + " + notePlanType + " -> " + resolvedPlanType
+                : "";
+
         Payment payment = new Payment();
         payment.setStudent(student);
         payment.setCourse(course);
@@ -392,8 +402,8 @@ public class RazorpayService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
         payment.setSubscriptionPeriod(course.getSubscriptionPeriod() != null ? course.getSubscriptionPeriod() : "lifetime");
-        payment.setPlanType(resolvedPlanType);
-        payment.setPaymentDetails("Reconciled via Razorpay webhook | Order: " + razorpayOrderId + " | Payment ID: " + razorpayPaymentId);
+        payment.setPlanType(notePlanType);
+        payment.setPaymentDetails("Reconciled via Razorpay webhook | Order: " + razorpayOrderId + " | Payment ID: " + razorpayPaymentId + upgradeNote);
         payment.setCreatedAt(Instant.now());
         payment = paymentRepository.save(payment);
 

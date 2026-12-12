@@ -160,6 +160,12 @@ public class PaymentService {
             txnId = "OT-TXN-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         }
 
+        String previousPlan = existingEnrollment != null ? normalizePlanType(existingEnrollment.getPlanType()) : null;
+        String baseDetails = req.paymentDetails() != null ? req.paymentDetails() : "";
+        String fullDetails = isUpgrade
+                ? (baseDetails.isBlank() ? "" : baseDetails + " | ") + "Upgrade: " + previousPlan + " + " + requestedPlanType + " -> " + resolvedPlanType
+                : baseDetails;
+
         // Create Payment record
         Payment payment = new Payment();
         payment.setStudent(student);
@@ -171,8 +177,8 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPricingType(pricingType);
         payment.setSubscriptionPeriod(period);
-        payment.setPlanType(resolvedPlanType);
-        payment.setPaymentDetails(req.paymentDetails());
+        payment.setPlanType(requestedPlanType);
+        payment.setPaymentDetails(fullDetails);
         payment.setCreatedAt(Instant.now());
 
         payment = paymentRepository.save(payment);
