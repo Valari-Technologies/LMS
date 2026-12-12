@@ -1140,6 +1140,10 @@ export default function AdminBannersPage() {
                     <i className="fa-solid fa-cloud-arrow-up" style={{ color: '#0EA5E9' }}></i>
                     Banner Image (Cloudinary CDN) <span style={{ color: '#EF4444' }}>*</span>
                   </label>
+                  <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.5 }}>
+                    Shown on tablets, laptops, and large desktop screens (768px and wider). Recommended size:{' '}
+                    <strong>1920 × 768px (2.5:1)</strong>.
+                  </p>
 
                   <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap' }}>
                     <label
