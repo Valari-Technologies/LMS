@@ -3,6 +3,7 @@
  * Tracks user search queries and course search frequencies dynamically across all user searches.
  * Provides top 4 most searched courses and dynamic popular search keywords.
  */
+import { hasConsent } from './cookieConsent';
 
 const SEARCH_ANALYTICS_STORAGE_KEY = 'onetutor_search_analytics_v1';
 
@@ -58,6 +59,7 @@ function saveSearchAnalytics(data) {
  * Records a search event for a query string and any courses matched by that query.
  */
 export function recordSearch(query, matchedCourseIds = []) {
+  if (!hasConsent('analytics')) return;
   const trimmed = (query || '').trim().toLowerCase();
   const analytics = getSearchAnalytics();
 
@@ -87,6 +89,7 @@ export function recordSearch(query, matchedCourseIds = []) {
  */
 export function recordCourseSearch(courseId, courseName = '') {
   if (!courseId) return;
+  if (!hasConsent('analytics')) return;
   const analytics = getSearchAnalytics();
   const key = String(courseId);
   analytics.courseSearchCounts[key] = (analytics.courseSearchCounts[key] || 0) + 1;

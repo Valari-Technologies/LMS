@@ -13,6 +13,7 @@ import BrandLandingSplash from './BrandLandingSplash';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 import { showSystemNotification } from '../utils/firebase';
 import { resolveMediaUrl } from '../utils/mediaUtils';
+import { openCookiePreferences } from '../utils/cookieConsent';
 
 export default function StudentLayout() {
   const { user, logout, openAuthModal } = useAuth();
@@ -1377,6 +1378,7 @@ export default function StudentLayout() {
                 <ul>
                   <li><Link to="/privacy-policy">Privacy Policy</Link></li>
                   <li><Link to="/terms-of-service">Terms of Service</Link></li>
+                  <li><a href="#" onClick={(e) => { e.preventDefault(); openCookiePreferences(); }}>Cookie Preferences</a></li>
                 </ul>
               </div>
             </div>

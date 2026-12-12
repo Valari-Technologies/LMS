@@ -1,4 +1,5 @@
 // Utility for tracking and retrieving course access/learning history in OneTutor
+import { hasConsent } from './cookieConsent';
 
 const HISTORY_STORAGE_KEY = 'onetutor_course_history';
 
@@ -9,6 +10,7 @@ const HISTORY_STORAGE_KEY = 'onetutor_course_history';
  */
 export function recordCourseAccess(courseId) {
   if (!courseId) return;
+  if (!hasConsent('preferences')) return;
   try {
     const key = String(courseId);
     const raw = localStorage.getItem(HISTORY_STORAGE_KEY);

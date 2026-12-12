@@ -8,6 +8,7 @@ import { ProtectedRoute, AdminRoute, GuestOnlyRoute } from '../routes/guards';
 import AdminLayout from '../components/AdminLayout';
 import StudentLayout from '../components/StudentLayout';
 import FcmNotificationManager from '../components/FcmNotificationManager';
+import CookieConsentBanner from '../components/CookieConsentBanner';
 
 // Auth Pages (kept for specific flows only)
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
@@ -234,6 +235,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <FcmNotificationManager />
+          <CookieConsentBanner />
           </NotificationProvider>
         </AuthProvider>
       </ThemeProvider>
