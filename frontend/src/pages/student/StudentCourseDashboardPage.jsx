@@ -1223,15 +1223,6 @@ export default function StudentCourseDashboardPage() {
                         • {new Date(selectedRecording.scheduledAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                       </span>
                     )}
-                    {curTotalRatings > 0 && curAvgRating ? (
-                      <span style={{ marginLeft: '10px', color: '#ca8a04', fontWeight: 700 }}>
-                        • ★ {curAvgRating.toFixed(1)} ({curTotalRatings})
-                      </span>
-                    ) : (
-                      <span style={{ marginLeft: '10px', color: '#94a3b8', fontWeight: 600 }}>
-                        • ☆ Unrated
-                      </span>
-                    )}
                   </div>
                 </div>
 
@@ -1266,22 +1257,6 @@ export default function StudentCourseDashboardPage() {
                       <span>Resources ({recResources.length})</span>
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenRatingModal(selectedRecording, selectedRecording.sessionTitle)}
-                    className={`ot-completed-btn ${curUserRating ? 'is-completed' : 'is-incomplete'}`}
-                    style={{
-                      background: curUserRating ? 'rgba(16, 185, 129, 0.12)' : 'rgba(90, 112, 211, 0.1)',
-                      borderColor: curUserRating ? 'rgba(16, 185, 129, 0.4)' : 'rgba(90, 112, 211, 0.3)',
-                      color: curUserRating ? '#059669' : '#5A70D3'
-                    }}
-                  >
-                    <i className={curUserRating ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-star'}></i>
-                    <span>
-                      {curUserRating ? 'Edit Feedback' : 'Rate Recording'}
-                    </span>
-                  </button>
                 </div>
               </div>
 
@@ -4057,10 +4032,6 @@ export default function StudentCourseDashboardPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {displayedRecordings.map((s, idx) => {
                     const primaryRec = (s.recordings && s.recordings[0]) || { id: null, sessionId: s.id, url: s.recordingUrl, sessionTitle: s.title };
-                    const stats = getRecordingRatingStats(primaryRec.id, primaryRec.averageRating ? Number(primaryRec.averageRating) : null, primaryRec.totalRatings || 0);
-                    const totalRatings = stats.totalRatings;
-                    const avgRating = stats.averageRating;
-                    const userRating = primaryRec.userRating;
                     const dur = getAccurateDuration(primaryRec) || primaryRec.duration;
 
                     const openPlayer = () => {
@@ -4125,31 +4096,6 @@ export default function StudentCourseDashboardPage() {
                                 <span>{formatVideoDuration(dur)}</span>
                               </>
                             ) : null}
-
-                            <span style={{ color: '#cbd5e1' }}>•</span>
-                            <span
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenRatingModal(primaryRec, s.title);
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                cursor: 'pointer',
-                                color: userRating ? '#059669' : '#5A70D3',
-                                background: userRating ? 'rgba(16, 185, 129, 0.1)' : 'rgba(90, 112, 211, 0.08)',
-                                padding: '2px 8px',
-                                borderRadius: '5px',
-                                fontWeight: 700,
-                                fontSize: '0.72rem',
-                                transition: 'all 0.15s ease'
-                              }}
-                              title="Click to rate and comment on this class"
-                            >
-                              <i className={userRating ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-star'} style={{ fontSize: '0.65rem' }}></i>
-                              <span>{userRating ? 'Edit Feedback' : 'Rate'}</span>
-                            </span>
                           </div>
 
                           {/* Multiple Parts if session has > 1 recordings */}
