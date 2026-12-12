@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { sendRegisterOtp, verifyRegisterOtp, prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, getPhoneError } from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, getPhoneError, getNameError, getEmailError, getDobError, getPasswordError } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 
@@ -18,6 +18,10 @@ export default function RegisterPage() {
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const [otpDelivery, setOtpDelivery] = useState(null); // { message, devOtp } from the server
+  // Per-field "has the user left this input yet" flags, so inline errors below
+  // each box appear once they move to the next field, not while still typing.
+  const [touched, setTouched] = useState({});
+  const markTouched = (field) => setTouched((t) => ({ ...t, [field]: true }));
 
   const { loginWithGoogle, setSessionUser } = useAuth();
   const navigate = useNavigate();
@@ -60,6 +64,8 @@ export default function RegisterPage() {
   const handleSendOtp = async (e) => {
     e.preventDefault();
     const normalizedEmail = withDefaultEmailDomain(form.email);
+    setForm((f) => ({ ...f, email: normalizedEmail }));
+    setTouched((t) => ({ ...t, name: true, email: true, dateOfBirth: true, password: true }));
     const validationError = validateStudentDetails({
       name: form.name,
       dateOfBirth: form.dateOfBirth,
@@ -68,14 +74,12 @@ export default function RegisterPage() {
       password: form.password
     });
     if (validationError) {
-      setError(validationError);
       return;
     }
     setError('');
     setSubmitting(true);
     try {
       const result = await sendRegisterOtp(normalizedEmail);
-      setForm((f) => ({ ...f, email: normalizedEmail }));
       setOtpDelivery(result || null);
       setStep(2);
       setCountdown(60);
@@ -233,8 +237,14 @@ export default function RegisterPage() {
                       placeholder="Jane Doe"
                       value={form.name}
                       onChange={handleChange}
+                      onBlur={() => markTouched('name')}
                       required
                     />
+                    {touched.name && getNameError(form.name) && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {getNameError(form.name)}
+                      </div>
+                    )}
                   </div>
 
                   <div className="form-group">
@@ -248,9 +258,14 @@ export default function RegisterPage() {
                       placeholder="name@gmail.com"
                       value={form.email}
                       onChange={handleChange}
-                      onBlur={(e) => setForm((f) => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
+                      onBlur={(e) => { setForm((f) => ({ ...f, email: withDefaultEmailDomain(e.target.value) })); markTouched('email'); }}
                       required
                     />
+                    {touched.email && getEmailError(form.email) && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {getEmailError(form.email)}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px' }}>
@@ -262,10 +277,16 @@ export default function RegisterPage() {
                         className="form-control"
                         value={form.dateOfBirth}
                         onChange={handleChange}
+                        onBlur={() => markTouched('dateOfBirth')}
                         max={maxDob}
                         min={getMinDobDate()}
                         required
                       />
+                      {touched.dateOfBirth && getDobError(form.dateOfBirth) && (
+                        <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                          {getDobError(form.dateOfBirth)}
+                        </div>
+                      )}
                     </div>
 
                     <div className="form-group">
@@ -299,6 +320,7 @@ export default function RegisterPage() {
                         placeholder="••••••••"
                         value={form.password}
                         onChange={handleChange}
+                        onBlur={() => markTouched('password')}
                         minLength={8}
                         required
                       />
@@ -311,6 +333,11 @@ export default function RegisterPage() {
                         <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                       </button>
                     </div>
+                    {touched.password && getPasswordError(form.password) && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {getPasswordError(form.password)}
+                      </div>
+                    )}
                   </div>
 
                   <button

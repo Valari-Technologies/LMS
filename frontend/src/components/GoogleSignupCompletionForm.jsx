@@ -54,6 +54,30 @@ export function getPhoneError(value) {
   return '';
 }
 
+// Live inline message to render under the name field once the user has left it.
+export function getNameError(value) {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.length < 2) return 'Name must be at least 2 characters.';
+  if (!NAME_REGEX.test(trimmed)) return 'Name can only contain letters (no numbers or symbols).';
+  return '';
+}
+
+// Live inline message to render under an email field once the user has left it.
+export function getEmailError(value) {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return '';
+  if (!EMAIL_REGEX.test(trimmed)) return 'Please enter a valid email address (e.g. name@example.com).';
+  return '';
+}
+
+// Live inline message to render under the password field once the user has left it.
+export function getPasswordError(value) {
+  if (!value) return '';
+  if (!PASSWORD_REGEX.test(value)) return 'Password must be at least 8 characters and include both letters and numbers.';
+  return '';
+}
+
 export function getMaxDobDate() {
   return new Date(Date.now() - 86400000).toISOString().split('T')[0];
 }
@@ -75,6 +99,17 @@ function calculateAge(dateOfBirth) {
     age -= 1;
   }
   return age;
+}
+
+// Live inline message to render under the date-of-birth field once the user has left it.
+export function getDobError(value) {
+  if (!value) return '';
+  const todayStr = new Date().toISOString().split('T')[0];
+  if (value >= todayStr) return 'Date of birth must be in the past.';
+  const age = calculateAge(value);
+  if (age < MIN_REGISTRATION_AGE) return `You must be at least ${MIN_REGISTRATION_AGE} years old to create an account.`;
+  if (age > MAX_REGISTRATION_AGE) return 'Please enter a valid date of birth.';
+  return '';
 }
 
 export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, password }) {
@@ -121,6 +156,8 @@ export default function GoogleSignupCompletionForm({
   const [name, setName] = useState(pendingGoogle?.name || '');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [touched, setTouched] = useState({});
+  const markTouched = (field) => setTouched((t) => ({ ...t, [field]: true }));
 
   const isModal = variant === 'modal';
   const groupClass = isModal ? 'ot-auth-form-group' : 'form-group';
@@ -130,9 +167,9 @@ export default function GoogleSignupCompletionForm({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched((t) => ({ ...t, name: true, dateOfBirth: true }));
     const validationError = validateStudentDetails({ name, dateOfBirth, phoneNumber });
     if (validationError) {
-      if (onError) onError(validationError);
       return;
     }
     if (onError) onError('');
@@ -220,11 +257,17 @@ export default function GoogleSignupCompletionForm({
           placeholder="Enter your full name"
           value={name}
           onChange={(e) => setName(sanitizeNameInput(e.target.value))}
+          onBlur={() => markTouched('name')}
           minLength={2}
           maxLength={100}
           required
           autoFocus
         />
+        {touched.name && getNameError(name) && (
+          <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+            {getNameError(name)}
+          </div>
+        )}
       </div>
 
       <div className={groupClass}>
@@ -234,10 +277,16 @@ export default function GoogleSignupCompletionForm({
           className={inputClass}
           value={dateOfBirth}
           onChange={(e) => setDateOfBirth(e.target.value)}
+          onBlur={() => markTouched('dateOfBirth')}
           max={maxDob}
           min={getMinDobDate()}
           required
         />
+        {touched.dateOfBirth && getDobError(dateOfBirth) && (
+          <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+            {getDobError(dateOfBirth)}
+          </div>
+        )}
       </div>
 
       <div className={groupClass}>

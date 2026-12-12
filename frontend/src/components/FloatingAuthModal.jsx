@@ -2,11 +2,19 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
-import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, isValidEmail, getPhoneError } from './GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { getMaxDobDate, getMinDobDate, validateStudentDetails, sanitizeNameInput, sanitizePhoneInput, sanitizeEmailInput, isValidEmail, getPhoneError, getNameError, getEmailError, getDobError, getPasswordError } from './GoogleSignupCompletionForm';
 import { prepareGoogleAuth, sendRegisterOtp, verifyRegisterOtp, sendForgotPasswordOtp, verifyForgotPasswordOtp } from '../api/auth';
 import { withDefaultEmailDomain } from '../utils/emailInput';
 import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 import './FloatingAuthModal.css';
+
+// Local to this form: confirm-password mismatch isn't a reusable field validator,
+// it depends on two values from the same form.
+function getConfirmPasswordError(password, confirm) {
+  if (!confirm) return '';
+  if (password !== confirm) return 'Passwords do not match.';
+  return '';
+}
 
 export default function FloatingAuthModal() {
   const {
@@ -62,6 +70,11 @@ export default function FloatingAuthModal() {
   const [submittingSeconds, setSubmittingSeconds] = useState(0);
   const errorRef = useRef(null);
 
+  // Per-field "has the user left this input yet" flags, so inline errors below
+  // each box appear once they move to the next field, not while still typing.
+  const [touched, setTouched] = useState({});
+  const markTouched = (field) => setTouched((t) => ({ ...t, [field]: true }));
+
   // Errors render near the top of the modal; scroll them into view so they're
   // not missed while the user is looking at a submit button further down.
   useEffect(() => {
@@ -92,6 +105,7 @@ export default function FloatingAuthModal() {
   useEffect(() => {
     setError('');
     setSuccessMsg('');
+    setTouched({});
   }, [activeTab]);
 
   // Reset Google completion & alerts when modal closes
@@ -100,6 +114,7 @@ export default function FloatingAuthModal() {
       setPendingGoogle(null);
       setError('');
       setSuccessMsg('');
+      setTouched({});
     }
   }, [authModalOpen]);
 
@@ -164,13 +179,13 @@ export default function FloatingAuthModal() {
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     const resolvedEmail = withDefaultEmailDomain(loginEmail);
+    setLoginEmail(resolvedEmail);
+    markTouched('loginEmail');
     if (!isValidEmail(resolvedEmail)) {
-      setError('Please enter a valid email address (e.g. name@example.com).');
       return;
     }
     setError('');
     setSubmitting(true);
-    setLoginEmail(resolvedEmail);
     try {
       const user = await login({ email: resolvedEmail, password: loginPassword.trim() });
       closeAuthModal();
@@ -244,6 +259,8 @@ export default function FloatingAuthModal() {
   const handleRegisterSendOtp = async (e) => {
     e.preventDefault();
     const resolvedEmail = withDefaultEmailDomain(regEmail);
+    setRegEmail(resolvedEmail);
+    setTouched((t) => ({ ...t, regName: true, regEmail: true, regDob: true, regPassword: true }));
     const validationError = validateStudentDetails({
       name: regName,
       dateOfBirth: regDob,
@@ -252,12 +269,10 @@ export default function FloatingAuthModal() {
       password: regPassword,
     });
     if (validationError) {
-      setError(validationError);
       return;
     }
     setError('');
     setSubmitting(true);
-    setRegEmail(resolvedEmail);
     try {
       const result = await sendRegisterOtp(resolvedEmail);
       setRegOtpDelivery(result || null);
@@ -330,13 +345,13 @@ export default function FloatingAuthModal() {
   const handleForgotSendOtp = async (e) => {
     e.preventDefault();
     const resolvedEmail = withDefaultEmailDomain(forgotEmail);
+    setForgotEmail(resolvedEmail);
+    markTouched('forgotEmail');
     if (!isValidEmail(resolvedEmail)) {
-      setError('Please enter a valid email address (e.g. name@example.com).');
       return;
     }
     setError('');
     setSubmitting(true);
-    setForgotEmail(resolvedEmail);
     try {
       const result = await sendForgotPasswordOtp(resolvedEmail);
       setForgotOtpDelivery(result || null);
@@ -370,17 +385,16 @@ export default function FloatingAuthModal() {
 
   const handleForgotResetPassword = async (e) => {
     e.preventDefault();
+    setTouched((t) => ({ ...t, forgotNewPassword: true, forgotConfirmPassword: true }));
     if (forgotOtp.trim().length !== 6) {
       setError('Please enter the 6-digit verification code.');
       return;
     }
     const resolvedPassword = forgotNewPassword.trim();
     if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(resolvedPassword)) {
-      setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
     if (resolvedPassword !== forgotConfirmPassword.trim()) {
-      setError('Passwords do not match.');
       return;
     }
     setError('');
@@ -512,11 +526,16 @@ export default function FloatingAuthModal() {
                     placeholder="student@gmail.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(sanitizeEmailInput(e.target.value))}
-                    onBlur={(e) => setLoginEmail(withDefaultEmailDomain(e.target.value))}
+                    onBlur={(e) => { setLoginEmail(withDefaultEmailDomain(e.target.value)); markTouched('loginEmail'); }}
                     required
                     autoFocus
                   />
                 </div>
+                {touched.loginEmail && getEmailError(loginEmail) && (
+                  <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                    {getEmailError(loginEmail)}
+                  </div>
+                )}
               </div>
 
               <div className="ot-auth-form-group">
@@ -625,9 +644,15 @@ export default function FloatingAuthModal() {
                       placeholder="Surya Prakash"
                       value={regName}
                       onChange={(e) => setRegName(sanitizeNameInput(e.target.value))}
+                      onBlur={() => markTouched('regName')}
                       required
                       autoFocus
                     />
+                    {touched.regName && getNameError(regName) && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {getNameError(regName)}
+                      </div>
+                    )}
                   </div>
 
                   <div className="ot-auth-form-group">
@@ -640,9 +665,14 @@ export default function FloatingAuthModal() {
                       placeholder="name@gmail.com"
                       value={regEmail}
                       onChange={(e) => setRegEmail(sanitizeEmailInput(e.target.value))}
-                      onBlur={(e) => setRegEmail(withDefaultEmailDomain(e.target.value))}
+                      onBlur={(e) => { setRegEmail(withDefaultEmailDomain(e.target.value)); markTouched('regEmail'); }}
                       required
                     />
+                    {touched.regEmail && getEmailError(regEmail) && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {getEmailError(regEmail)}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
@@ -653,10 +683,16 @@ export default function FloatingAuthModal() {
                         className="ot-auth-input"
                         value={regDob}
                         onChange={(e) => setRegDob(e.target.value)}
+                        onBlur={() => markTouched('regDob')}
                         max={getMaxDobDate()}
                         min={getMinDobDate()}
                         required
                       />
+                      {touched.regDob && getDobError(regDob) && (
+                        <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                          {getDobError(regDob)}
+                        </div>
+                      )}
                     </div>
 
                     <div className="ot-auth-form-group">
@@ -688,6 +724,7 @@ export default function FloatingAuthModal() {
                         placeholder="••••••••"
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
+                        onBlur={() => markTouched('regPassword')}
                         required
                         minLength={8}
                       />
@@ -699,6 +736,11 @@ export default function FloatingAuthModal() {
                         <i className={`fa-solid ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                       </button>
                     </div>
+                    {touched.regPassword && getPasswordError(regPassword) && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {getPasswordError(regPassword)}
+                      </div>
+                    )}
                   </div>
 
                   <button type="submit" className="ot-auth-submit-btn" disabled={submitting}>
@@ -825,10 +867,15 @@ export default function FloatingAuthModal() {
                     placeholder="name@gmail.com"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(sanitizeEmailInput(e.target.value))}
-                    onBlur={(e) => setForgotEmail(withDefaultEmailDomain(e.target.value))}
+                    onBlur={(e) => { setForgotEmail(withDefaultEmailDomain(e.target.value)); markTouched('forgotEmail'); }}
                     required
                     autoFocus
                   />
+                  {touched.forgotEmail && getEmailError(forgotEmail) && (
+                    <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                      {getEmailError(forgotEmail)}
+                    </div>
+                  )}
                 </div>
                 <button type="submit" className="ot-auth-submit-btn" disabled={submitting}>
                   <span>{submitting ? 'Dispatching…' : 'Send Recovery Code'}</span>
@@ -878,6 +925,7 @@ export default function FloatingAuthModal() {
                       placeholder="••••••••"
                       value={forgotNewPassword}
                       onChange={(e) => setForgotNewPassword(e.target.value)}
+                      onBlur={() => markTouched('forgotNewPassword')}
                       required
                       minLength={8}
                     />
@@ -889,6 +937,11 @@ export default function FloatingAuthModal() {
                       <i className={`fa-solid ${showForgotPw ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                     </button>
                   </div>
+                  {touched.forgotNewPassword && getPasswordError(forgotNewPassword) && (
+                    <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                      {getPasswordError(forgotNewPassword)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="ot-auth-form-group">
@@ -899,9 +952,15 @@ export default function FloatingAuthModal() {
                     placeholder="••••••••"
                     value={forgotConfirmPassword}
                     onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                    onBlur={() => markTouched('forgotConfirmPassword')}
                     required
                     minLength={8}
                   />
+                  {touched.forgotConfirmPassword && getConfirmPasswordError(forgotNewPassword, forgotConfirmPassword) && (
+                    <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                      {getConfirmPasswordError(forgotNewPassword, forgotConfirmPassword)}
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', fontSize: '0.82rem' }}>
