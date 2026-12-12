@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
 
-export const api = axios.create({ baseURL: BASE_URL, timeout: 65000 });
+export const api = axios.create({ baseURL: BASE_URL, timeout: 30000 });
 
 function getAccessToken() {
   return localStorage.getItem('accessToken');
@@ -33,19 +33,16 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (config.data instanceof FormData) {
+    config.timeout = 0;
+  }
   return config;
 });
 
 let refreshingPromise = null;
 
 api.interceptors.response.use(
-  (response) => {
-    // Notify UI that backend is actively responding
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('render:cold-start', { detail: { active: false } }));
-    }
-    return response;
-  },
+  (response) => response,
   async (error) => {
     const originalRequest = error.config;
     if (!originalRequest) return Promise.reject(error);
@@ -60,27 +57,14 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Auto-retry GET requests on transient network failures or 502/503/504.
-    // The backend now runs on a self-managed VPS (not Render's free tier), so
-    // there is no multi-second "cold start" to wait out any more -- this is
-    // only a short safety net for a brief blip (e.g. a deploy/nginx reload).
-    const isTransientError = !error.response || [502, 503, 504].includes(status);
+    // Single brief silent retry for idempotent GET requests during a VPS nginx/systemd reload blip.
+    const isGatewayBlip = [502, 503, 504].includes(status);
     const retryCount = originalRequest._retryCount || 0;
     const isGetMethod = (originalRequest.method || 'get').toLowerCase() === 'get';
-    const MAX_RETRIES = 2;
 
-    if (isTransientError && isGetMethod && retryCount < MAX_RETRIES) {
+    if (isGatewayBlip && isGetMethod && retryCount < 1) {
       originalRequest._retryCount = retryCount + 1;
-      const delays = [2000, 4000];
-      const delay = delays[retryCount] || 4000;
-
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('render:cold-start', {
-          detail: { active: true, attempt: retryCount + 1, maxRetries: MAX_RETRIES }
-        }));
-      }
-
-      await new Promise(resolve => setTimeout(resolve, delay));
+      await new Promise(resolve => setTimeout(resolve, 800));
       return api(originalRequest);
     }
 

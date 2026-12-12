@@ -47,16 +47,10 @@ export default function LoginPage() {
 
   function resolveAuthErrorMessage(err, fallback = 'Operation failed. Please try again.') {
     if (!err?.response) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('render:cold-start', { detail: { active: true, attempt: 1, maxRetries: 3 } }));
-      }
       return 'Unable to reach the server. Please check your connection and try again.';
     }
     const status = err.response.status;
     if ([502, 503, 504].includes(status)) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('render:cold-start', { detail: { active: true, attempt: 1, maxRetries: 3 } }));
-      }
       return 'Server is temporarily unavailable (502 Bad Gateway). Please wait a few seconds and try again.';
     }
     return err.response.data?.message || fallback;

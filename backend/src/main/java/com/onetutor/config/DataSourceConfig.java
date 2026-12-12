@@ -15,8 +15,8 @@ import java.net.URI;
 /**
  * Robust DataSource configuration supporting:
  * 1. Standard Spring Boot JDBC URLs (jdbc:postgresql://...)
- * 2. Neon / Render / Heroku direct connection URIs (postgres://... or postgresql://...)
- * 3. Automatic SSL enforcement for Neon cloud PostgreSQL
+ * 2. VPS / Neon / cloud PostgreSQL direct connection URIs (postgres://... or postgresql://...)
+ * 3. Automatic SSL enforcement for cloud PostgreSQL hosts requiring TLS
  */
 @Configuration
 public class DataSourceConfig {
