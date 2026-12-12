@@ -1173,7 +1173,6 @@ export default function StudentCourseDashboardPage() {
               <RecordingVideoPlayer
                 url={selectedRecording.url}
                 title={recCustomTitle || selectedRecording.sessionTitle}
-                courseName={course?.name || course?.title}
                 subtitleUrl={selectedRecording.subtitleUrl}
                 autoPlay={true}
                 courseId={courseId}
