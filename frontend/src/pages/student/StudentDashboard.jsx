@@ -624,13 +624,6 @@ export default function StudentDashboard() {
                         <span className="ot-course-badge-level">{course.level}</span>
                       )}
 
-                      {course.duration && (
-                        <span className="ot-course-duration-pill">
-                          <i className="fa-regular fa-clock"></i>
-                          <span>{course.duration}</span>
-                        </span>
-                      )}
-
                       {course.thumbnail ? (
                         <img
                           src={course.thumbnail}
@@ -673,7 +666,7 @@ export default function StudentDashboard() {
 
                       <div className="ot-course-v2-footer">
                         <span className="ot-course-v2-tag">
-                          {isEnrolled ? 'Enrolled' : 'Free'}
+                          {isEnrolled ? 'Enrolled' : (course.duration || 'Self-paced')}
                         </span>
                         {course.language && (
                           <span className="ot-course-v2-lang">
