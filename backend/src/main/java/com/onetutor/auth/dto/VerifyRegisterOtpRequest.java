@@ -1,5 +1,6 @@
 package com.onetutor.auth.dto;
 
+import com.onetutor.common.validation.ValidPhoneNumber;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,7 +21,7 @@ public record VerifyRegisterOtpRequest(
         String password,
         @NotBlank @Size(min = 6, max = 6, message = "OTP must be 6 digits") String otp,
         @NotBlank(message = "Phone number is required")
-        @Pattern(regexp = "^(?!(\\d)\\1{9}$)[6-9]\\d{9}$", message = "Please enter a valid 10-digit mobile number")
+        @ValidPhoneNumber
         String phoneNumber,
         @NotNull(message = "Date of birth is required")
         @Past(message = "Date of birth must be in the past")

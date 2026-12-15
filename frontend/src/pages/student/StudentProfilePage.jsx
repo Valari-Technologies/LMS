@@ -142,7 +142,7 @@ export default function StudentProfilePage() {
         return;
       }
       if (phoneNumber && !isValidPhone(phoneNumber)) {
-        const err = 'Please enter a valid phone number (7 to 20 digits).';
+        const err = getPhoneError(phoneNumber) || 'Please enter a valid 10-digit mobile number.';
         setError(err);
         toast.error(err);
         return;

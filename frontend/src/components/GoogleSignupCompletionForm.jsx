@@ -3,9 +3,45 @@ import { useState } from 'react';
 // Indian mobile numbers: exactly 10 digits, first digit 6-9 (landline/other
 // prefixes like 0-5 are never valid mobile numbers).
 const PHONE_REGEX = /^[6-9]\d{9}$/;
-// Catches obviously fake numbers that still pass the shape check above,
-// e.g. "6666666666" — every digit identical.
-const REPEATED_DIGIT_REGEX = /^(\d)\1{9}$/;
+// Reject synthetic/keyboard-mash phone numbers:
+// 1. 6+ identical consecutive digits (e.g. "6666666666", "6000000000", "9999990000")
+// 2. 6+ alternating 2-digit runs (e.g. "6565656565", "6546565654")
+// 3. Repeating 3-digit cycles ("6546546546") or mirrored 5-digit halves ("9876598765")
+const SIX_IDENTICAL_RUN_REGEX = /(\d)\1{5,}/;
+const ALTERNATING_PAIR_RUN_REGEX = /(\d)(\d)\1\2\1\2/;
+const TRIPLE_CYCLE_REGEX = /^(\d{3})\1{2,}\d?$/;
+const HALVED_REPEAT_REGEX = /^(\d{5})\1$/;
+
+function hasSequentialDigitRun(digits, minLen = 7, wrappedMinLen = 9) {
+  let asc = 1;
+  let desc = 1;
+  let wAsc = 1;
+  let wDesc = 1;
+  for (let i = 1; i < digits.length; i += 1) {
+    const rawDiff = Number(digits[i]) - Number(digits[i - 1]);
+    asc = rawDiff === 1 ? asc + 1 : 1;
+    desc = rawDiff === -1 ? desc + 1 : 1;
+
+    const modDiff = (rawDiff + 10) % 10;
+    wAsc = modDiff === 1 ? wAsc + 1 : 1;
+    wDesc = modDiff === 9 ? wDesc + 1 : 1;
+
+    if (asc >= minLen || desc >= minLen || wAsc >= wrappedMinLen || wDesc >= wrappedMinLen) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isSyntheticPhonePattern(digits) {
+  return (
+    SIX_IDENTICAL_RUN_REGEX.test(digits) ||
+    ALTERNATING_PAIR_RUN_REGEX.test(digits) ||
+    TRIPLE_CYCLE_REGEX.test(digits) ||
+    HALVED_REPEAT_REGEX.test(digits) ||
+    hasSequentialDigitRun(digits)
+  );
+}
 // Letters (incl. accented), spaces, apostrophes, hyphens and dots only — blocks digits,
 // symbols and markup like "<i>Name</i>" from being stored as a display name.
 const NAME_REGEX = /^[A-Za-zÀ-ɏ]+(?:[\s'.\-][A-Za-zÀ-ɏ]+)*$/;
@@ -43,7 +79,7 @@ export function isValidEmail(value) {
 
 export function isValidPhone(value) {
   const digits = (value || '').trim();
-  return PHONE_REGEX.test(digits) && !REPEATED_DIGIT_REGEX.test(digits);
+  return PHONE_REGEX.test(digits) && !isSyntheticPhonePattern(digits);
 }
 
 // Live inline message to render under a phone field, red, while the user is
@@ -58,7 +94,7 @@ export function getPhoneError(value) {
   }
   if (digits.length > 10) return 'Phone number must be exactly 10 digits.';
   if (!/^[6-9]/.test(digits)) return 'Enter a valid mobile number — it must start with 6, 7, 8 or 9.';
-  if (REPEATED_DIGIT_REGEX.test(digits)) return 'Please enter a real phone number.';
+  if (isSyntheticPhonePattern(digits)) return 'Please enter a valid active mobile number (no repeated, alternating, or sequential digits).';
   return '';
 }
 
@@ -142,7 +178,7 @@ export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, 
     return 'Please enter a valid date of birth.';
   }
   if (!phoneNumber || !isValidPhone(phoneNumber)) {
-    return 'Please enter a valid 10-digit mobile number.';
+    return getPhoneError(phoneNumber) || 'Please enter a valid 10-digit mobile number.';
   }
   if (email !== undefined && (!email || !EMAIL_REGEX.test(email.trim()))) {
     return 'Please enter a valid email address (e.g. name@example.com).';
