@@ -241,6 +241,19 @@
   color: #94a3b8;
 }
 
+/* Applied once a field has been left (blurred) with an invalid value, so the
+   box itself — not just the text below it — flags the problem. */
+.ot-auth-input.input-invalid {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.ot-auth-input.input-invalid:focus {
+  border-color: #dc2626;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
 .ot-auth-pw-toggle {
   position: absolute;
   right: 12px;

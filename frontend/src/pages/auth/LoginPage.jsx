@@ -4,7 +4,7 @@ import { prepareGoogleAuth } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
 import { withDefaultEmailDomain } from '../../utils/emailInput';
 import GoogleAuthButton from '../../components/GoogleAuthButton';
-import GoogleSignupCompletionForm, { sanitizeEmailInput, isValidEmail } from '../../components/GoogleSignupCompletionForm';
+import GoogleSignupCompletionForm, { sanitizeEmailInput, isValidEmail, getEmailError } from '../../components/GoogleSignupCompletionForm';
 import oneTutorBrandImg from '../../assets/images/oneTutorBrand.png';
 
 export default function LoginPage() {
@@ -27,6 +27,10 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittingSeconds, setSubmittingSeconds] = useState(0);
+  // Per-field "has the user left this input yet" flag, so the inline error
+  // below the email box appears once they move to the next field, not while
+  // still typing.
+  const [emailTouched, setEmailTouched] = useState(false);
 
   useEffect(() => {
     let timer = null;
@@ -59,6 +63,7 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const resolvedEmail = withDefaultEmailDomain(email);
+    setEmailTouched(true);
     if (!isValidEmail(resolvedEmail)) {
       setError('Please enter a valid email address (e.g. name@example.com).');
       return;
@@ -184,17 +189,22 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="auth-form">
               <div className="form-group">
                 <label className="form-label">Email Address</label>
-                <input 
+                <input
                   type="text"
                   inputMode="email"
                   autoComplete="email"
-                  className="form-control" 
+                  className={`form-control${emailTouched && getEmailError(email) ? ' input-invalid' : ''}`}
                   placeholder="name@gmail.com"
-                  value={email} 
+                  value={email}
                   onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
-                  onBlur={(e) => setEmail(withDefaultEmailDomain(e.target.value))}
-                  required 
+                  onBlur={(e) => { setEmail(withDefaultEmailDomain(e.target.value)); setEmailTouched(true); }}
+                  required
                 />
+                {emailTouched && getEmailError(email) && (
+                  <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                    {getEmailError(email)}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">

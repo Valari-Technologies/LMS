@@ -65,7 +65,7 @@ export default function RegisterPage() {
     e.preventDefault();
     const normalizedEmail = withDefaultEmailDomain(form.email);
     setForm((f) => ({ ...f, email: normalizedEmail }));
-    setTouched((t) => ({ ...t, name: true, email: true, dateOfBirth: true, password: true }));
+    setTouched((t) => ({ ...t, name: true, email: true, dateOfBirth: true, phoneNumber: true, password: true }));
     const validationError = validateStudentDetails({
       name: form.name,
       dateOfBirth: form.dateOfBirth,
@@ -233,7 +233,7 @@ export default function RegisterPage() {
                     <label className="form-label">Full Name</label>
                     <input
                       name="name"
-                      className="form-control"
+                      className={`form-control${touched.name && getNameError(form.name) ? ' input-invalid' : ''}`}
                       placeholder="Jane Doe"
                       value={form.name}
                       onChange={handleChange}
@@ -254,7 +254,7 @@ export default function RegisterPage() {
                       inputMode="email"
                       autoComplete="email"
                       name="email"
-                      className="form-control"
+                      className={`form-control${touched.email && getEmailError(form.email) ? ' input-invalid' : ''}`}
                       placeholder="name@gmail.com"
                       value={form.email}
                       onChange={handleChange}
@@ -274,7 +274,7 @@ export default function RegisterPage() {
                       <input
                         type="date"
                         name="dateOfBirth"
-                        className="form-control"
+                        className={`form-control${touched.dateOfBirth && getDobError(form.dateOfBirth) ? ' input-invalid' : ''}`}
                         value={form.dateOfBirth}
                         onChange={handleChange}
                         onBlur={() => markTouched('dateOfBirth')}
@@ -295,14 +295,15 @@ export default function RegisterPage() {
                         type="tel"
                         inputMode="numeric"
                         name="phoneNumber"
-                        className="form-control"
+                        className={`form-control${touched.phoneNumber && getPhoneError(form.phoneNumber) ? ' input-invalid' : ''}`}
                         placeholder="9876543210"
                         value={form.phoneNumber}
                         onChange={handleChange}
+                        onBlur={() => markTouched('phoneNumber')}
                         maxLength={10}
                         required
                       />
-                      {getPhoneError(form.phoneNumber) && (
+                      {touched.phoneNumber && getPhoneError(form.phoneNumber) && (
                         <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
                           {getPhoneError(form.phoneNumber)}
                         </div>
@@ -316,7 +317,7 @@ export default function RegisterPage() {
                       <input
                         type={showPassword ? 'text' : 'password'}
                         name="password"
-                        className="form-control"
+                        className={`form-control${touched.password && getPasswordError(form.password) ? ' input-invalid' : ''}`}
                         placeholder="••••••••"
                         value={form.password}
                         onChange={handleChange}

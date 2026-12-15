@@ -234,7 +234,7 @@ export default function GoogleSignupCompletionForm({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setTouched((t) => ({ ...t, name: true, dateOfBirth: true }));
+    setTouched((t) => ({ ...t, name: true, dateOfBirth: true, phoneNumber: true }));
     const validationError = validateStudentDetails({ name, dateOfBirth, phoneNumber });
     if (validationError) {
       return;
@@ -320,7 +320,7 @@ export default function GoogleSignupCompletionForm({
         <label className={labelClass}>Full Name</label>
         <input
           type="text"
-          className={inputClass}
+          className={`${inputClass}${touched.name && getNameError(name) ? ' input-invalid' : ''}`}
           placeholder="Enter your full name"
           value={name}
           onChange={(e) => setName(sanitizeNameInput(e.target.value))}
@@ -341,7 +341,7 @@ export default function GoogleSignupCompletionForm({
         <label className={labelClass}>Date of Birth</label>
         <input
           type="date"
-          className={inputClass}
+          className={`${inputClass}${touched.dateOfBirth && getDobError(dateOfBirth) ? ' input-invalid' : ''}`}
           value={dateOfBirth}
           onChange={(e) => setDateOfBirth(e.target.value)}
           onBlur={() => markTouched('dateOfBirth')}
@@ -361,14 +361,15 @@ export default function GoogleSignupCompletionForm({
         <input
           type="tel"
           inputMode="numeric"
-          className={inputClass}
+          className={`${inputClass}${touched.phoneNumber && getPhoneError(phoneNumber) ? ' input-invalid' : ''}`}
           placeholder="9876543210"
           value={phoneNumber}
           onChange={(e) => setPhoneNumber(sanitizePhoneInput(e.target.value))}
+          onBlur={() => markTouched('phoneNumber')}
           maxLength={10}
           required
         />
-        {getPhoneError(phoneNumber) && (
+        {touched.phoneNumber && getPhoneError(phoneNumber) && (
           <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
             {getPhoneError(phoneNumber)}
           </div>

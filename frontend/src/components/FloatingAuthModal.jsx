@@ -260,7 +260,7 @@ export default function FloatingAuthModal() {
     e.preventDefault();
     const resolvedEmail = withDefaultEmailDomain(regEmail);
     setRegEmail(resolvedEmail);
-    setTouched((t) => ({ ...t, regName: true, regEmail: true, regDob: true, regPassword: true }));
+    setTouched((t) => ({ ...t, regName: true, regEmail: true, regDob: true, regPhone: true, regPassword: true }));
     const validationError = validateStudentDetails({
       name: regName,
       dateOfBirth: regDob,
@@ -522,7 +522,7 @@ export default function FloatingAuthModal() {
                     type="text"
                     inputMode="email"
                     autoComplete="email"
-                    className="ot-auth-input"
+                    className={`ot-auth-input${touched.loginEmail && getEmailError(loginEmail) ? ' input-invalid' : ''}`}
                     placeholder="student@gmail.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(sanitizeEmailInput(e.target.value))}
@@ -640,7 +640,7 @@ export default function FloatingAuthModal() {
                     <label className="ot-auth-label">Full Name</label>
                     <input
                       type="text"
-                      className="ot-auth-input"
+                      className={`ot-auth-input${touched.regName && getNameError(regName) ? ' input-invalid' : ''}`}
                       placeholder="Surya Prakash"
                       value={regName}
                       onChange={(e) => setRegName(sanitizeNameInput(e.target.value))}
@@ -661,7 +661,7 @@ export default function FloatingAuthModal() {
                       type="text"
                       inputMode="email"
                       autoComplete="email"
-                      className="ot-auth-input"
+                      className={`ot-auth-input${touched.regEmail && getEmailError(regEmail) ? ' input-invalid' : ''}`}
                       placeholder="name@gmail.com"
                       value={regEmail}
                       onChange={(e) => setRegEmail(sanitizeEmailInput(e.target.value))}
@@ -680,7 +680,7 @@ export default function FloatingAuthModal() {
                       <label className="ot-auth-label">Date of Birth</label>
                       <input
                         type="date"
-                        className="ot-auth-input"
+                        className={`ot-auth-input${touched.regDob && getDobError(regDob) ? ' input-invalid' : ''}`}
                         value={regDob}
                         onChange={(e) => setRegDob(e.target.value)}
                         onBlur={() => markTouched('regDob')}
@@ -700,14 +700,15 @@ export default function FloatingAuthModal() {
                       <input
                         type="tel"
                         inputMode="numeric"
-                        className="ot-auth-input"
+                        className={`ot-auth-input${touched.regPhone && getPhoneError(regPhone) ? ' input-invalid' : ''}`}
                         placeholder="9876543210"
                         value={regPhone}
                         onChange={(e) => setRegPhone(sanitizePhoneInput(e.target.value))}
+                        onBlur={() => markTouched('regPhone')}
                         maxLength={10}
                         required
                       />
-                      {getPhoneError(regPhone) && (
+                      {touched.regPhone && getPhoneError(regPhone) && (
                         <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
                           {getPhoneError(regPhone)}
                         </div>
@@ -720,7 +721,7 @@ export default function FloatingAuthModal() {
                     <div className="ot-auth-input-wrap">
                       <input
                         type={showRegPassword ? 'text' : 'password'}
-                        className="ot-auth-input"
+                        className={`ot-auth-input${touched.regPassword && getPasswordError(regPassword) ? ' input-invalid' : ''}`}
                         placeholder="••••••••"
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
@@ -863,7 +864,7 @@ export default function FloatingAuthModal() {
                     type="text"
                     inputMode="email"
                     autoComplete="email"
-                    className="ot-auth-input"
+                    className={`ot-auth-input${touched.forgotEmail && getEmailError(forgotEmail) ? ' input-invalid' : ''}`}
                     placeholder="name@gmail.com"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(sanitizeEmailInput(e.target.value))}
@@ -921,7 +922,7 @@ export default function FloatingAuthModal() {
                   <div className="ot-auth-input-wrap">
                     <input
                       type={showForgotPw ? 'text' : 'password'}
-                      className="ot-auth-input"
+                      className={`ot-auth-input${touched.forgotNewPassword && getPasswordError(forgotNewPassword) ? ' input-invalid' : ''}`}
                       placeholder="••••••••"
                       value={forgotNewPassword}
                       onChange={(e) => setForgotNewPassword(e.target.value)}
@@ -948,7 +949,7 @@ export default function FloatingAuthModal() {
                   <label className="ot-auth-label">Confirm New Password</label>
                   <input
                     type={showForgotPw ? 'text' : 'password'}
-                    className="ot-auth-input"
+                    className={`ot-auth-input${touched.forgotConfirmPassword && getConfirmPasswordError(forgotNewPassword, forgotConfirmPassword) ? ' input-invalid' : ''}`}
                     placeholder="••••••••"
                     value={forgotConfirmPassword}
                     onChange={(e) => setForgotConfirmPassword(e.target.value)}
