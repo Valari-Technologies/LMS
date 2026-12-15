@@ -8,6 +8,7 @@ import com.onetutor.auth.repository.PasswordResetTokenRepository;
 import com.onetutor.auth.repository.RefreshTokenRepository;
 import com.onetutor.auth.service.AuthService;
 import com.onetutor.auth.service.JwtService;
+import com.onetutor.common.email.EmailDeliverabilityChecker;
 import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.users.entity.User;
@@ -76,6 +77,7 @@ class StudentSignupDetailsTest {
                 authenticationManager,
                 jwtService,
                 emailService,
+                new EmailDeliverabilityChecker(),
                 "http://localhost:5173",
                 false,
                 ""
@@ -209,17 +211,23 @@ class StudentSignupDetailsTest {
     }
 
     @Test
-    void sendRegistrationOtp_returnsFallbackOtpWhenSmtpDeliveryFails() {
+    void sendRegistrationOtp_blocksSignupInsteadOfLeakingCodeWhenSmtpDeliveryFails() {
         when(userRepository.findByEmail("suryavish2005@gmail.com")).thenReturn(Optional.empty());
         when(emailOtpRepository.findByEmailIgnoreCaseAndPurposeAndUsedAtIsNull("suryavish2005@gmail.com", "REGISTRATION"))
                 .thenReturn(java.util.List.of());
         doThrow(new RuntimeException("Email delivery failed: connection timed out"))
                 .when(emailService).sendOtpEmail(anyString(), isNull(), anyString(), eq("REGISTRATION"));
 
-        OtpResponse res = authService.sendRegistrationOtp("suryavish2005@gmail.com");
+        // When email delivery fails, sign-up must be blocked rather than handing the
+        // verification code back in the API response (that would let anyone register
+        // an address they don't own by just reading the response body).
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> authService.sendRegistrationOtp("suryavish2005@gmail.com"));
+        assertEquals("EMAIL_DELIVERY_FAILED", ex.getCode());
 
-        assertNotNull(res.devOtp());
-        assertEquals(6, res.devOtp().length());
-        verify(emailOtpRepository).save(any(EmailOtp.class));
+        ArgumentCaptor<EmailOtp> captor = ArgumentCaptor.forClass(EmailOtp.class);
+        verify(emailOtpRepository, atLeastOnce()).save(captor.capture());
+        assertTrue(captor.getAllValues().stream().anyMatch(o -> o.getUsedAt() != null),
+                "the unsent code must be invalidated, not left valid for anyone to guess");
     }
 }

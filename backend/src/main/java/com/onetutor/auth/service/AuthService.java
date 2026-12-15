@@ -9,6 +9,7 @@ import com.onetutor.auth.repository.EmailOtpRepository;
 import com.onetutor.auth.repository.EmailVerificationRepository;
 import com.onetutor.auth.repository.PasswordResetTokenRepository;
 import com.onetutor.auth.repository.RefreshTokenRepository;
+import com.onetutor.common.email.EmailDeliverabilityChecker;
 import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ConflictException;
@@ -52,6 +53,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final EmailDeliverabilityChecker emailDeliverabilityChecker;
     private final String appBaseUrl;
     private final boolean loginAlertEnabled;
     private final String googleClientId;
@@ -62,6 +64,19 @@ public class AuthService {
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[+]?[0-9\\s\\-()]{7,20}$");
     private static final int MIN_REGISTRATION_AGE = 13;
     private static final int MAX_REGISTRATION_AGE = 100;
+    private static final long OTP_RESEND_COOLDOWN_SECONDS = 30;
+
+    // Basic anti-spam guard: refuse to generate a fresh OTP for the same
+    // email+purpose while a still-valid one was issued moments ago, instead of
+    // silently minting and emailing a new code on every rapid resend click/script.
+    private void enforceOtpResendCooldown(String normalizedEmail, String purpose) {
+        emailOtpRepository.findTopByEmailIgnoreCaseAndPurposeAndUsedAtIsNullOrderByCreatedAtDesc(normalizedEmail, purpose)
+                .filter(o -> o.getCreatedAt().isAfter(Instant.now().minusSeconds(OTP_RESEND_COOLDOWN_SECONDS)))
+                .ifPresent(o -> {
+                    throw new BadRequestException("OTP_RATE_LIMITED",
+                            "Please wait a few seconds before requesting another verification code.");
+                });
+    }
 
     // Server-side backstop for account age: client-side checks can be bypassed, so a
     // minor (e.g. age 10) or an unrealistic date of birth (e.g. 126 years old) must
@@ -86,6 +101,7 @@ public class AuthService {
                         AuthenticationManager authenticationManager,
                         JwtService jwtService,
                         EmailService emailService,
+                        EmailDeliverabilityChecker emailDeliverabilityChecker,
                         @Value("${app.base-url}") String appBaseUrl,
                         @Value("${app.mail.login-alert-enabled:false}") boolean loginAlertEnabled,
                         @Value("${app.google.client-id:}") String googleClientId) {
@@ -98,6 +114,7 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.emailService = emailService;
+        this.emailDeliverabilityChecker = emailDeliverabilityChecker;
         this.appBaseUrl = appBaseUrl;
         this.loginAlertEnabled = loginAlertEnabled;
         this.googleClientId = googleClientId;
@@ -387,6 +404,18 @@ public class AuthService {
             }
         });
 
+        String domain = normalizedEmail.substring(normalizedEmail.indexOf('@') + 1);
+        if (emailDeliverabilityChecker.isDisposableDomain(domain)) {
+            throw new BadRequestException("DISPOSABLE_EMAIL",
+                    "Please use a permanent email address rather than a disposable/temporary inbox.");
+        }
+        if (!emailDeliverabilityChecker.hasMailExchanger(domain)) {
+            throw new BadRequestException("EMAIL_NOT_DELIVERABLE",
+                    "This email address can't receive mail. Please check for typos or use a different address.");
+        }
+
+        enforceOtpResendCooldown(normalizedEmail, "REGISTRATION");
+
         // Invalidate prior unused registration OTPs for this email
         List<EmailOtp> existing = emailOtpRepository.findByEmailIgnoreCaseAndPurposeAndUsedAtIsNull(normalizedEmail, "REGISTRATION");
         for (EmailOtp o : existing) {
@@ -411,7 +440,13 @@ public class AuthService {
         } catch (Exception ex) {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
             log.warn("SMTP delivery failed or timed out for registration OTP ({}): {}", normalizedEmail, cause.getMessage());
-            return new OtpResponse("Email delivery is currently unavailable. Use the verification code below to continue.", otp);
+            // Never hand the code back in the response: that would let anyone register
+            // an email they don't own just by reading the API response. Invalidate the
+            // unsent code and block sign-up instead.
+            otpEntity.setUsedAt(Instant.now());
+            emailOtpRepository.save(otpEntity);
+            throw new BadRequestException("EMAIL_DELIVERY_FAILED",
+                    "Email delivery is currently unavailable on this server. Please try again shortly or sign up with Google.");
         }
     }
 
@@ -472,6 +507,8 @@ public class AuthService {
             // Uniform response to avoid leaking registered emails
             return new OtpResponse("If an account with that email exists, a verification code has been sent.", null);
         }
+
+        enforceOtpResendCooldown(normalizedEmail, "PASSWORD_RESET");
 
         List<EmailOtp> existing = emailOtpRepository.findByEmailIgnoreCaseAndPurposeAndUsedAtIsNull(normalizedEmail, "PASSWORD_RESET");
         for (EmailOtp o : existing) {
@@ -535,6 +572,8 @@ public class AuthService {
         if (user.getStatus() == UserStatus.disabled) {
             throw new UnauthorizedException("ACCOUNT_DISABLED", "This account has been disabled. Please contact support.");
         }
+
+        enforceOtpResendCooldown(normalizedEmail, "LOGIN");
 
         // Invalidate prior unused LOGIN OTPs
         List<EmailOtp> existing = emailOtpRepository.findByEmailIgnoreCaseAndPurposeAndUsedAtIsNull(normalizedEmail, "LOGIN");

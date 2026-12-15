@@ -101,12 +101,12 @@ export default function ForgotPasswordPage() {
       setError('Please enter the 6-digit verification code.');
       return;
     }
-    const resolvedPassword = newPassword.trim();
+    const resolvedPassword = newPassword;
     if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(resolvedPassword)) {
       setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
-    if (resolvedPassword !== confirmPassword.trim()) {
+    if (resolvedPassword !== confirmPassword) {
       setError('Passwords do not match. Please ensure both fields are identical.');
       return;
     }

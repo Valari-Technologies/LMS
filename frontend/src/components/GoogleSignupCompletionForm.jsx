@@ -48,6 +48,28 @@ const NAME_REGEX = /^[A-Za-zÀ-ɏ]+(?:[\s'.\-][A-Za-zÀ-ɏ]+)*$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // At least 8 characters with at least one letter and one digit.
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+// Passwords that satisfy the shape rule above but are still widely-breached/guessable
+// (kept in sync with PasswordValidator.java's COMMON_PASSWORDS on the backend, which
+// is the authoritative check — this is just for immediate inline feedback).
+const COMMON_PASSWORDS = new Set([
+  'password1', 'password12', 'password123', 'password1234', 'passw0rd1', 'passw0rd123',
+  'qwerty123', 'qwerty1234', 'qwertyuiop1', 'letmein123', 'letmein12',
+  'welcome123', 'welcome1234', 'admin12345', 'administrator1', 'trustno1',
+  'iloveyou1', 'iloveyou123', 'monkey123', 'dragon123', 'football1', 'football123',
+  'baseball1', 'baseball123', 'superman1', 'batman123', 'master123',
+  'shadow123', 'sunshine1', 'sunshine123', 'princess1', 'princess123',
+  'jennifer1', 'michael123', 'jordan123', 'hunter123', 'flower123',
+  'summer123', 'summer2023', 'summer2024', 'summer2025',
+  'thomas123', 'hockey123', 'charlie123', 'andrew123', 'michelle1',
+  'computer1', 'computer123', 'chocolate1', 'startrek1', 'whatever1',
+  'donald123', 'freedom123', 'password2023', 'password2024', 'password2025',
+  'abc123456', 'zaq12wsx', 'qazwsx123', 'changeme1', 'newpassword1',
+  'test12345', 'demo12345', 'guest12345', 'student123', 'teacher123',
+]);
+
+function isStrongPassword(value) {
+  return PASSWORD_REGEX.test(value) && !COMMON_PASSWORDS.has(value.toLowerCase());
+}
 
 export const MIN_REGISTRATION_AGE = 13;
 export const MAX_REGISTRATION_AGE = 100;
@@ -119,6 +141,7 @@ export function getEmailError(value) {
 export function getPasswordError(value) {
   if (!value) return '';
   if (!PASSWORD_REGEX.test(value)) return 'Password must be at least 8 characters and include both letters and numbers.';
+  if (COMMON_PASSWORDS.has(value.toLowerCase())) return 'This password is too common. Please choose a less guessable one.';
   return '';
 }
 
@@ -183,8 +206,8 @@ export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, 
   if (email !== undefined && (!email || !EMAIL_REGEX.test(email.trim()))) {
     return 'Please enter a valid email address (e.g. name@example.com).';
   }
-  if (password !== undefined && !PASSWORD_REGEX.test(password)) {
-    return 'Password must be at least 8 characters and include both letters and numbers.';
+  if (password !== undefined && !isStrongPassword(password)) {
+    return getPasswordError(password) || 'Password must be at least 8 characters and include both letters and numbers.';
   }
   return null;
 }

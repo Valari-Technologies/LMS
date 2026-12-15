@@ -1,5 +1,6 @@
 package com.onetutor.auth.dto;
 
+import com.onetutor.common.validation.ValidPassword;
 import com.onetutor.common.validation.ValidPhoneNumber;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -16,8 +17,7 @@ public record VerifyRegisterOtpRequest(
         String name,
         @NotBlank @Email String email,
         @NotBlank
-        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,}$",
-                message = "Password must be at least 8 characters and include both letters and numbers")
+        @ValidPassword
         String password,
         @NotBlank @Size(min = 6, max = 6, message = "OTP must be 6 digits") String otp,
         @NotBlank(message = "Phone number is required")

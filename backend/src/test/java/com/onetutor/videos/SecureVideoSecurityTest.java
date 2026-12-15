@@ -8,6 +8,7 @@ import com.onetutor.auth.repository.RefreshTokenRepository;
 import com.onetutor.auth.service.AuthService;
 import com.onetutor.auth.service.JwtService;
 import com.onetutor.batches.service.TrainerScopeService;
+import com.onetutor.common.email.EmailDeliverabilityChecker;
 import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.ForbiddenException;
 import com.onetutor.common.exceptions.UnauthorizedException;
@@ -150,6 +151,7 @@ class SecureVideoSecurityTest {
                 authenticationManager,
                 new JwtService(jwtProperties),
                 emailService,
+                new EmailDeliverabilityChecker(),
                 "http://localhost:5173",
                 false,
                 ""

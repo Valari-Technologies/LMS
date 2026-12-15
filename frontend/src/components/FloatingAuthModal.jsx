@@ -187,7 +187,7 @@ export default function FloatingAuthModal() {
     setError('');
     setSubmitting(true);
     try {
-      const user = await login({ email: resolvedEmail, password: loginPassword.trim() });
+      const user = await login({ email: resolvedEmail, password: loginPassword });
       closeAuthModal();
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       if (authRedirectUrl) {
@@ -322,7 +322,7 @@ export default function FloatingAuthModal() {
         email: resolvedEmail,
         dateOfBirth: regDob,
         phoneNumber: regPhone.trim(),
-        password: regPassword.trim(),
+        password: regPassword,
         otp: regOtp.trim()
       });
       setSessionUser(authData.user);
@@ -390,11 +390,11 @@ export default function FloatingAuthModal() {
       setError('Please enter the 6-digit verification code.');
       return;
     }
-    const resolvedPassword = forgotNewPassword.trim();
+    const resolvedPassword = forgotNewPassword;
     if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(resolvedPassword)) {
       return;
     }
-    if (resolvedPassword !== forgotConfirmPassword.trim()) {
+    if (resolvedPassword !== forgotConfirmPassword) {
       return;
     }
     setError('');

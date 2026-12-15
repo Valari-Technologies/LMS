@@ -67,9 +67,8 @@ export default function LoginPage() {
     setLogoutNotice('');
     setSubmitting(true);
     setEmail(resolvedEmail);
-    const resolvedPassword = password.trim();
     try {
-      const user = await login({ email: resolvedEmail, password: resolvedPassword });
+      const user = await login({ email: resolvedEmail, password });
       const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
       navigate(redirect || (isStaff ? '/admin' : '/student'));
     } catch (err) {
