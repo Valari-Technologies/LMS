@@ -65,11 +65,17 @@ public class AuthController {
             @CookieValue(name = AuthCookieService.REFRESH_COOKIE, required = false) String refreshToken,
             HttpServletResponse httpResponse) {
         if (refreshToken == null || refreshToken.isBlank()) {
+            clearSessionCookies(httpResponse);
             throw new com.onetutor.common.exceptions.UnauthorizedException("INVALID_REFRESH_TOKEN", "Refresh token is invalid");
         }
-        AuthResponse response = authService.refresh(refreshToken);
-        setSessionCookies(response, httpResponse);
-        return ResponseEntity.ok(ApiResponse.ok("Token refreshed", response));
+        try {
+            AuthResponse response = authService.refresh(refreshToken);
+            setSessionCookies(response, httpResponse);
+            return ResponseEntity.ok(ApiResponse.ok("Token refreshed", response));
+        } catch (com.onetutor.common.exceptions.UnauthorizedException ex) {
+            clearSessionCookies(httpResponse);
+            throw ex;
+        }
     }
 
     @PostMapping("/logout")

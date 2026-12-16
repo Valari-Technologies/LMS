@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { login as apiLogin, logout as apiLogout, googleLogin as apiGoogleLogin, verifyLoginOtp as apiVerifyLoginOtp, getCurrentUser } from '../api/auth';
 import { api } from '../api/client';
 import FloatingAuthModal from '../components/FloatingAuthModal';
@@ -26,6 +26,8 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
+  const userRef = useRef(user);
+  userRef.current = user;
   const [loading, setLoading] = useState(true);
 
   // Helper to persist or clear onetutor_auth_user in sync with state
@@ -74,9 +76,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     loadUser();
 
-    const handleSessionExpired = () => {
+    const handleSessionExpired = (event) => {
+      const wasLoggedIn = Boolean(userRef.current);
+      userRef.current = null;
       setUser(null);
       updateStoredUser(null);
+      if (wasLoggedIn && event?.detail?.reason === 'another_device') {
+        setAuthModalTab('login');
+        setAuthModalOpen(true);
+      }
     };
     window.addEventListener('auth:session-expired', handleSessionExpired);
     return () => window.removeEventListener('auth:session-expired', handleSessionExpired);
@@ -156,6 +164,7 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const data = await apiLogin(credentials);
+    sessionStorage.removeItem('logoutNotice');
     setUser(data.user);
     updateStoredUser(data.user);
     return data.user;
@@ -163,6 +172,7 @@ export function AuthProvider({ children }) {
 
   const loginWithGoogle = async (googlePayload) => {
     const data = await apiGoogleLogin(googlePayload);
+    sessionStorage.removeItem('logoutNotice');
     setUser(data.user);
     updateStoredUser(data.user);
     return data.user;
@@ -170,12 +180,14 @@ export function AuthProvider({ children }) {
 
   const loginWithOtp = async ({ email, otp }) => {
     const data = await apiVerifyLoginOtp({ email, otp });
+    sessionStorage.removeItem('logoutNotice');
     setUser(data.user);
     updateStoredUser(data.user);
     return data.user;
   };
 
   const setSessionUser = (userData) => {
+    sessionStorage.removeItem('logoutNotice');
     setUser(userData);
     updateStoredUser(userData);
   };

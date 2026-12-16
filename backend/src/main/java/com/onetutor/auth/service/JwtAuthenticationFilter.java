@@ -27,10 +27,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final AuthCookieService authCookieService;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
+    public JwtAuthenticationFilter(JwtService jwtService,
+                                   UserRepository userRepository,
+                                   AuthCookieService authCookieService) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+        this.authCookieService = authCookieService;
     }
 
     @Override
@@ -38,6 +42,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                      @NonNull HttpServletResponse response,
                                      @NonNull FilterChain filterChain) throws ServletException, IOException {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        boolean isLogoutPath = "/api/v1/auth/logout".equals(path);
+        // Never let a stale or superseded access cookie block sign-in, sign-up, OTP, or refresh requests.
+        if (path.startsWith("/api/v1/auth/") && !isLogoutPath) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -59,6 +75,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     }
 
                     if (tokenSid == null || !user.getActiveSessionId().equals(tokenSid)) {
+                        if (isLogoutPath) {
+                            filterChain.doFilter(request, response);
+                            return;
+                        }
+                        clearSessionCookies(response);
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         response.setContentType("application/json");
                         response.setCharacterEncoding("UTF-8");
@@ -86,6 +107,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    private void clearSessionCookies(HttpServletResponse response) {
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                authCookieService.clearAccessCookie().toString());
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                authCookieService.clearRefreshCookie().toString());
     }
 
     private String extractAccessTokenCookie(HttpServletRequest request) {

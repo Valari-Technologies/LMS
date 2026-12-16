@@ -65,6 +65,7 @@ export default function FloatingAuthModal() {
 
   // Common status
   const [error, setError] = useState('');
+  const [logoutNotice, setLogoutNotice] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittingSeconds, setSubmittingSeconds] = useState(0);
@@ -108,10 +109,17 @@ export default function FloatingAuthModal() {
     setTouched({});
   }, [activeTab]);
 
-  // Reset Google completion & alerts when modal closes
+  // Sync session-kicked notice when modal opens; reset transient state when modal closes
   useEffect(() => {
-    if (!authModalOpen) {
+    if (authModalOpen) {
+      const notice = sessionStorage.getItem('logoutNotice');
+      if (notice) {
+        setLogoutNotice(notice);
+        sessionStorage.removeItem('logoutNotice');
+      }
+    } else {
       setPendingGoogle(null);
+      setLogoutNotice('');
       setError('');
       setSuccessMsg('');
       setTouched({});
@@ -185,6 +193,8 @@ export default function FloatingAuthModal() {
       return;
     }
     setError('');
+    setLogoutNotice('');
+    sessionStorage.removeItem('logoutNotice');
     setSubmitting(true);
     try {
       const user = await login({ email: resolvedEmail, password: loginPassword });
@@ -205,6 +215,8 @@ export default function FloatingAuthModal() {
   const handleGoogleSuccess = async (googlePayload) => {
     setSubmitting(true);
     setError('');
+    setLogoutNotice('');
+    sessionStorage.removeItem('logoutNotice');
     try {
       const prep = await prepareGoogleAuth(googlePayload);
       if (prep?.exists) {
@@ -469,6 +481,12 @@ export default function FloatingAuthModal() {
         )}
 
         {/* Alerts */}
+        {logoutNotice && !error && (
+          <div className="ot-auth-error" ref={errorRef}>
+            <i className="fa-solid fa-circle-exclamation" style={{ marginTop: '2px', flexShrink: 0 }}></i>
+            <div>{logoutNotice}</div>
+          </div>
+        )}
         {error && (
           <div className="ot-auth-error" ref={errorRef}>
             <i className="fa-solid fa-circle-exclamation" style={{ marginTop: '2px', flexShrink: 0 }}></i>
