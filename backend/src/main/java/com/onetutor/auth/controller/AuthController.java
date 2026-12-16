@@ -2,11 +2,16 @@ package com.onetutor.auth.controller;
 
 import com.onetutor.auth.dto.*;
 import com.onetutor.auth.service.AuthCookieService;
+import com.onetutor.auth.service.AuthRateLimiter;
 import com.onetutor.auth.service.AuthService;
 import com.onetutor.auth.service.JwtService;
 import com.onetutor.common.ApiResponse;
+import com.onetutor.common.exceptions.BadRequestException;
+import com.onetutor.common.exceptions.UnauthorizedException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,11 +23,34 @@ public class AuthController {
     private final AuthService authService;
     private final AuthCookieService authCookieService;
     private final JwtService jwtService;
+    private final AuthRateLimiter authRateLimiter;
 
-    public AuthController(AuthService authService, AuthCookieService authCookieService, JwtService jwtService) {
+    @Autowired
+    public AuthController(AuthService authService,
+                          AuthCookieService authCookieService,
+                          JwtService jwtService,
+                          AuthRateLimiter authRateLimiter) {
         this.authService = authService;
         this.authCookieService = authCookieService;
         this.jwtService = jwtService;
+        this.authRateLimiter = authRateLimiter;
+    }
+
+    public AuthController(AuthService authService, AuthCookieService authCookieService, JwtService jwtService) {
+        this(authService, authCookieService, jwtService, new AuthRateLimiter());
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        if (request == null) return "unknown";
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+        return request.getRemoteAddr();
     }
 
     // Tokens travel only as httpOnly cookies, never in the JSON body (AuthResponse's
@@ -54,10 +82,21 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest req, HttpServletResponse httpResponse) {
-        AuthResponse response = authService.login(req);
-        setSessionCookies(response, httpResponse);
-        return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
+            @Valid @RequestBody LoginRequest req,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        String ip = clientIp(httpRequest);
+        authRateLimiter.checkLoginAllowed(req.email(), ip);
+        try {
+            AuthResponse response = authService.login(req);
+            authRateLimiter.clearLoginFailures(req.email());
+            setSessionCookies(response, httpResponse);
+            return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
+        } catch (UnauthorizedException ex) {
+            authRateLimiter.recordLoginFailure(req.email());
+            throw ex;
+        }
     }
 
     @PostMapping("/refresh")
@@ -115,42 +154,80 @@ public class AuthController {
     }
 
     @PostMapping("/register-otp/send")
-    public ResponseEntity<ApiResponse<OtpResponse>> sendRegisterOtp(@Valid @RequestBody SendOtpRequest req) {
+    public ResponseEntity<ApiResponse<OtpResponse>> sendRegisterOtp(
+            @Valid @RequestBody SendOtpRequest req,
+            HttpServletRequest httpRequest) {
+        authRateLimiter.checkOtpSendAllowed("REGISTER", clientIp(httpRequest));
         OtpResponse response = authService.sendRegistrationOtp(req.email());
         return ResponseEntity.ok(ApiResponse.ok(response.message(), response));
     }
 
     @PostMapping("/register-otp/verify")
-    public ResponseEntity<ApiResponse<AuthResponse>> verifyRegisterOtp(@Valid @RequestBody VerifyRegisterOtpRequest req, HttpServletResponse httpResponse) {
-        AuthResponse response = authService.verifyRegistrationOtp(req);
-        setSessionCookies(response, httpResponse);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Account verified and registered successfully", response));
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyRegisterOtp(
+            @Valid @RequestBody VerifyRegisterOtpRequest req,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        authRateLimiter.checkOtpVerifyAllowed("REGISTER", req.email(), clientIp(httpRequest));
+        try {
+            AuthResponse response = authService.verifyRegistrationOtp(req);
+            authRateLimiter.clearOtpVerifyFailures("REGISTER", req.email());
+            setSessionCookies(response, httpResponse);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ApiResponse.ok("Account verified and registered successfully", response));
+        } catch (BadRequestException ex) {
+            authRateLimiter.recordOtpVerifyFailure("REGISTER", req.email());
+            throw ex;
+        }
     }
 
     @PostMapping("/forgot-password-otp/send")
-    public ResponseEntity<ApiResponse<OtpResponse>> sendForgotPasswordOtp(@Valid @RequestBody SendOtpRequest req) {
+    public ResponseEntity<ApiResponse<OtpResponse>> sendForgotPasswordOtp(
+            @Valid @RequestBody SendOtpRequest req,
+            HttpServletRequest httpRequest) {
+        authRateLimiter.checkOtpSendAllowed("RESET_PASSWORD", clientIp(httpRequest));
         OtpResponse response = authService.sendPasswordResetOtp(req.email());
         return ResponseEntity.ok(ApiResponse.ok(response.message(), response));
     }
 
     @PostMapping("/forgot-password-otp/verify")
-    public ResponseEntity<ApiResponse<Void>> verifyForgotPasswordOtp(@Valid @RequestBody VerifyResetPasswordOtpRequest req) {
-        authService.verifyPasswordResetOtp(req);
-        return ResponseEntity.ok(ApiResponse.ok("Password reset successfully. You can now log in.", null));
+    public ResponseEntity<ApiResponse<Void>> verifyForgotPasswordOtp(
+            @Valid @RequestBody VerifyResetPasswordOtpRequest req,
+            HttpServletRequest httpRequest) {
+        authRateLimiter.checkOtpVerifyAllowed("RESET_PASSWORD", req.email(), clientIp(httpRequest));
+        try {
+            authService.verifyPasswordResetOtp(req);
+            authRateLimiter.clearOtpVerifyFailures("RESET_PASSWORD", req.email());
+            return ResponseEntity.ok(ApiResponse.ok("Password reset successfully. You can now log in.", null));
+        } catch (BadRequestException ex) {
+            authRateLimiter.recordOtpVerifyFailure("RESET_PASSWORD", req.email());
+            throw ex;
+        }
     }
 
     @PostMapping("/login-otp/send")
-    public ResponseEntity<ApiResponse<OtpResponse>> sendLoginOtp(@Valid @RequestBody SendOtpRequest req) {
+    public ResponseEntity<ApiResponse<OtpResponse>> sendLoginOtp(
+            @Valid @RequestBody SendOtpRequest req,
+            HttpServletRequest httpRequest) {
+        authRateLimiter.checkOtpSendAllowed("LOGIN", clientIp(httpRequest));
         OtpResponse response = authService.sendLoginOtp(req.email());
         return ResponseEntity.ok(ApiResponse.ok(response.message(), response));
     }
 
     @PostMapping("/login-otp/verify")
-    public ResponseEntity<ApiResponse<AuthResponse>> verifyLoginOtp(@Valid @RequestBody VerifyLoginOtpRequest req, HttpServletResponse httpResponse) {
-        AuthResponse response = authService.verifyLoginOtp(req);
-        setSessionCookies(response, httpResponse);
-        return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyLoginOtp(
+            @Valid @RequestBody VerifyLoginOtpRequest req,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        authRateLimiter.checkOtpVerifyAllowed("LOGIN", req.email(), clientIp(httpRequest));
+        try {
+            AuthResponse response = authService.verifyLoginOtp(req);
+            authRateLimiter.clearOtpVerifyFailures("LOGIN", req.email());
+            setSessionCookies(response, httpResponse);
+            return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
+        } catch (BadRequestException ex) {
+            authRateLimiter.recordOtpVerifyFailure("LOGIN", req.email());
+            throw ex;
+        }
     }
 
     @PostMapping("/test-email")

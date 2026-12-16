@@ -55,7 +55,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
-                                           org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource) throws Exception {
+                                           org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource,
+                                           com.fasterxml.jackson.databind.ObjectMapper objectMapper) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             // Auth now rides on httpOnly cookies (see AuthCookieService), but CSRF
@@ -65,18 +66,29 @@ public class SecurityConfig {
             // cannot forge (forms can only send x-www-form-urlencoded/multipart/
             // text-plain). That combination is the actual CSRF defense.
             .csrf(csrf -> csrf.disable())
-            .headers(headers -> headers.frameOptions(fo -> fo.disable()))
+            .headers(headers -> headers
+                .frameOptions(fo -> fo.deny())
+                .httpStrictTransportSecurity(hsts -> hsts
+                    .includeSubDomains(true)
+                    .maxAgeInSeconds(31536000))
+                .contentSecurityPolicy(csp -> csp
+                    .policyDirectives("default-src 'self'; frame-ancestors 'none'"))
+            )
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, authException) -> {
                     response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType(org.springframework.http.MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write("{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Authentication required or session expired\"}}");
+                    response.setCharacterEncoding(java.nio.charset.StandardCharsets.UTF_8.name());
+                    response.setContentType("application/json;charset=UTF-8");
+                    objectMapper.writeValue(response.getWriter(),
+                            com.onetutor.common.ApiError.of("UNAUTHORIZED", "Authentication required or session expired"));
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
-                    response.setContentType(org.springframework.http.MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write("{\"success\":false,\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied\"}}");
+                    response.setCharacterEncoding(java.nio.charset.StandardCharsets.UTF_8.name());
+                    response.setContentType("application/json;charset=UTF-8");
+                    objectMapper.writeValue(response.getWriter(),
+                            com.onetutor.common.ApiError.of("FORBIDDEN", "You do not have permission to perform this action"));
                 })
             )
             .authorizeHttpRequests(auth -> auth

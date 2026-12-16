@@ -8,6 +8,9 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api
 export const api = axios.create({ baseURL: BASE_URL, timeout: 30000, withCredentials: true });
 
 export function clearTokens(reason) {
+  try {
+    localStorage.removeItem('ot_has_session');
+  } catch {}
   if (reason === 'another_device') {
     sessionStorage.setItem(
       'logoutNotice',

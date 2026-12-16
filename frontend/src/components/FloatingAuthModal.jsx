@@ -70,6 +70,8 @@ export default function FloatingAuthModal() {
   const [submitting, setSubmitting] = useState(false);
   const [submittingSeconds, setSubmittingSeconds] = useState(0);
   const errorRef = useRef(null);
+  const modalCardRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
   // Per-field "has the user left this input yet" flags, so inline errors below
   // each box appear once they move to the next field, not while still typing.
@@ -126,11 +128,44 @@ export default function FloatingAuthModal() {
     }
   }, [authModalOpen]);
 
-  // Handle ESC key to close
+  // Handle ESC key and trap Tab focus inside the open dialog; restore focus on close
   useEffect(() => {
-    if (!authModalOpen) return;
+    if (!authModalOpen) {
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        try {
+          previousFocusRef.current.focus();
+        } catch {}
+        previousFocusRef.current = null;
+      }
+      return;
+    }
+
+    previousFocusRef.current = document.activeElement;
+
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') closeAuthModal();
+      if (e.key === 'Escape') {
+        closeAuthModal();
+        return;
+      }
+      if (e.key === 'Tab' && modalCardRef.current) {
+        const focusable = Array.from(
+          modalCardRef.current.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !modalCardRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !modalCardRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -430,6 +465,7 @@ export default function FloatingAuthModal() {
   return (
     <div className="ot-auth-modal-overlay" onClick={closeAuthModal}>
       <div
+        ref={modalCardRef}
         className="ot-auth-modal-card"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -546,7 +582,7 @@ export default function FloatingAuthModal() {
                     type="email"
                     inputMode="email"
                     autoComplete="email"
-                    className={`ot-auth-input${touched.loginEmail && getEmailError(loginEmail) ? ' input-invalid' : ''}`}
+                    className={`ot-auth-input${touched.loginEmail && (!loginEmail.trim() || getEmailError(loginEmail)) ? ' input-invalid' : ''}`}
                     placeholder="student@gmail.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(sanitizeEmailInput(e.target.value))}
@@ -555,9 +591,9 @@ export default function FloatingAuthModal() {
                     autoFocus
                   />
                 </div>
-                {touched.loginEmail && getEmailError(loginEmail) && (
+                {touched.loginEmail && (!loginEmail.trim() ? 'Please enter your email address.' : getEmailError(loginEmail)) && (
                   <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
-                    {getEmailError(loginEmail)}
+                    {!loginEmail.trim() ? 'Please enter your email address.' : getEmailError(loginEmail)}
                   </div>
                 )}
               </div>

@@ -34,6 +34,7 @@ import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
 import TermsPage from '../pages/TermsPage';
 import HelpCenterPage from '../pages/HelpCenterPage';
 import SystemStatusPage from '../pages/SystemStatusPage';
+import NotFoundPage from '../pages/NotFoundPage';
 
 // Admin Pages
 import AdminDashboard from '../pages/admin/AdminDashboard';
@@ -140,6 +141,22 @@ function NavigationBridge() {
   return null;
 }
 
+function AuthModalStateBridge() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, loading, openAuthModal } = useAuth();
+
+  useEffect(() => {
+    const requestedTab = location.state?.openAuthModal;
+    if (!loading && !user && requestedTab) {
+      openAuthModal(requestedTab, location.state?.redirect || null);
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, [loading, user, location, openAuthModal, navigate]);
+
+  return null;
+}
+
 export default function App() {
   const routerBasename = import.meta.env.BASE_URL || '/';
 
@@ -149,6 +166,7 @@ export default function App() {
       <NavigationBridge />
       <ThemeProvider>
         <AuthProvider>
+          <AuthModalStateBridge />
           <NotificationProvider>
             <Routes>
             {/* Public & Student browsing routes within StudentLayout */}
@@ -183,6 +201,9 @@ export default function App() {
                 <Route path="/student/learn/:courseId/dashboard" element={<StudentCourseDashboardPage />} />
                 <Route path="/student/learn/:courseId" element={<LearningPage />} />
               </Route>
+
+              {/* Public 404 inside student layout */}
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
 
             {/* Floating auth modal triggers — redirect to home and open modal */}

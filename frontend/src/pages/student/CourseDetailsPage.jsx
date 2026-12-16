@@ -156,6 +156,10 @@ export default function CourseDetailsPage() {
   }, []);
 
   useEffect(() => {
+    if (!user) {
+      setAvailableCoupons([]);
+      return;
+    }
     getAvailableCoupons()
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -163,7 +167,7 @@ export default function CourseDetailsPage() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [user]);
 
   const loadReviewsData = async () => {
     if (!id || !user) {
@@ -370,26 +374,32 @@ export default function CourseDetailsPage() {
         setContentsBySection(map);
       })
       .catch(() => {});
+  }, [id]);
 
-    if (user) {
-      myCourses({ size: 100 })
-        .then((res) => {
-          const myEnr = (res?.content || []).find((c) => String(c.courseId) === String(id));
-          if (myEnr) {
-            setIsEnrolled(true);
-            setMyEnrollment(myEnr);
-            if (myEnr.planType) {
-              saveStudentEnrolledPlan(id, user?.id || user?.email, myEnr.planType);
-            }
-            if (myEnr.batchName) {
-              setEnrolledBatch({ name: myEnr.batchName, code: myEnr.batchCode });
-            }
-          } else {
-            setMyEnrollment(null);
-          }
-        })
-        .catch(() => {});
+  useEffect(() => {
+    if (!user) {
+      setIsEnrolled(false);
+      setMyEnrollment(null);
+      setEnrolledBatch(null);
+      return;
     }
+    myCourses({ size: 100 })
+      .then((res) => {
+        const myEnr = (res?.content || []).find((c) => String(c.courseId) === String(id));
+        if (myEnr) {
+          setIsEnrolled(true);
+          setMyEnrollment(myEnr);
+          if (myEnr.planType) {
+            saveStudentEnrolledPlan(id, user?.id || user?.email, myEnr.planType);
+          }
+          if (myEnr.batchName) {
+            setEnrolledBatch({ name: myEnr.batchName, code: myEnr.batchCode });
+          }
+        } else {
+          setMyEnrollment(null);
+        }
+      })
+      .catch(() => {});
   }, [id, user]);
 
   const isBatchEnrollable = (batch) => {

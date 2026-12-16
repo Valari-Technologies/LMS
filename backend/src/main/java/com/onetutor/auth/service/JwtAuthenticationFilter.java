@@ -81,15 +81,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         }
                         clearSessionCookies(response);
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                        response.setContentType("application/json");
+                        response.setContentType("application/json;charset=UTF-8");
                         response.setCharacterEncoding("UTF-8");
                         String json = """
                                 {
                                   "success": false,
                                   "code": "SESSION_EXPIRED_ANOTHER_DEVICE",
-                                  "message": "Your account was signed in on another device. You have been logged out from this device."
+                                  "message": "Your account was signed in on another device. You have been logged out from this device.",
+                                  "timestamp": "%s",
+                                  "requestId": "%s"
                                 }
-                                """;
+                                """.formatted(java.time.Instant.now().toString(), java.util.UUID.randomUUID().toString());
                         response.getWriter().write(json);
                         return;
                     }

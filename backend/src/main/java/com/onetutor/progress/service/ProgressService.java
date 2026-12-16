@@ -260,16 +260,16 @@ public class ProgressService {
 
     @Transactional
     public ContentProgressResponse getContentProgress(Long contentId, User student) {
+        Content content = findContentOrThrow(contentId);
+        enrollmentService.assertActiveEnrollment(student, content.getSection().getCourse().getId());
+
         if (student != null && student.getId() != null) {
             userRepository.findById(student.getId()).ifPresent(u -> {
                 u.setLastActiveAt(Instant.now());
                 userRepository.save(u);
             });
             Progress progress = progressRepository.findByStudentIdAndContentId(student.getId(), contentId)
-                    .orElseGet(() -> {
-                        Content content = findContentOrThrow(contentId);
-                        return newProgress(student, content);
-                    });
+                    .orElseGet(() -> newProgress(student, content));
             progress.setLastAccessedAt(Instant.now());
             progressRepository.save(progress);
             return toContentResponse(progress);

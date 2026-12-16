@@ -49,7 +49,7 @@ export default function StudentLayout() {
   const prevUnreadCountRef = useRef(null);
 
   useEffect(() => {
-    listCategories({ size: 30 })
+    listCategories({ size: 100 })
       .then(res => {
         const catList = res?.content || (Array.isArray(res) ? res : []);
         setCategories(catList);
@@ -91,9 +91,15 @@ export default function StudentLayout() {
     };
   }, []);
 
-  // Automatically open login modal when an unauthenticated visitor scrolls past 50% of the page (only once per session)
+  // Automatically open login modal when an unauthenticated visitor scrolls past 50% of
+  // a discovery page (only once per session, never interrupting form or info pages).
   useEffect(() => {
     if (user) return;
+    const isDiscoveryRoute =
+      location.pathname === '/' ||
+      location.pathname === '/student' ||
+      location.pathname === '/student/courses';
+    if (!isDiscoveryRoute) return;
 
     try {
       if (sessionStorage.getItem('onetutor_scroll_login_shown') === 'true') {
@@ -125,7 +131,7 @@ export default function StudentLayout() {
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [user, openAuthModal]);
+  }, [user, openAuthModal, location.pathname]);
 
   // Close popovers and modal on location change
   useEffect(() => {
@@ -1395,22 +1401,13 @@ export default function StudentLayout() {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', gap: '14px', fontSize: '1.15rem', color: '#9da3a7' }}>
-                <a href="https://github.com" target="_blank" rel="noopener noreferrer" style={{ color: '#9da3a7', transition: 'color 0.15s' }} title="GitHub" aria-label="OneTutor on GitHub">
-                  <i className="fa-brands fa-github"></i>
-                </a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" style={{ color: '#9da3a7', transition: 'color 0.15s' }} title="LinkedIn" aria-label="OneTutor on LinkedIn">
-                  <i className="fa-brands fa-linkedin"></i>
-                </a>
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" style={{ color: '#9da3a7', transition: 'color 0.15s' }} title="Twitter / X" aria-label="OneTutor on Twitter / X">
-                  <i className="fa-brands fa-x-twitter"></i>
-                </a>
-                <a href="https://discord.com" target="_blank" rel="noopener noreferrer" style={{ color: '#9da3a7', transition: 'color 0.15s' }} title="Discord" aria-label="OneTutor on Discord">
-                  <i className="fa-brands fa-discord"></i>
-                </a>
-                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" style={{ color: '#9da3a7', transition: 'color 0.15s' }} title="YouTube" aria-label="OneTutor on YouTube">
-                  <i className="fa-brands fa-youtube"></i>
-                </a>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                <Link to="/contact" style={{ color: '#cbd5e1', fontSize: '0.84rem', textDecoration: 'none' }}>
+                  Support Desk
+                </Link>
+                <Link to="/help-center" style={{ color: '#cbd5e1', fontSize: '0.84rem', textDecoration: 'none' }}>
+                  Help &amp; FAQ
+                </Link>
               </div>
             </div>
           </div>

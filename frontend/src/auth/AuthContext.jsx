@@ -30,14 +30,16 @@ export function AuthProvider({ children }) {
   userRef.current = user;
   const [loading, setLoading] = useState(true);
 
-  // Helper to persist or clear onetutor_auth_user in sync with state
+  // Helper to persist or clear onetutor_auth_user and session hint in sync with state
   const updateStoredUser = (userData) => {
     try {
       const clean = sanitizeUser(userData);
       if (clean) {
         localStorage.setItem('onetutor_auth_user', JSON.stringify(clean));
+        localStorage.setItem('ot_has_session', '1');
       } else {
         localStorage.removeItem('onetutor_auth_user');
+        localStorage.removeItem('ot_has_session');
       }
     } catch (e) {}
   };
@@ -57,9 +59,23 @@ export function AuthProvider({ children }) {
     setAuthModalOpen(false);
   }, []);
 
-  const loadUser = useCallback(async () => {
-    // No token to check in JS anymore (it's an httpOnly cookie) — just ask the
-    // server who we are; a 401 here means "not logged in", handled below.
+  const loadUser = useCallback(async (force = false) => {
+    // Skip cold session probing for confirmed anonymous visitors (avoids 401 console
+    // noise on /users/me + /auth/refresh) unless a prior session hint exists or a
+    // caller explicitly forces verification.
+    let hasSessionHint = false;
+    try {
+      hasSessionHint =
+        localStorage.getItem('ot_has_session') === '1' ||
+        localStorage.getItem('onetutor_auth_user') !== null;
+    } catch {}
+
+    if (!force && !hasSessionHint) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const me = await getCurrentUser();
       const cleanMe = sanitizeUser(me);
@@ -207,7 +223,7 @@ export function AuthProvider({ children }) {
       loginWithGoogle,
       setSessionUser,
       logout,
-      refreshUser: loadUser,
+      refreshUser: () => loadUser(true),
       authModalOpen,
       authModalTab,
       setAuthModalTab,

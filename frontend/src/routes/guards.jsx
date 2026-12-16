@@ -11,30 +11,48 @@ import { useAuth } from '../auth/AuthContext';
 export function ProtectedRoute() {
   const { user, loading, openAuthModal } = useAuth();
   const location = useLocation();
+  const redirectTarget = location.pathname + location.search;
 
   useEffect(() => {
     if (!loading && !user) {
-      openAuthModal('login', location.pathname + location.search);
+      openAuthModal('login', redirectTarget);
     }
-  }, [loading, user, location, openAuthModal]);
+  }, [loading, user, redirectTarget, openAuthModal]);
 
   if (loading) return <div className="page-loading">Loading…</div>;
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) {
+    return (
+      <Navigate
+        to="/"
+        replace
+        state={{ openAuthModal: 'login', redirect: redirectTarget }}
+      />
+    );
+  }
   return <Outlet />;
 }
 
 export function AdminRoute() {
   const { user, loading, openAuthModal } = useAuth();
   const location = useLocation();
+  const redirectTarget = location.pathname + location.search;
 
   useEffect(() => {
     if (!loading && !user) {
-      openAuthModal('login', location.pathname + location.search);
+      openAuthModal('login', redirectTarget);
     }
-  }, [loading, user, location, openAuthModal]);
+  }, [loading, user, redirectTarget, openAuthModal]);
 
   if (loading) return <div className="page-loading">Loading…</div>;
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) {
+    return (
+      <Navigate
+        to="/"
+        replace
+        state={{ openAuthModal: 'login', redirect: redirectTarget }}
+      />
+    );
+  }
   const isStaff = ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user?.role?.toLowerCase());
   if (!isStaff) return <Navigate to="/student" replace />;
   return <Outlet />;

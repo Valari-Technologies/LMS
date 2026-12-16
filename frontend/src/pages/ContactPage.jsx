@@ -17,6 +17,7 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // Past inquiries history for authenticated users
   const [myInquiries, setMyInquiries] = useState([]);
@@ -50,10 +51,25 @@ export default function ContactPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     const resolvedEmail = withDefaultEmailDomain(formData.email);
-    if (!isValidEmail(resolvedEmail)) {
-      setErrorMessage('Please enter a valid email address (e.g. name@example.com).');
+    const nextErrors = {};
+    if (!formData.name || !formData.name.trim()) {
+      nextErrors.name = 'Please enter your name.';
+    }
+    if (!resolvedEmail) {
+      nextErrors.email = 'Please enter your email address.';
+    } else if (!isValidEmail(resolvedEmail)) {
+      nextErrors.email = 'Please enter a valid email address (e.g. name@example.com).';
+    }
+    if (!formData.message || !formData.message.trim()) {
+      nextErrors.message = 'Please enter your message.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setErrorMessage(nextErrors.email || nextErrors.name || nextErrors.message);
       return;
     }
+    setFieldErrors({});
     setErrorMessage('');
     setSubmitting(true);
 
@@ -359,14 +375,23 @@ export default function ContactPage() {
                       readOnly={Boolean(user)}
                       placeholder="e.g. Alex Morgan"
                       value={formData.name}
-                      onChange={e => !user && setFormData({ ...formData, name: e.target.value })}
-                      className="ot-contact-field-input"
+                      onChange={e => {
+                        if (user) return;
+                        setFormData({ ...formData, name: e.target.value });
+                        if (fieldErrors.name) setFieldErrors(fe => ({ ...fe, name: '' }));
+                      }}
+                      className={`ot-contact-field-input${fieldErrors.name ? ' input-invalid' : ''}`}
                       style={{
                         background: user ? '#f1f5f9' : '#ffffff',
                         color: user ? '#475569' : '#0b1f3a',
                         cursor: user ? 'not-allowed' : 'text'
                       }}
                     />
+                    {fieldErrors.name && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {fieldErrors.name}
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -387,15 +412,31 @@ export default function ContactPage() {
                       readOnly={Boolean(user)}
                       placeholder="e.g. alex@gmail.com"
                       value={formData.email}
-                      onChange={e => !user && setFormData({ ...formData, email: sanitizeEmailInput(e.target.value) })}
-                      onBlur={e => !user && setFormData(f => ({ ...f, email: withDefaultEmailDomain(e.target.value) }))}
-                      className="ot-contact-field-input"
+                      onChange={e => {
+                        if (user) return;
+                        setFormData({ ...formData, email: sanitizeEmailInput(e.target.value) });
+                        if (fieldErrors.email) setFieldErrors(fe => ({ ...fe, email: '' }));
+                      }}
+                      onBlur={e => {
+                        if (user) return;
+                        const resolved = withDefaultEmailDomain(e.target.value);
+                        setFormData(f => ({ ...f, email: resolved }));
+                        if (resolved && !isValidEmail(resolved)) {
+                          setFieldErrors(fe => ({ ...fe, email: 'Please enter a valid email address (e.g. name@example.com).' }));
+                        }
+                      }}
+                      className={`ot-contact-field-input${fieldErrors.email ? ' input-invalid' : ''}`}
                       style={{
                         background: user ? '#f1f5f9' : '#ffffff',
                         color: user ? '#475569' : '#0b1f3a',
                         cursor: user ? 'not-allowed' : 'text'
                       }}
                     />
+                    {fieldErrors.email && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {fieldErrors.email}
+                      </div>
+                    )}
                     <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
                       Administrator responses will be delivered directly to this email address.
                     </div>
@@ -424,10 +465,18 @@ export default function ContactPage() {
                       rows="5"
                       placeholder="How can we help you today? Please provide as much detail as possible..."
                       value={formData.message}
-                      onChange={e => setFormData({ ...formData, message: e.target.value })}
-                      className="ot-contact-field-input"
+                      onChange={e => {
+                        setFormData({ ...formData, message: e.target.value });
+                        if (fieldErrors.message) setFieldErrors(fe => ({ ...fe, message: '' }));
+                      }}
+                      className={`ot-contact-field-input${fieldErrors.message ? ' input-invalid' : ''}`}
                       style={{ resize: 'vertical', minHeight: '110px' }}
                     ></textarea>
+                    {fieldErrors.message && (
+                      <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
+                        {fieldErrors.message}
+                      </div>
+                    )}
                   </div>
 
                   <button

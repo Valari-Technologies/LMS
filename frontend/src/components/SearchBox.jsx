@@ -96,7 +96,7 @@ export default function SearchBox({
       .then(res => setCourses(res?.content || []))
       .catch(() => {});
 
-    listCategories({ size: 50 })
+    listCategories({ size: 100 })
       .then(res => setCategories(res?.content || []))
       .catch(() => {});
   }, []);

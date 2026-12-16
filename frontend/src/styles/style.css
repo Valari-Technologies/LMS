@@ -7600,6 +7600,204 @@ h6,
   box-shadow: 0 0 10px rgba(90, 112, 211, 0.7);
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ot-hero-overlay-actions {
+  position: absolute;
+  left: 32px;
+  bottom: 22px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ot-hero-overlay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.ot-hero-overlay-btn.primary {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+}
+
+.ot-hero-overlay-btn.primary:hover,
+.ot-hero-overlay-btn.primary:focus-visible {
+  background: #1e293b;
+  transform: translateY(-1px);
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.ot-hero-overlay-btn.secondary {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.15);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+.ot-hero-overlay-btn.secondary:hover,
+.ot-hero-overlay-btn.secondary:focus-visible {
+  background: #ffffff;
+  transform: translateY(-1px);
+  outline: 2px solid #5A70D3;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .ot-hero-overlay-actions {
+    left: 14px;
+    bottom: 12px;
+    gap: 8px;
+  }
+
+  .ot-hero-overlay-btn {
+    padding: 7px 13px;
+    font-size: 0.78rem;
+  }
+}
+
+.ot-demo-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.ot-demo-modal-card {
+  width: 100%;
+  max-width: 720px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  border: 1px solid #e2e8f0;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.ot-demo-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ot-demo-modal-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5A70D3;
+  background: #E8EBFA;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.ot-demo-modal-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ot-demo-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ot-demo-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 640px) {
+  .ot-demo-highlights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ot-demo-highlight-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.ot-demo-highlight-item h3 {
+  margin: 10px 0 6px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ot-demo-highlight-item p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.ot-demo-highlight-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #E8EBFA;
+  color: #5A70D3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ot-demo-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 /* ==========================================================================
    DYNAMIC DATABASE COURSE CARD STYLING
    ========================================================================== */
