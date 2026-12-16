@@ -13,6 +13,7 @@ import com.onetutor.common.email.EmailDeliverabilityChecker;
 import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ConflictException;
+import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.common.exceptions.UnauthorizedException;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
@@ -433,8 +434,7 @@ public class AuthService {
         emailOtpRepository.save(otpEntity);
 
         try {
-            CompletableFuture.runAsync(() -> emailService.sendOtpEmail(normalizedEmail, null, otp, "REGISTRATION"))
-                    .get(2500, TimeUnit.MILLISECONDS);
+            emailService.sendOtpEmail(normalizedEmail, null, otp, "REGISTRATION");
             String devOtp = emailService.isMailConfigured() ? null : otp;
             return new OtpResponse("Verification code sent to your email", devOtp);
         } catch (Exception ex) {
@@ -501,11 +501,12 @@ public class AuthService {
     @Transactional
     public OtpResponse sendPasswordResetOtp(String email) {
         String normalizedEmail = email.toLowerCase().trim();
-        User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND",
+                        "This email doesn't exist. Please check your email address or sign up."));
 
-        if (user == null) {
-            // Uniform response to avoid leaking registered emails
-            return new OtpResponse("If an account with that email exists, a verification code has been sent.", null);
+        if (user.getStatus() == UserStatus.disabled) {
+            throw new UnauthorizedException("ACCOUNT_DISABLED", "This account has been disabled. Please contact support.");
         }
 
         enforceOtpResendCooldown(normalizedEmail, "PASSWORD_RESET");
@@ -528,6 +529,8 @@ public class AuthService {
             emailService.sendOtpEmail(normalizedEmail, user.getName(), otp, "PASSWORD_RESET");
         } catch (RuntimeException ex) {
             log.warn("SMTP delivery failed for password reset OTP ({}): {}", normalizedEmail, ex.getMessage());
+            otpEntity.setUsedAt(Instant.now());
+            emailOtpRepository.save(otpEntity);
             throw new BadRequestException("EMAIL_DELIVERY_FAILED",
                     "Email delivery is currently unavailable on this server. Please contact support or sign in with Google.");
         }

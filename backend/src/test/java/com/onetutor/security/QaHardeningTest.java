@@ -1,6 +1,10 @@
 package com.onetutor.security;
 
 import com.onetutor.auth.dto.LoginRequest;
+import com.onetutor.auth.repository.EmailOtpRepository;
+import com.onetutor.auth.repository.EmailVerificationRepository;
+import com.onetutor.auth.repository.PasswordResetTokenRepository;
+import com.onetutor.auth.repository.RefreshTokenRepository;
 import com.onetutor.auth.service.AuthCookieService;
 import com.onetutor.auth.service.AuthRateLimiter;
 import com.onetutor.auth.service.AuthService;
@@ -8,9 +12,15 @@ import com.onetutor.auth.service.JwtService;
 import com.onetutor.auth.controller.AuthController;
 import com.onetutor.batches.service.TrainerScopeService;
 import com.onetutor.common.Paging;
+import com.onetutor.common.email.EmailDeliverabilityChecker;
+import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.ForbiddenException;
+import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.common.exceptions.TooManyRequestsException;
 import com.onetutor.common.exceptions.UnauthorizedException;
+import com.onetutor.config.JwtProperties;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.onetutor.contents.entity.Content;
 import com.onetutor.contents.repository.ContentRepository;
 import com.onetutor.courses.entity.Course;
@@ -58,6 +68,13 @@ class QaHardeningTest {
     @Mock private VideoPlaybackSessionRepository sessionRepository;
     @Mock private VideoNoteRepository videoNoteRepository;
     @Mock private TrainerScopeService trainerScopeService;
+    @Mock private RefreshTokenRepository refreshTokenRepository;
+    @Mock private EmailVerificationRepository verificationTokenRepository;
+    @Mock private PasswordResetTokenRepository resetTokenRepository;
+    @Mock private EmailOtpRepository emailOtpRepository;
+    @Mock private PasswordEncoder passwordEncoder;
+    @Mock private AuthenticationManager authenticationManager;
+    @Mock private EmailService emailService;
 
     @Test
     void loginThrottlesAfterFiveFailedAttemptsAndResetsOnClear() {
@@ -147,5 +164,28 @@ class QaHardeningTest {
     void pagingCapsPageSizeAtHundred() {
         Pageable pageable = Paging.of(0, 100000);
         assertEquals(100, pageable.getPageSize());
+    }
+
+    @Test
+    void forgotPasswordOtpRejectsNonExistentEmailBeforeIssuingOtp() {
+        JwtProperties props = new JwtProperties();
+        props.setSecret("onetutor-test-secret-key-must-be-at-least-32-bytes-long");
+        props.setAccessExpirationMs(900_000L);
+        props.setRefreshExpirationMs(604_800_000L);
+
+        AuthService realAuthService = new AuthService(
+                userRepository, refreshTokenRepository, verificationTokenRepository,
+                resetTokenRepository, emailOtpRepository, passwordEncoder,
+                authenticationManager, new JwtService(props), emailService,
+                new EmailDeliverabilityChecker(), "http://localhost:5173", false, ""
+        );
+
+        when(userRepository.findByEmail("missing@gmail.com")).thenReturn(Optional.empty());
+
+        NotFoundException ex = assertThrows(NotFoundException.class,
+                () -> realAuthService.sendPasswordResetOtp("missing@gmail.com"));
+        assertEquals("USER_NOT_FOUND", ex.getCode());
+        verifyNoInteractions(emailOtpRepository);
+        verifyNoInteractions(emailService);
     }
 }

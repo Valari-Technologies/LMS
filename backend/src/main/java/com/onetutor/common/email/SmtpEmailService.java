@@ -1,16 +1,22 @@
 package com.onetutor.common.email;
 
-import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 
 @Service
 public class SmtpEmailService implements EmailService {
@@ -21,28 +27,46 @@ public class SmtpEmailService implements EmailService {
     private final String fromAddress;
     private final String senderName;
     private final boolean mailConfigured;
+    private final String resendApiKey;
+    private final String brevoApiKey;
+    private final RestClient restClient;
 
+    @Autowired
     public SmtpEmailService(JavaMailSender mailSender,
                             @Value("${app.mail.from:no-reply@onetutor.local}") String fromAddress,
                             @Value("${app.mail.sender-name:OneTutor Academy}") String senderName,
-                            @Value("${spring.mail.username:}") String mailUsername) {
+                            @Value("${spring.mail.username:}") String mailUsername,
+                            @Value("${RESEND_API_KEY:}") String resendApiKey,
+                            @Value("${BREVO_API_KEY:}") String brevoApiKey) {
         this.mailSender = mailSender;
         this.senderName = senderName;
-        this.mailConfigured = mailUsername != null && !mailUsername.isBlank();
+        this.resendApiKey = resendApiKey != null ? resendApiKey.trim() : "";
+        this.brevoApiKey = brevoApiKey != null ? brevoApiKey.trim() : "";
+        boolean smtpReady = mailUsername != null && !mailUsername.isBlank();
+        boolean apiReady = !this.resendApiKey.isEmpty() || !this.brevoApiKey.isEmpty();
+        this.mailConfigured = smtpReady || apiReady;
+        this.restClient = RestClient.create();
 
         // If Gmail SMTP is used, the From address must match the authenticated Gmail user
-        if (this.mailConfigured && mailUsername.contains("@") && (fromAddress == null || fromAddress.isBlank() || fromAddress.endsWith(".local"))) {
+        if (smtpReady && mailUsername.contains("@") && (fromAddress == null || fromAddress.isBlank() || fromAddress.endsWith(".local"))) {
             this.fromAddress = mailUsername;
         } else {
             this.fromAddress = fromAddress;
         }
 
         // Sanitize password if whitespace was included (e.g. Google 4x4 app password "cngi xxcd uyrz gxrg")
-        if (mailSender instanceof org.springframework.mail.javamail.JavaMailSenderImpl impl) {
+        if (mailSender instanceof JavaMailSenderImpl impl) {
             if (impl.getPassword() != null && impl.getPassword().contains(" ")) {
                 impl.setPassword(impl.getPassword().replaceAll("\\s+", ""));
             }
         }
+    }
+
+    public SmtpEmailService(JavaMailSender mailSender,
+                            String fromAddress,
+                            String senderName,
+                            String mailUsername) {
+        this(mailSender, fromAddress, senderName, mailUsername, "", "");
     }
 
     @Override
@@ -313,26 +337,115 @@ public class SmtpEmailService implements EmailService {
             return;
         }
 
-        try {
-            MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
-
+        // Prefer HTTP email API (port 443) when configured — never blocked by VPS SMTP port firewalls
+        if (!resendApiKey.isEmpty()) {
             try {
-                helper.setFrom(fromAddress, senderName);
-            } catch (UnsupportedEncodingException e) {
-                helper.setFrom(fromAddress);
+                sendViaResend(to, subject, htmlContent, textFallback);
+                return;
+            } catch (Exception ex) {
+                log.warn("[RESEND ERROR] Failed to send email to {}: {}", to, ex.getMessage());
             }
-
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(textFallback, htmlContent);
-
-            mailSender.send(mimeMessage);
-            log.info("[SMTP SUCCESS] Email successfully dispatched to: {} | Subject: {}", to, subject);
-        } catch (Exception e) {
-            log.error("[SMTP ERROR] Failed to send email to {}: {}", to, e.getMessage(), e);
-            throw new RuntimeException("Email delivery failed: " + e.getMessage(), e);
         }
+        if (!brevoApiKey.isEmpty()) {
+            try {
+                sendViaBrevo(to, subject, htmlContent, textFallback);
+                return;
+            } catch (Exception ex) {
+                log.warn("[BREVO ERROR] Failed to send email to {}: {}", to, ex.getMessage());
+            }
+        }
+
+        try {
+            sendViaJavaMailSender(mailSender, to, subject, htmlContent, textFallback);
+            log.info("[SMTP SUCCESS] Email successfully dispatched to: {} | Subject: {}", to, subject);
+        } catch (Exception primaryEx) {
+            if (mailSender instanceof JavaMailSenderImpl impl && impl.getPort() == 587 && impl.getHost() != null && !impl.getHost().isBlank()) {
+                log.warn("[SMTP PORT 587 FAILED] Retrying SSL on port 465 for {}: {}", to, primaryEx.getMessage());
+                try {
+                    JavaMailSenderImpl sslSender = buildSsl465FallbackSender(impl);
+                    sendViaJavaMailSender(sslSender, to, subject, htmlContent, textFallback);
+                    log.info("[SMTP PORT 465 SUCCESS] Email dispatched via SSL fallback to: {} | Subject: {}", to, subject);
+                    return;
+                } catch (Exception fallbackEx) {
+                    log.error("[SMTP ERROR] Failed on both port 587 and port 465 for {}: {} / {}",
+                            to, primaryEx.getMessage(), fallbackEx.getMessage(), fallbackEx);
+                    throw new RuntimeException("Email delivery failed: " + fallbackEx.getMessage(), fallbackEx);
+                }
+            }
+            log.error("[SMTP ERROR] Failed to send email to {}: {}", to, primaryEx.getMessage(), primaryEx);
+            throw new RuntimeException("Email delivery failed: " + primaryEx.getMessage(), primaryEx);
+        }
+    }
+
+    private void sendViaJavaMailSender(JavaMailSender sender, String to, String subject, String htmlContent, String textFallback) throws Exception {
+        MimeMessage mimeMessage = sender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
+
+        try {
+            helper.setFrom(fromAddress, senderName);
+        } catch (UnsupportedEncodingException e) {
+            helper.setFrom(fromAddress);
+        }
+
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(textFallback, htmlContent);
+        sender.send(mimeMessage);
+    }
+
+    private JavaMailSenderImpl buildSsl465FallbackSender(JavaMailSenderImpl primary) {
+        JavaMailSenderImpl ssl = new JavaMailSenderImpl();
+        ssl.setHost(primary.getHost());
+        ssl.setPort(465);
+        ssl.setUsername(primary.getUsername());
+        ssl.setPassword(primary.getPassword());
+        ssl.setProtocol("smtp");
+        Properties props = new Properties();
+        props.put("mail.smtp.auth", "true");
+        props.put("mail.smtp.ssl.enable", "true");
+        props.put("mail.smtp.ssl.trust", primary.getHost());
+        props.put("mail.smtp.starttls.enable", "false");
+        props.put("mail.smtp.connectiontimeout", "10000");
+        props.put("mail.smtp.timeout", "10000");
+        props.put("mail.smtp.writetimeout", "10000");
+        ssl.setJavaMailProperties(props);
+        return ssl;
+    }
+
+    private void sendViaResend(String to, String subject, String htmlContent, String textFallback) {
+        Map<String, Object> body = Map.of(
+                "from", senderName + " <" + fromAddress + ">",
+                "to", List.of(to),
+                "subject", subject,
+                "html", htmlContent,
+                "text", textFallback
+        );
+        restClient.post()
+                .uri("https://api.resend.com/emails")
+                .header("Authorization", "Bearer " + resendApiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+        log.info("[RESEND SUCCESS] Email dispatched to: {} | Subject: {}", to, subject);
+    }
+
+    private void sendViaBrevo(String to, String subject, String htmlContent, String textFallback) {
+        Map<String, Object> body = Map.of(
+                "sender", Map.of("name", senderName, "email", fromAddress),
+                "to", List.of(Map.of("email", to)),
+                "subject", subject,
+                "htmlContent", htmlContent,
+                "textContent", textFallback
+        );
+        restClient.post()
+                .uri("https://api.brevo.com/v3/smtp/email")
+                .header("api-key", brevoApiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+        log.info("[BREVO SUCCESS] Email dispatched to: {} | Subject: {}", to, subject);
     }
 
     private String buildOtpEmailLayout(String headerTitle, String greeting, String action, String otp) {

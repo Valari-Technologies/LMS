@@ -12,6 +12,9 @@ import java.io.FileReader;
 public class OneTutorApplication {
 
     public static void main(String[] args) {
+        if (System.getProperty("java.net.preferIPv4Stack") == null) {
+            System.setProperty("java.net.preferIPv4Stack", "true");
+        }
         loadEnv();
         SpringApplication.run(OneTutorApplication.class, args);
     }

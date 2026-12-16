@@ -104,11 +104,21 @@ export default function FloatingAuthModal() {
   const regOtpRef = useRef(null);
   const forgotOtpRef = useRef(null);
 
-  // Reset transient alerts when switching tab
+  // Reset transient alerts and multi-step OTP flows when switching tabs
   useEffect(() => {
     setError('');
     setSuccessMsg('');
     setTouched({});
+    setForgotStep(1);
+    setForgotOtp('');
+    setForgotNewPassword('');
+    setForgotConfirmPassword('');
+    setForgotOtpDelivery(null);
+    if (activeTab !== 'register') {
+      setRegStep(1);
+      setRegOtp('');
+      setRegOtpDelivery(null);
+    }
   }, [activeTab]);
 
   // Sync session-kicked notice when modal opens; reset transient state when modal closes
@@ -125,6 +135,15 @@ export default function FloatingAuthModal() {
       setError('');
       setSuccessMsg('');
       setTouched({});
+      setForgotStep(1);
+      setForgotEmail('');
+      setForgotOtp('');
+      setForgotNewPassword('');
+      setForgotConfirmPassword('');
+      setForgotOtpDelivery(null);
+      setRegStep(1);
+      setRegOtp('');
+      setRegOtpDelivery(null);
     }
   }, [authModalOpen]);
 
@@ -394,7 +413,7 @@ export default function FloatingAuthModal() {
     const resolvedEmail = withDefaultEmailDomain(forgotEmail);
     setForgotEmail(resolvedEmail);
     markTouched('forgotEmail');
-    if (!isValidEmail(resolvedEmail)) {
+    if (!forgotEmail.trim() || !isValidEmail(resolvedEmail)) {
       return;
     }
     setError('');
@@ -406,7 +425,7 @@ export default function FloatingAuthModal() {
       setForgotCountdown(60);
       setForgotCanResend(false);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send recovery code.');
+      setError(resolveAuthErrorMessage(err, 'Failed to send recovery code.'));
     } finally {
       setSubmitting(false);
     }
@@ -603,7 +622,16 @@ export default function FloatingAuthModal() {
                   <label className="ot-auth-label" style={{ margin: 0 }}>Password</label>
                   <button
                     type="button"
-                    onClick={() => { setAuthModalTab('forgot'); setForgotEmail(withDefaultEmailDomain(loginEmail)); setError(''); }}
+                    onClick={() => {
+                      setForgotStep(1);
+                      setForgotOtp('');
+                      setForgotNewPassword('');
+                      setForgotConfirmPassword('');
+                      setForgotOtpDelivery(null);
+                      setForgotEmail(loginEmail.trim() ? withDefaultEmailDomain(loginEmail) : '');
+                      setAuthModalTab('forgot');
+                      setError('');
+                    }}
                     className="ot-auth-link-btn"
                   >
                     Forgot password?
@@ -924,7 +952,7 @@ export default function FloatingAuthModal() {
                     type="email"
                     inputMode="email"
                     autoComplete="email"
-                    className={`ot-auth-input${touched.forgotEmail && getEmailError(forgotEmail) ? ' input-invalid' : ''}`}
+                    className={`ot-auth-input${touched.forgotEmail && (!forgotEmail.trim() || getEmailError(forgotEmail)) ? ' input-invalid' : ''}`}
                     placeholder="name@gmail.com"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(sanitizeEmailInput(e.target.value))}
@@ -932,9 +960,9 @@ export default function FloatingAuthModal() {
                     required
                     autoFocus
                   />
-                  {touched.forgotEmail && getEmailError(forgotEmail) && (
+                  {touched.forgotEmail && (!forgotEmail.trim() ? 'Please enter your registered email address.' : getEmailError(forgotEmail)) && (
                     <div style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 600, marginTop: '4px' }}>
-                      {getEmailError(forgotEmail)}
+                      {!forgotEmail.trim() ? 'Please enter your registered email address.' : getEmailError(forgotEmail)}
                     </div>
                   )}
                 </div>
@@ -957,7 +985,20 @@ export default function FloatingAuthModal() {
                     </>
                   ) : (
                     <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0 }}>
-                      Enter verification code sent to <strong style={{ color: '#0f172a' }}>{forgotEmail}</strong>
+                      Enter verification code sent to <strong style={{ color: '#0f172a' }}>{forgotEmail}</strong>{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotStep(1);
+                          setForgotOtp('');
+                          setForgotOtpDelivery(null);
+                          setError('');
+                        }}
+                        className="ot-auth-link-btn"
+                        style={{ fontSize: '0.82rem', marginLeft: '4px' }}
+                      >
+                        Change email
+                      </button>
                     </p>
                   )}
                 </div>
@@ -1078,7 +1119,15 @@ export default function FloatingAuthModal() {
             <div style={{ textAlign: 'center', marginTop: '18px', fontSize: '0.86rem' }}>
               <button
                 type="button"
-                onClick={() => { setAuthModalTab('login'); setError(''); }}
+                onClick={() => {
+                  setForgotStep(1);
+                  setForgotOtp('');
+                  setForgotNewPassword('');
+                  setForgotConfirmPassword('');
+                  setForgotOtpDelivery(null);
+                  setAuthModalTab('login');
+                  setError('');
+                }}
                 className="ot-auth-link-btn"
                 style={{ fontWeight: 700 }}
               >
