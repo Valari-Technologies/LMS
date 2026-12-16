@@ -8,7 +8,7 @@ import com.onetutor.courses.dto.CourseRequest;
 import com.onetutor.courses.service.CourseService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -31,7 +31,7 @@ public class CourseController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
             @AuthenticationPrincipal User actor) {
-        return ApiResponse.ok(courseService.adminList(status, PageRequest.of(page, size), actor));
+        return ApiResponse.ok(courseService.adminList(status, Paging.of(page, size), actor));
     }
 
     /** Public catalog (SRS 23) — published courses only, search + category filter. */
@@ -41,7 +41,7 @@ public class CourseController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long categoryId) {
-        return ApiResponse.ok(courseService.browseCatalog(search, categoryId, PageRequest.of(page, size)));
+        return ApiResponse.ok(courseService.browseCatalog(search, categoryId, Paging.of(page, size)));
     }
 
     @GetMapping("/{id}")

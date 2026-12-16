@@ -415,6 +415,15 @@ export default function StudentDashboard() {
                   className={`ot-banner-slide ${isActive ? 'active' : ''}`}
                   onClick={() => handleBannerClick(banner.ctaLink)}
                   style={{ cursor: banner.ctaLink ? 'pointer' : 'default' }}
+                  role={banner.ctaLink ? 'button' : undefined}
+                  tabIndex={banner.ctaLink && isActive ? 0 : -1}
+                  aria-label={banner.ctaLink ? (banner.title || 'View banner') : undefined}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && banner.ctaLink) {
+                      e.preventDefault();
+                      handleBannerClick(banner.ctaLink);
+                    }
+                  }}
                 >
                   <img
                     src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl)}

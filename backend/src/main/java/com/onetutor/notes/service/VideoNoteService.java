@@ -114,7 +114,8 @@ public class VideoNoteService {
         }
 
         if (req.text() != null) {
-            note.setText(req.text().trim());
+            String trimmedText = req.text().trim();
+            note.setText(trimmedText.isEmpty() ? null : trimmedText);
         }
         if (req.audioUrl() != null) {
             note.setAudioUrl(req.audioUrl().trim().isEmpty() ? null : req.audioUrl().trim());
@@ -127,6 +128,11 @@ public class VideoNoteService {
         }
         if (req.fileName() != null) {
             note.setFileName(req.fileName().trim().isEmpty() ? null : req.fileName().trim());
+        }
+
+        if ((note.getText() == null || note.getText().isBlank())
+                && note.getAudioUrl() == null && note.getImageUrl() == null && note.getFileUrl() == null) {
+            throw new IllegalArgumentException("Note must contain text, voice recording, photo/image, or attached document");
         }
 
         if (req.noteType() != null && !req.noteType().isBlank()) {

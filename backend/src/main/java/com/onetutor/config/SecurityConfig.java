@@ -90,7 +90,6 @@ public class SecurityConfig {
                         "/api/v1/auth/**",
                         "/api/v1/contact",
                         "/api/v1/contact/**",
-                        "/api/v1/coupons/**",
                         "/api/v1/payments/razorpay/config",
                         "/api/v1/payments/razorpay/webhook",
                         "/api/v1/zoom/webhook",
@@ -100,6 +99,11 @@ public class SecurityConfig {
                         "/swagger-ui.html",
                         "/actuator/health"
                 ).permitAll()
+                // Coupon validation is called from the checkout page before login (no
+                // code/discount data is exposed); the coupon *list* is not public — it
+                // leaks active codes, usage limits and the creating admin's name, so it
+                // now falls through to the authenticated default below.
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/coupons/validate").permitAll()
                 // Public catalog browsing & media file streaming
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/courses/**").permitAll()
                 // Course curriculum preview (section -> lesson list) for anonymous visitors;

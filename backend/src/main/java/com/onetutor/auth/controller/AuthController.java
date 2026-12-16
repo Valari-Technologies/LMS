@@ -95,6 +95,12 @@ public class AuthController {
                 "If an account with that email exists, a reset link has been sent.", null));
     }
 
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+        authService.resetPassword(req.token(), req.newPassword());
+        return ResponseEntity.ok(ApiResponse.ok("Password reset successfully. You can now log in.", null));
+    }
+
     @PostMapping("/google/prepare")
     public ResponseEntity<ApiResponse<GooglePrepareResponse>> prepareGoogle(@Valid @RequestBody GoogleAuthRequest req) {
         GooglePrepareResponse response = authService.prepareGoogleAuth(req);

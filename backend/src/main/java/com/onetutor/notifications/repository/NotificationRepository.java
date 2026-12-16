@@ -28,7 +28,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     @Modifying
     @Query("DELETE FROM Notification n WHERE n.user.id = :userId AND n.id = :id")
-    void deleteByUserIdAndId(@Param("userId") Long userId, @Param("id") Long id);
+    long deleteByUserIdAndId(@Param("userId") Long userId, @Param("id") Long id);
 
     @Modifying
     @Query("DELETE FROM Notification n WHERE n.user.id = :userId AND n.type = com.onetutor.notifications.entity.NotificationType.COMMUNITY AND n.linkUrl = :linkUrl")

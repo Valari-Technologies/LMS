@@ -429,7 +429,13 @@ export default function FloatingAuthModal() {
 
   return (
     <div className="ot-auth-modal-overlay" onClick={closeAuthModal}>
-      <div className="ot-auth-modal-card" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="ot-auth-modal-card"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ot-auth-modal-title"
+      >
         {/* Close button */}
         <button
           type="button"
@@ -444,7 +450,7 @@ export default function FloatingAuthModal() {
         {/* Header Logo & Title */}
         <div className="ot-auth-header">
           <img src={oneTutorBrandImg} alt="OneTutor" className="ot-auth-logo" />
-          <h2 className="ot-auth-title">
+          <h2 className="ot-auth-title" id="ot-auth-modal-title">
             {pendingGoogle && 'Complete Sign Up'}
             {!pendingGoogle && activeTab === 'login' && 'Welcome Back'}
             {!pendingGoogle && activeTab === 'register' && 'Create Your Account'}
@@ -532,12 +538,12 @@ export default function FloatingAuthModal() {
               <span>or sign in with email</span>
             </div>
 
-            <form onSubmit={handleLoginSubmit}>
+            <form onSubmit={handleLoginSubmit} noValidate>
               <div className="ot-auth-form-group">
                 <label className="ot-auth-label">Email Address</label>
                 <div className="ot-auth-input-wrap">
                   <input
-                    type="text"
+                    type="email"
                     inputMode="email"
                     autoComplete="email"
                     className={`ot-auth-input${touched.loginEmail && getEmailError(loginEmail) ? ' input-invalid' : ''}`}
@@ -653,7 +659,7 @@ export default function FloatingAuthModal() {
                   <span>or register with email</span>
                 </div>
 
-                <form onSubmit={handleRegisterSendOtp}>
+                <form onSubmit={handleRegisterSendOtp} noValidate>
                   <div className="ot-auth-form-group">
                     <label className="ot-auth-label">Full Name</label>
                     <input
@@ -676,7 +682,7 @@ export default function FloatingAuthModal() {
                   <div className="ot-auth-form-group">
                     <label className="ot-auth-label">Email Address</label>
                     <input
-                      type="text"
+                      type="email"
                       inputMode="email"
                       autoComplete="email"
                       className={`ot-auth-input${touched.regEmail && getEmailError(regEmail) ? ' input-invalid' : ''}`}
@@ -875,11 +881,11 @@ export default function FloatingAuthModal() {
         {activeTab === 'forgot' && (
           <div className="ot-auth-tab-content">
             {forgotStep === 1 && (
-              <form onSubmit={handleForgotSendOtp}>
+              <form onSubmit={handleForgotSendOtp} noValidate>
                 <div className="ot-auth-form-group">
                   <label className="ot-auth-label">Registered Email</label>
                   <input
-                    type="text"
+                    type="email"
                     inputMode="email"
                     autoComplete="email"
                     className={`ot-auth-input${touched.forgotEmail && getEmailError(forgotEmail) ? ' input-invalid' : ''}`}

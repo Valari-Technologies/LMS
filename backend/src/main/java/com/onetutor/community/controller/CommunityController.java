@@ -10,7 +10,7 @@ import com.onetutor.community.service.CommunityService;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -48,7 +48,7 @@ public class CommunityController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal User actor) {
-        return ApiResponse.ok(communityService.getMessages(courseId, PageRequest.of(page, size), actor));
+        return ApiResponse.ok(communityService.getMessages(courseId, Paging.of(page, size), actor));
     }
 
     /** Polling — returns messages with id > afterId (for live updates). */

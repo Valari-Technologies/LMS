@@ -5,6 +5,7 @@ import com.onetutor.common.ApiResponse;
 import com.onetutor.users.dto.UpdateProfileRequest;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +35,7 @@ public class UserController {
 
     @PutMapping("/me")
     public ApiResponse<UserSummary> updateProfile(@AuthenticationPrincipal User user,
-                                                  @RequestBody UpdateProfileRequest req) {
+                                                  @Valid @RequestBody UpdateProfileRequest req) {
         return ApiResponse.ok("Profile updated successfully", userService.updateProfile(user, req));
     }
 

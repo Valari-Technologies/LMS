@@ -116,7 +116,7 @@ export default function TeachPage() {
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Full Name *</label>
                 <input
@@ -132,7 +132,7 @@ export default function TeachPage() {
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Email Address *</label>
                 <input
-                  type="text"
+                  type="email"
                   inputMode="email"
                   autoComplete="email"
                   required

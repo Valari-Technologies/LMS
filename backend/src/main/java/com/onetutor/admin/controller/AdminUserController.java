@@ -8,7 +8,7 @@ import com.onetutor.users.dto.UserResponse;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +30,7 @@ public class AdminUserController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(userService.listStudents(search, status, PageRequest.of(page, size)));
+        return ApiResponse.ok(userService.listStudents(search, status, Paging.of(page, size)));
     }
 
     @GetMapping("/students/online-count")
@@ -57,7 +57,7 @@ public class AdminUserController {
     public ApiResponse<PageResponse<UserResponse>> listAdmins(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(userService.listAdmins(PageRequest.of(page, size)));
+        return ApiResponse.ok(userService.listAdmins(Paging.of(page, size)));
     }
 
     @PostMapping("/admins")

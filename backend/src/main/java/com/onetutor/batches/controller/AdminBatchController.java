@@ -7,7 +7,7 @@ import com.onetutor.common.ApiResponse;
 import com.onetutor.common.PageResponse;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,7 +40,7 @@ public class AdminBatchController {
         }
         Long trainerScope = "trainer".equals(actor.getRole().name()) ? actor.getId() : null;
         return ApiResponse.ok(batchService.adminList(courseId, batchStatus, search, trainerScope,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
+                Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
     }
 
     @PostMapping
@@ -84,7 +84,7 @@ public class AdminBatchController {
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal User actor) {
         return ApiResponse.ok(batchService.listBatchStudents(id,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt")), actor));
+                Paging.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt")), actor));
     }
 
     @DeleteMapping("/{id}/students/{enrollmentId}")

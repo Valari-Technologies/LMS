@@ -301,8 +301,11 @@ public class NotificationService {
 
     @Transactional
     public void deleteNotification(Long id, User user) {
-        if (id != null && user != null) {
-            notificationRepository.deleteByUserIdAndId(user.getId(), id);
+        long deleted = (id != null && user != null)
+                ? notificationRepository.deleteByUserIdAndId(user.getId(), id)
+                : 0;
+        if (deleted == 0) {
+            throw new NotFoundException("NOTIFICATION_NOT_FOUND", "Notification not found with id: " + id);
         }
     }
 

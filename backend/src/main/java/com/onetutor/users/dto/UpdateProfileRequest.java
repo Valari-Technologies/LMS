@@ -3,12 +3,15 @@ package com.onetutor.users.dto;
 import com.onetutor.common.validation.ValidPhoneNumber;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record UpdateProfileRequest(
-        @Pattern(regexp = "^$|^[A-Za-z\\u00C0-\\u024F]+(?:[\\s'.\\-][A-Za-z\\u00C0-\\u024F]+)*$",
+        @Size(max = 100, message = "Name must be at most 100 characters")
+        @Pattern(regexp = "^[A-Za-z\\u00C0-\\u024F]+(?:[\\s'.\\-][A-Za-z\\u00C0-\\u024F]+)*$",
                 message = "Name must contain letters only (no numbers, symbols, or tags)")
         String name,
+        @Size(max = 500, message = "Profile image URL is too long")
         String profileImage,
         String currentPassword,
         @Pattern(regexp = "^$|^(?=.*[A-Za-z])(?=.*\\d).{8,}$",

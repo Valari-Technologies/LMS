@@ -318,7 +318,7 @@ export default function ContactPage() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
                     <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--ud-black)', margin: 0 }}>
                       Send Us a Message
@@ -380,7 +380,7 @@ export default function ContactPage() {
                       )}
                     </label>
                     <input
-                      type="text"
+                      type="email"
                       inputMode="email"
                       autoComplete="email"
                       required

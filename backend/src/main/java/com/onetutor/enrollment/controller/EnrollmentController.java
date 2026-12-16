@@ -6,7 +6,7 @@ import com.onetutor.enrollment.dto.EnrollmentResponse;
 import com.onetutor.enrollment.dto.MyCourseResponse;
 import com.onetutor.enrollment.service.EnrollmentService;
 import com.onetutor.users.entity.User;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -38,7 +38,7 @@ public class EnrollmentController {
             @AuthenticationPrincipal User student,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(enrollmentService.myCourses(student, PageRequest.of(page, size)));
+        return ApiResponse.ok(enrollmentService.myCourses(student, Paging.of(page, size)));
     }
 
     @GetMapping("/admin/enrollments/by-course/{courseId}")
@@ -47,7 +47,7 @@ public class EnrollmentController {
             @PathVariable Long courseId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(enrollmentService.byCourse(courseId, PageRequest.of(page, size)));
+        return ApiResponse.ok(enrollmentService.byCourse(courseId, Paging.of(page, size)));
     }
 
     @GetMapping("/admin/enrollments/by-student/{studentId}")
@@ -56,6 +56,6 @@ public class EnrollmentController {
             @PathVariable Long studentId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(enrollmentService.byStudent(studentId, PageRequest.of(page, size)));
+        return ApiResponse.ok(enrollmentService.byStudent(studentId, Paging.of(page, size)));
     }
 }

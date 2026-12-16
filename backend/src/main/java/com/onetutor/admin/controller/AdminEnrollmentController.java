@@ -16,9 +16,10 @@ import com.onetutor.notifications.service.NotificationService;
 import com.onetutor.payment.entity.Payment;
 import com.onetutor.payment.repository.PaymentRepository;
 import com.onetutor.users.entity.User;
+import com.onetutor.common.Paging;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -80,7 +81,7 @@ public class AdminEnrollmentController {
         }
 
         String q = (search == null || search.isBlank()) ? null : search.trim();
-        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt"));
+        Pageable pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt"));
 
         Page<Enrollment> result;
 

@@ -8,7 +8,8 @@ import com.onetutor.contact.dto.ContactStatsResponse;
 import com.onetutor.contact.service.ContactService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,7 +33,7 @@ public class AdminContactController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageRequest = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return ApiResponse.ok(contactService.searchAdminMessages(status, search, pageRequest));
     }
 

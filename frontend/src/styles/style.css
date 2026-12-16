@@ -7913,6 +7913,22 @@ h6,
   flex-shrink: 0;
 }
 
+/* Header: collapse the inline nav links, global search bar, and
+   notifications/admin-console icons into the hamburger menu + mobile
+   search icon earlier than the generic 900px breakpoint above. Without
+   this, the un-shrinkable nav-link group plus the search bar's 200px
+   min-width force the header past 1200px wide on laptop-sized screens,
+   pushing the search box, bell, and avatar menu off-screen. */
+@media (max-width: 1250px) {
+  .ud-header .desktop-only {
+    display: none !important;
+  }
+
+  .ud-header .mobile-only {
+    display: flex !important;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1100px) {
   .ot-popular-cards-grid {

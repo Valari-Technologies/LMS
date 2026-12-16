@@ -8,7 +8,7 @@ import com.onetutor.community.dto.TutorDoubtThreadResponse;
 import com.onetutor.community.service.TutorDoubtService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -58,7 +58,7 @@ public class TutorDoubtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal User actor) {
-        return ApiResponse.ok(doubtService.getStudentDoubtMessages(courseId, PageRequest.of(page, size), actor));
+        return ApiResponse.ok(doubtService.getStudentDoubtMessages(courseId, Paging.of(page, size), actor));
     }
 
     /** Student: Poll new doubt messages for this course. */
@@ -107,7 +107,7 @@ public class TutorDoubtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal User actor) {
-        return ApiResponse.ok(doubtService.getStudentThreadMessages(courseId, studentId, PageRequest.of(page, size), actor));
+        return ApiResponse.ok(doubtService.getStudentThreadMessages(courseId, studentId, Paging.of(page, size), actor));
     }
 
     /** Tutor / Admin: Poll messages for a student doubt thread. */

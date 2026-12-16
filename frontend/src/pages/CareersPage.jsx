@@ -306,7 +306,7 @@ export default function CareersPage() {
                   </button>
                 </div>
 
-                <form onSubmit={handleSubmitApplication} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <form onSubmit={handleSubmitApplication} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Full Name *</label>
                     <input
@@ -321,7 +321,7 @@ export default function CareersPage() {
                   <div>
                     <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Email Address *</label>
                     <input
-                      type="text"
+                      type="email"
                       inputMode="email"
                       autoComplete="email"
                       required

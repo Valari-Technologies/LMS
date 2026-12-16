@@ -7,7 +7,7 @@ import com.onetutor.common.ApiResponse;
 import com.onetutor.common.PageResponse;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -35,7 +35,7 @@ public class CategoryController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Boolean includeArchived) {
-        return ApiResponse.ok(categoryService.list(search, status, includeArchived, PageRequest.of(page, size)));
+        return ApiResponse.ok(categoryService.list(search, status, includeArchived, Paging.of(page, size)));
     }
 
     @GetMapping("/{id}")

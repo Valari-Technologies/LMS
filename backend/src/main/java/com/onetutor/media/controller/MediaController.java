@@ -9,7 +9,7 @@ import com.onetutor.users.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.Resource;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -67,7 +67,7 @@ public class MediaController {
             @RequestParam(required = false) String source,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size) {
-        return ApiResponse.ok(mediaService.list(search, source, PageRequest.of(page, size)));
+        return ApiResponse.ok(mediaService.list(search, source, Paging.of(page, size)));
     }
 
     @GetMapping("/admin/media/{id}")

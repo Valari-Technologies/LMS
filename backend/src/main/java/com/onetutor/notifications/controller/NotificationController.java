@@ -5,7 +5,7 @@ import com.onetutor.common.PageResponse;
 import com.onetutor.notifications.dto.NotificationResponse;
 import com.onetutor.notifications.service.NotificationService;
 import com.onetutor.users.entity.User;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,7 +26,7 @@ public class NotificationController {
             @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(notificationService.listForUser(user, PageRequest.of(page, size)));
+        return ApiResponse.ok(notificationService.listForUser(user, Paging.of(page, size)));
     }
 
     @GetMapping("/unread-count")

@@ -8,7 +8,7 @@ import com.onetutor.live.service.LiveSessionService;
 import com.onetutor.media.service.CloudinaryService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -78,7 +78,7 @@ public class AdminLiveSessionController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal User actor) {
-        return ApiResponse.ok(liveSessionService.adminList(courseId, batchId, status, PageRequest.of(page, size), actor));
+        return ApiResponse.ok(liveSessionService.adminList(courseId, batchId, status, Paging.of(page, size), actor));
     }
 
     @GetMapping("/upcoming-count")

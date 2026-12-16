@@ -7,8 +7,9 @@ import com.onetutor.enrollment.entity.Enrollment;
 import com.onetutor.enrollment.entity.EnrollmentStatus;
 import com.onetutor.enrollment.repository.EnrollmentRepository;
 import com.onetutor.progress.service.ProgressService;
+import com.onetutor.common.Paging;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +41,7 @@ public class AdminProgressController {
             @RequestParam(defaultValue = "20") int size) {
 
         String q = (search == null || search.isBlank()) ? null : search.trim();
-        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt"));
+        Pageable pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "enrolledAt"));
 
         Page<Enrollment> enrollments;
         if (q != null && categoryId != null) {

@@ -5,7 +5,7 @@ import com.onetutor.audit.entity.AuditLog;
 import com.onetutor.audit.repository.AuditLogRepository;
 import com.onetutor.common.ApiResponse;
 import com.onetutor.common.PageResponse;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +35,7 @@ public class AuditLogController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String entityType) {
 
-        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         var result = (entityType == null || entityType.isBlank())
                 ? auditLogRepository.findAllByOrderByCreatedAtDesc(pageable)
                 : auditLogRepository.findByEntityTypeOrderByCreatedAtDesc(entityType, pageable);

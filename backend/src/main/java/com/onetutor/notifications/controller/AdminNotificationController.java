@@ -7,7 +7,7 @@ import com.onetutor.notifications.dto.BroadcastResponse;
 import com.onetutor.notifications.service.NotificationService;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
+import com.onetutor.common.Paging;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -43,6 +43,6 @@ public class AdminNotificationController {
     public ApiResponse<PageResponse<BroadcastResponse>> listBroadcasts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(notificationService.listBroadcasts(PageRequest.of(page, size)));
+        return ApiResponse.ok(notificationService.listBroadcasts(Paging.of(page, size)));
     }
 }
