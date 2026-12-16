@@ -52,13 +52,22 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          scp backend/target/onetutor-backend-0.1.0.jar \
-            "$VPS_USER@$VPS_HOST:/home/onetutor-deploy/incoming/onetutor-backend-0.1.0.jar"
+          for attempt in 1 2 3; do
+            echo "Uploading JAR (attempt $attempt/3)..."
+            if scp -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=6 \
+              backend/target/onetutor-backend-0.1.0.jar \
+              "$VPS_USER@$VPS_HOST:/home/onetutor-deploy/incoming/onetutor-backend-0.1.0.jar"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
 
       - name: Deploy Backend
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          ssh "$VPS_USER@$VPS_HOST" \
+          ssh -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=6 \
+            "$VPS_USER@$VPS_HOST" \
             "sudo /usr/local/sbin/deploy-onetutor-backend.sh"
