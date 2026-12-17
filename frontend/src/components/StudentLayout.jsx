@@ -4,8 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadNotificationCount, getNotifications, markNotificationRead, markAllNotificationsRead } from '../api/notifications';
 import { getUnreadChatCount } from '../api/community';
-import { listCategories } from '../api/categories';
-import { browseCourses } from '../api/courses';
+import { useCourses, useCategories } from '../hooks/usePublicCatalog';
 import { getLiveSessions } from '../api/live';
 import SearchBox from './SearchBox';
 import CommunityToastNotifier from './CommunityToastNotifier';
@@ -21,8 +20,8 @@ export default function StudentLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [categories, setCategories] = useState([]);
-  const [courses, setCourses] = useState([]);
+  const { categories } = useCategories({ size: 100 });
+  const { courses } = useCourses({ size: 100 });
   const [hoveredCategoryId, setHoveredCategoryId] = useState(null);
   const [showCategories, setShowCategories] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -47,22 +46,6 @@ export default function StudentLayout() {
   const userMenuRef = useRef(null);
   const notifRef = useRef(null);
   const prevUnreadCountRef = useRef(null);
-
-  useEffect(() => {
-    listCategories({ size: 100 })
-      .then(res => {
-        const catList = res?.content || (Array.isArray(res) ? res : []);
-        setCategories(catList);
-        if (catList.length > 0) {
-          setHoveredCategoryId(catList[0].id);
-        }
-      })
-      .catch(() => {});
-
-    browseCourses({ size: 100 })
-      .then(res => setCourses(res?.content || (Array.isArray(res) ? res : [])))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -638,7 +621,11 @@ export default function StudentLayout() {
 
       {/* Global Search Bar with Live Suggestions (Desktop only) */}
       <div className={`desktop-only ud-header-search-wrap ${!user ? 'ud-header-search-logged-out' : ''}`}>
-        <SearchBox isMobileModal={false} />
+        <SearchBox
+          isMobileModal={false}
+          initialCourses={courses}
+          initialCategories={categories}
+        />
       </div>
 
       {/* Right Navigation Actions */}
@@ -1107,11 +1094,15 @@ export default function StudentLayout() {
       {/* ====================================================================
           AMAZON-STYLE MOBILE SEARCH MODAL OVERLAY
           ==================================================================== */}
-      <SearchBox
-        isMobileModal={true}
-        isOpen={mobileSearchOpen}
-        onClose={() => setMobileSearchOpen(false)}
-      />
+      {mobileSearchOpen && (
+        <SearchBox
+          isMobileModal={true}
+          isOpen={mobileSearchOpen}
+          onClose={() => setMobileSearchOpen(false)}
+          initialCourses={courses}
+          initialCategories={categories}
+        />
+      )}
 
       {/* ====================================================================
           MOBILE SLIDE-OVER NAVIGATION DRAWER

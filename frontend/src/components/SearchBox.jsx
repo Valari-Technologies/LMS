@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { browseCourses } from '../api/courses';
-import { listCategories } from '../api/categories';
+import { useCourses, useCategories } from '../hooks/usePublicCatalog';
 import {
   recordSearch,
   recordCourseSearch,
@@ -56,15 +55,22 @@ const DEFAULT_POPULAR_TOPICS = [
 export default function SearchBox({
   isMobileModal = false,
   isOpen = false,
-  onClose = () => {}
+  onClose = () => {},
+  initialCourses,
+  initialCategories,
 }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [courses, setCourses] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [analyticsVersion, setAnalyticsVersion] = useState(0);
+
+  const shouldFetchCourses = initialCourses === undefined;
+  const shouldFetchCategories = initialCategories === undefined;
+  const { courses: fetchedCourses } = useCourses({ size: 100 }, { enabled: shouldFetchCourses });
+  const { categories: fetchedCategories } = useCategories({ size: 100 }, { enabled: shouldFetchCategories });
+  const courses = initialCourses !== undefined ? initialCourses : fetchedCourses;
+  const categories = initialCategories !== undefined ? initialCategories : fetchedCategories;
 
   const inputRef = useRef(null);
   const containerRef = useRef(null);
@@ -89,17 +95,6 @@ export default function SearchBox({
   const dynamicPopularTopics = useMemo(() => {
     return getTopSearchQueries(8);
   }, [analyticsVersion]);
-
-  // Preload courses & categories for instant suggestions
-  useEffect(() => {
-    browseCourses({ size: 100 })
-      .then(res => setCourses(res?.content || []))
-      .catch(() => {});
-
-    listCategories({ size: 100 })
-      .then(res => setCategories(res?.content || []))
-      .catch(() => {});
-  }, []);
 
   // Autofocus input when mobile modal opens
   useEffect(() => {

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { browseCourses } from '../../api/courses';
-import { listCategories } from '../../api/categories';
+import { useCategories } from '../../hooks/usePublicCatalog';
 import { myCourses } from '../../api/enrollment';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
@@ -50,12 +50,13 @@ function getCategoryStyle(cat, index) {
 
 export default function CourseCatalogPage() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
   const initialCatId = searchParams.get('categoryId') || '';
 
   const [courses, setCourses] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const { categories } = useCategories({ size: 100 });
   const [enrolledIds, setEnrolledIds] = useState(new Set());
   const [search, setSearch] = useState(initialSearch);
   const [categoryId, setCategoryId] = useState(initialCatId);
@@ -85,11 +86,7 @@ export default function CourseCatalogPage() {
   }, [searchParams, categories]);
 
   useEffect(() => {
-    listCategories({ size: 100 })
-      .then(data => setCategories(data?.content || []))
-      .catch(() => {});
-
-    if (user) {
+    if (userId) {
       myCourses({ size: 100 })
         .then(data => {
           const ids = new Set((data?.content || []).map(c => String(c.courseId)));
@@ -99,7 +96,7 @@ export default function CourseCatalogPage() {
     } else {
       setEnrolledIds(new Set());
     }
-  }, [user]);
+  }, [userId]);
 
   const fetchCourses = useCallback((showSpinner = true) => {
     if (showSpinner) setLoading(true);

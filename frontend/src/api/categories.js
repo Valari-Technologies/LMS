@@ -1,10 +1,14 @@
-import { api } from './client';
-import { cachedGet } from '../utils/requestCache';
+import { api } from './client.js';
+import { cachedGet, stableSerialize, DEFAULT_STALE_TIME_MS } from '../utils/requestCache.js';
 
-export async function listCategories(params = {}) {
-  const key = `categories:list:${JSON.stringify(params)}`;
+export function getCategoriesCacheKey(params = {}) {
+  return `categories:list:${stableSerialize(params)}`;
+}
+
+export async function listCategories(params = {}, options = {}) {
+  const key = getCategoriesCacheKey(params);
   return cachedGet(key, async () => {
     const res = await api.get('/categories', { params });
     return res.data.data;
-  }, { ttlMs: 15000 });
+  }, { ttlMs: DEFAULT_STALE_TIME_MS, force: options.force });
 }

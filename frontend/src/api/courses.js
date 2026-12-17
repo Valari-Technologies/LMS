@@ -1,13 +1,17 @@
-import { api } from './client';
-import { emitSyncEvent, SYNC_EVENTS } from '../utils/syncEvents';
-import { cachedGet, invalidateCache } from '../utils/requestCache';
+import { api } from './client.js';
+import { emitSyncEvent, SYNC_EVENTS } from '../utils/syncEvents.js';
+import { cachedGet, invalidateCache, stableSerialize, DEFAULT_STALE_TIME_MS } from '../utils/requestCache.js';
 
-export async function browseCourses(params = {}) {
-  const key = `courses:browse:${JSON.stringify(params)}`;
+export function getBrowseCoursesCacheKey(params = {}) {
+  return `courses:browse:${stableSerialize(params)}`;
+}
+
+export async function browseCourses(params = {}, options = {}) {
+  const key = getBrowseCoursesCacheKey(params);
   return cachedGet(key, async () => {
     const res = await api.get('/courses', { params });
     return res.data.data;
-  }, { ttlMs: 10000 });
+  }, { ttlMs: DEFAULT_STALE_TIME_MS, force: options.force });
 }
 
 export async function listAdminCourses(params = {}) {
@@ -20,7 +24,7 @@ export async function getCourse(id) {
   return cachedGet(key, async () => {
     const res = await api.get(`/courses/${id}`);
     return res.data.data;
-  }, { ttlMs: 5000 });
+  }, { ttlMs: DEFAULT_STALE_TIME_MS });
 }
 
 export async function previewCourse(id) {

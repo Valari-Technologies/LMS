@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+const BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
 
 // Access/refresh tokens live in httpOnly cookies set by the backend (AuthCookieService) —
 // never in localStorage, never readable by JS. withCredentials makes the browser send

@@ -1,11 +1,15 @@
-import { api } from './client';
-import { cachedGet, invalidateCache } from '../utils/requestCache';
+import { api } from './client.js';
+import { cachedGet, invalidateCache, DEFAULT_STALE_TIME_MS } from '../utils/requestCache.js';
+import { emitSyncEvent, SYNC_EVENTS } from '../utils/syncEvents.js';
 
-export async function getActiveBanners() {
-  return cachedGet('banners:active', async () => {
+export const ACTIVE_BANNERS_CACHE_KEY = 'banners:active';
+export const PROMO_BANNER_CACHE_KEY = 'banners:promo';
+
+export async function getActiveBanners(options = {}) {
+  return cachedGet(ACTIVE_BANNERS_CACHE_KEY, async () => {
     const res = await api.get('/banners/active');
     return res.data.data;
-  }, { ttlMs: 10000 });
+  }, { ttlMs: DEFAULT_STALE_TIME_MS, force: options.force });
 }
 
 export async function listAdminBanners() {
@@ -17,8 +21,6 @@ export async function getBanner(id) {
   const res = await api.get(`/admin/banners/${id}`);
   return res.data.data;
 }
-
-import { emitSyncEvent, SYNC_EVENTS } from '../utils/syncEvents';
 
 export async function createBanner(payload) {
   const res = await api.post('/admin/banners', payload);
@@ -61,11 +63,11 @@ export async function uploadBannerImage(file) {
 
 // --- PROMO BANNER (Course Section Footer) ---
 
-export async function getPromoBanner() {
-  return cachedGet('banners:promo', async () => {
+export async function getPromoBanner(options = {}) {
+  return cachedGet(PROMO_BANNER_CACHE_KEY, async () => {
     const res = await api.get('/banners/promo');
     return res.data.data;
-  }, { ttlMs: 10000 });
+  }, { ttlMs: DEFAULT_STALE_TIME_MS, force: options.force });
 }
 
 export async function listAdminPromoBanners() {
@@ -80,18 +82,21 @@ export async function getPromoBannerById(id) {
 
 export async function createPromoBanner(payload) {
   const res = await api.post('/admin/banners/promo', payload);
+  invalidateCache('banners:');
   emitSyncEvent(SYNC_EVENTS.BANNERS_CHANGED);
   return res.data.data;
 }
 
 export async function updatePromoBannerById(id, payload) {
   const res = await api.put(`/admin/banners/promo/${id}`, payload);
+  invalidateCache('banners:');
   emitSyncEvent(SYNC_EVENTS.BANNERS_CHANGED);
   return res.data.data;
 }
 
 export async function deletePromoBanner(id) {
   const res = await api.delete(`/admin/banners/promo/${id}`);
+  invalidateCache('banners:');
   emitSyncEvent(SYNC_EVENTS.BANNERS_CHANGED);
   return res.data.data;
 }
@@ -100,6 +105,7 @@ export async function togglePromoBannerStatusById(id, active) {
   const res = await api.patch(`/admin/banners/promo/${id}/status`, null, {
     params: { active }
   });
+  invalidateCache('banners:');
   emitSyncEvent(SYNC_EVENTS.BANNERS_CHANGED);
   return res.data.data;
 }
@@ -120,6 +126,7 @@ export async function getAdminPromoBanner() {
 
 export async function updatePromoBanner(payload) {
   const res = await api.put('/admin/banners/promo', payload);
+  invalidateCache('banners:');
   emitSyncEvent(SYNC_EVENTS.BANNERS_CHANGED);
   return res.data.data;
 }
@@ -128,6 +135,7 @@ export async function togglePromoBannerStatus(active) {
   const res = await api.patch('/admin/banners/promo/status', null, {
     params: { active }
   });
+  invalidateCache('banners:');
   emitSyncEvent(SYNC_EVENTS.BANNERS_CHANGED);
   return res.data.data;
 }

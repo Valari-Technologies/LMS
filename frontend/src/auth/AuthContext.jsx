@@ -79,7 +79,20 @@ export function AuthProvider({ children }) {
     try {
       const me = await getCurrentUser();
       const cleanMe = sanitizeUser(me);
-      setUser(cleanMe);
+      const prev = userRef.current;
+      const unchanged = prev && cleanMe &&
+        prev.id === cleanMe.id &&
+        prev.name === cleanMe.name &&
+        prev.email === cleanMe.email &&
+        prev.role === cleanMe.role &&
+        prev.profileImage === cleanMe.profileImage &&
+        prev.permissions === cleanMe.permissions &&
+        prev.phoneNumber === cleanMe.phoneNumber &&
+        prev.dateOfBirth === cleanMe.dateOfBirth &&
+        prev.emailVerified === cleanMe.emailVerified;
+      if (!unchanged) {
+        setUser(cleanMe);
+      }
       updateStoredUser(cleanMe);
     } catch {
       setUser(null);

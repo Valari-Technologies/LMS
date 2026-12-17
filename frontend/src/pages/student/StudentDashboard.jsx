@@ -1,12 +1,10 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { getContinueLearning } from '../../api/progress';
 import { myCourses } from '../../api/enrollment';
-import { browseCourses } from '../../api/courses';
-import { listCategories } from '../../api/categories';
 import { getLiveSessions } from '../../api/live';
-import { getActiveBanners, getPromoBanner } from '../../api/banners';
+import { useCourses, useCategories, useActiveBanners, usePromoBanner } from '../../hooks/usePublicCatalog';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import CourseCard from '../../components/CourseCard';
 import StudentReviewsSection from '../../components/StudentReviewsSection';
@@ -72,25 +70,18 @@ function getCategoryStyle(cat, index) {
 const getCategoryPalette = getCategoryStyle;
 
 export default function StudentDashboard() {
-  const { user, openAuthModal } = useAuth();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const navigate = useNavigate();
 
-  const [banners, setBanners] = useState([]);
-  const [bannersLoading, setBannersLoading] = useState(true);
-  const [promoBanner, setPromoBanner] = useState(null);
+  const { banners, loading: bannersLoading, refetch: refetchBanners } = useActiveBanners();
+  const { promoBanner, refetch: refetchPromoBanner } = usePromoBanner();
+  const { courses: rawCatalogCourses, loading: coursesLoading } = useCourses({ size: 100 });
+  const { categories, loading: categoriesLoading } = useCategories({ size: 100 });
+
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [isBannerHovered, setIsBannerHovered] = useState(false);
-  const [showDemoModal, setShowDemoModal] = useState(false);
   const [isMobileScreen, setIsMobileScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
-
-  useEffect(() => {
-    if (!showDemoModal) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setShowDemoModal(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showDemoModal]);
 
   useEffect(() => {
     function handleResize() {
@@ -101,14 +92,12 @@ export default function StudentDashboard() {
   }, []);
 
   const [continueLearning, setContinueLearning] = useState(null);
-  const [enrolledCourses, setEnrolledCourses] = useState([]);
-  const [catalogCourses, setCatalogCourses] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [rawEnrolledCourses, setRawEnrolledCourses] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [rawLiveSessions, setRawLiveSessions] = useState([]);
   const [upcomingLive, setUpcomingLive] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showVideoModal, setShowVideoModal] = useState(false);
+  const [studentLoading, setStudentLoading] = useState(Boolean(userId));
+  const loading = coursesLoading || categoriesLoading || (Boolean(userId) && studentLoading);
 
   const categoryScrollRef = useRef(null);
   const popularScrollRef = useRef(null);
@@ -163,7 +152,7 @@ export default function StudentDashboard() {
   }, []);
 
   const refreshLiveSessions = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setRawLiveSessions([]);
       setUpcomingLive([]);
       return;
@@ -176,159 +165,104 @@ export default function StudentDashboard() {
     } catch (e) {
       // silently ignore in background
     }
-  }, [user, applyLiveFilter]);
+  }, [userId, applyLiveFilter]);
 
   const courseOrderRef = useRef([]);
 
-  const preserveCourseOrder = useCallback((fetchedCourses) => {
-    const list = fetchedCourses || [];
+  const catalogCourses = useMemo(() => {
+    if (!rawCatalogCourses || rawCatalogCourses.length === 0) return [];
     if (!courseOrderRef.current || courseOrderRef.current.length === 0) {
-      courseOrderRef.current = list.map(c => String(c.id));
-      return list;
+      const shuffled = [...rawCatalogCourses];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      courseOrderRef.current = shuffled.map(c => String(c.id));
+      return shuffled;
     }
-    const fetchedMap = new Map(list.map(c => [String(c.id), c]));
+    const fetchedMap = new Map(rawCatalogCourses.map(c => [String(c.id), c]));
     const result = [];
-    
-    // Maintain exact card positions established on page load
     for (const id of courseOrderRef.current) {
       if (fetchedMap.has(id)) {
         result.push(fetchedMap.get(id));
         fetchedMap.delete(id);
       }
     }
-    // Append any newly created courses at the end
-    for (const course of list) {
+    for (const course of rawCatalogCourses) {
       if (fetchedMap.has(String(course.id))) {
         result.push(course);
       }
     }
-    courseOrderRef.current = result.map(c => String(c.id));
     return result;
-  }, []);
+  }, [rawCatalogCourses]);
 
-  const refreshCatalogCourses = useCallback(async () => {
-    try {
-      const bc = await browseCourses({ size: 100 });
-      const arr = bc?.content || [];
-      setCatalogCourses(preserveCourseOrder(arr));
-    } catch (e) {
-      // silently ignore in background
-    }
-  }, [preserveCourseOrder]);
-
-  const refreshBanners = useCallback(async () => {
-    try {
-      const [bannerList, promo] = await Promise.all([
-        getActiveBanners().catch(() => []),
-        getPromoBanner().catch(() => null),
-      ]);
-      setBanners(bannerList || []);
-      setPromoBanner(promo || null);
-    } catch (e) {
-      // silently ignore in background
-    } finally {
-      setBannersLoading(false);
-    }
-  }, []);
+  const enrolledCourses = useMemo(() => {
+    const catalogTypeById = new Map(catalogCourses.map(item => [String(item.id), item.courseType]));
+    return (rawEnrolledCourses || []).map(c => ({
+      ...c,
+      courseType: c.courseType || catalogTypeById.get(String(c.courseId || c.id)) || undefined,
+    }));
+  }, [rawEnrolledCourses, catalogCourses]);
 
   useEffect(() => {
-    // 1. Fetch banners immediately so real banners load without waiting for other queries
-    getActiveBanners()
-      .then(bannerList => {
-        setBanners(bannerList || []);
-      })
-      .catch(() => {
-        setBanners([]);
-      })
-      .finally(() => {
-        setBannersLoading(false);
+    let active = true;
+
+    if (!userId) {
+      setContinueLearning(null);
+      setRawEnrolledCourses([]);
+      setRawLiveSessions([]);
+      setUpcomingLive([]);
+      setStudentLoading(false);
+    } else {
+      setStudentLoading(true);
+      Promise.all([
+        getContinueLearning().catch(() => null),
+        myCourses({ size: 50 }).catch(() => ({ content: [] })),
+        getLiveSessions().catch(() => []),
+      ]).then(([cl, mc, live]) => {
+        if (!active) return;
+        setContinueLearning(cl);
+        setRawEnrolledCourses(mc?.content || []);
+        const liveList = live || [];
+        setRawLiveSessions(liveList);
+        setUpcomingLive(applyLiveFilter(liveList));
+        setStudentLoading(false);
       });
+    }
 
-    const studentPromises = user ? [
-      getContinueLearning().catch(() => null),
-      myCourses({ size: 50 }).catch(() => ({ content: [] })),
-      getLiveSessions().catch(() => []),
-    ] : [
-      Promise.resolve(null),
-      Promise.resolve({ content: [] }),
-      Promise.resolve([]),
-    ];
-
-    Promise.all([
-      getPromoBanner().catch(() => null),
-      browseCourses({ size: 100 }).catch(() => ({ content: [] })),
-      listCategories({ size: 100 }).catch(() => ({ content: [] })),
-      ...studentPromises,
-    ]).then(([promo, bc, cat, cl, mc, live]) => {
-      setPromoBanner(promo);
-      const arr = [...(bc?.content || [])];
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      courseOrderRef.current = arr.map(c => String(c.id));
-      setCatalogCourses(arr);
-      setCategories(cat?.content || []);
-      setContinueLearning(cl);
-      const catalogTypeById = new Map(arr.map(item => [String(item.id), item.courseType]));
-      const enrichedEnrolled = (mc?.content || []).map(c => ({
-        ...c,
-        courseType: c.courseType || catalogTypeById.get(String(c.courseId || c.id)) || undefined,
-      }));
-      setEnrolledCourses(enrichedEnrolled);
-      const liveList = live || [];
-      setRawLiveSessions(liveList);
-      setUpcomingLive(applyLiveFilter(liveList));
-      setLoading(false);
-    });
-
-    // 1. Cross-tab instant synchronization
+    // Cross-tab instant synchronization (banners/courses refresh only when an admin edits them)
     const unsub = subscribeSyncEvents((event) => {
-      if (event.type === SYNC_EVENTS.LIVE_SESSIONS_CHANGED && user) {
+      if (event.type === SYNC_EVENTS.LIVE_SESSIONS_CHANGED && userId) {
         refreshLiveSessions();
       }
-      if (event.type === SYNC_EVENTS.COURSES_CHANGED) {
-        refreshCatalogCourses();
-      }
       if (event.type === SYNC_EVENTS.BANNERS_CHANGED) {
-        refreshBanners();
+        refetchBanners();
+        refetchPromoBanner();
       }
     });
 
-    // 2. Fast tick every 5s so scheduled times transition from upcoming to live automatically
-    const tickInterval = setInterval(() => {
-      if (user) {
-        setRawLiveSessions(prev => {
-          setUpcomingLive(applyLiveFilter(prev));
-          return prev;
-        });
-      }
-    }, 5_000);
+    // Fast tick every 5s so scheduled live sessions transition from upcoming to live locally
+    const tickInterval = userId ? setInterval(() => {
+      setRawLiveSessions(prev => {
+        setUpcomingLive(applyLiveFilter(prev));
+        return prev;
+      });
+    }, 5_000) : null;
 
-    // 3. Periodic polling (8s for live sessions if logged in, 15s for catalog courses)
-    const livePoll = user ? setInterval(refreshLiveSessions, 8_000) : null;
-    const coursePoll = setInterval(refreshCatalogCourses, 15_000);
-
-    // 4. Tab focus / visibility update
-    const handleFocus = () => {
-      if (document.visibilityState === 'visible') {
-        if (user) refreshLiveSessions();
-        refreshCatalogCourses();
-        refreshBanners();
+    // Poll live sessions only for signed-in users when tab is visible
+    const livePoll = userId ? setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        refreshLiveSessions();
       }
-    };
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleFocus);
+    }, 15_000) : null;
 
     return () => {
+      active = false;
       unsub();
-      clearInterval(tickInterval);
+      if (tickInterval) clearInterval(tickInterval);
       if (livePoll) clearInterval(livePoll);
-      clearInterval(coursePoll);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleFocus);
     };
-  }, [user, applyLiveFilter, refreshLiveSessions, refreshCatalogCourses]);
+  }, [userId, applyLiveFilter, refreshLiveSessions, refetchBanners, refetchPromoBanner]);
 
   // Auto-advance banner carousel every 6.5 seconds when not hovered
   useEffect(() => {
@@ -428,7 +362,15 @@ export default function StudentDashboard() {
                   className={`ot-banner-slide ${isActive ? 'active' : ''}`}
                   onClick={() => handleBannerClick(banner.ctaLink)}
                   style={{ cursor: banner.ctaLink ? 'pointer' : 'default' }}
-                  aria-hidden={!isActive}
+                  role={banner.ctaLink ? 'button' : undefined}
+                  tabIndex={banner.ctaLink && isActive ? 0 : -1}
+                  aria-label={banner.ctaLink ? (banner.title || 'View banner') : undefined}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && banner.ctaLink) {
+                      e.preventDefault();
+                      handleBannerClick(banner.ctaLink);
+                    }
+                  }}
                 >
                   <img
                     src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl)}
@@ -442,37 +384,6 @@ export default function StudentDashboard() {
                 </div>
               );
             })}
-
-            {(() => {
-              const activeBanner = banners[currentBannerIndex % banners.length];
-              const exploreTarget = activeBanner?.ctaLink && activeBanner.ctaLink.startsWith('/')
-                ? activeBanner.ctaLink
-                : '/student/courses';
-              const exploreLabel = activeBanner?.ctaText || 'Explore Courses';
-              return (
-                <div className="ot-hero-overlay-actions">
-                  <Link
-                    to={exploreTarget}
-                    className="ot-hero-overlay-btn primary"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span>{exploreLabel}</span>
-                    <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                  </Link>
-                  <button
-                    type="button"
-                    className="ot-hero-overlay-btn secondary"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowDemoModal(true);
-                    }}
-                  >
-                    <i className="fa-solid fa-circle-play" aria-hidden="true"></i>
-                    <span>Watch Demo</span>
-                  </button>
-                </div>
-              );
-            })()}
 
             {banners.length > 1 && (
               <>
@@ -980,86 +891,6 @@ export default function StudentDashboard() {
           </div>
         </div>
       </section>
-
-      {showDemoModal && (
-        <div
-          className="ot-demo-modal-overlay"
-          onClick={() => setShowDemoModal(false)}
-          role="presentation"
-        >
-          <div
-            className="ot-demo-modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ot-demo-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="ot-demo-modal-header">
-              <div>
-                <span className="ot-demo-modal-badge">Platform Walkthrough</span>
-                <h2 id="ot-demo-modal-title" className="ot-demo-modal-title">
-                  How OneTutor Helps You Master Real Engineering
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="ot-demo-modal-close"
-                onClick={() => setShowDemoModal(false)}
-                aria-label="Close platform demo"
-                autoFocus
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <div className="ot-demo-highlights-grid">
-              <div className="ot-demo-highlight-item">
-                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-chalkboard-user"></i></div>
-                <h3>Live Interactive Cohort Classes</h3>
-                <p>Join mentor-led sessions with real-time attendance tracking, live coding, and interactive Q&amp;A.</p>
-              </div>
-              <div className="ot-demo-highlight-item">
-                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-film"></i></div>
-                <h3>On-Demand HD Session Replays</h3>
-                <p>Revisit recorded lectures anytime with chapter markers, timestamped notes, and transcripts.</p>
-              </div>
-              <div className="ot-demo-highlight-item">
-                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-clipboard-check"></i></div>
-                <h3>Assessments &amp; Progress Tracking</h3>
-                <p>Verify mastery with structured assessments, streak telemetry, and verifiable completion progress.</p>
-              </div>
-              <div className="ot-demo-highlight-item">
-                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-comments"></i></div>
-                <h3>Community &amp; 1-on-1 Doubt Desk</h3>
-                <p>Collaborate with cohort peers and message instructors directly whenever you get stuck.</p>
-              </div>
-            </div>
-
-            <div className="ot-demo-modal-footer">
-              <Link
-                to="/student/courses"
-                className="ot-hero-overlay-btn primary"
-                onClick={() => setShowDemoModal(false)}
-              >
-                <span>Browse All Courses</span>
-                <i className="fa-solid fa-arrow-right"></i>
-              </Link>
-              {!user && (
-                <button
-                  type="button"
-                  className="ot-hero-overlay-btn secondary"
-                  onClick={() => {
-                    setShowDemoModal(false);
-                    openAuthModal('register');
-                  }}
-                >
-                  <span>Create Free Account</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
