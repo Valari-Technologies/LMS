@@ -120,6 +120,91 @@ function ScrollToTop() {
   return null;
 }
 
+const DEFAULT_TITLE = 'OneTutor - Learn Anything, Anytime';
+
+const EXACT_TITLES = {
+  '/login': 'Sign In — OneTutor',
+  '/register': 'Sign Up — OneTutor',
+  '/forgot-password': 'Reset Password — OneTutor',
+  '/about': 'About Us — OneTutor',
+  '/about-us': 'About Us — OneTutor',
+  '/contact': 'Contact Us — OneTutor',
+  '/contact-us': 'Contact Us — OneTutor',
+  '/student/courses': 'Explore Courses — OneTutor',
+  '/help-center': 'Help Center & FAQ — OneTutor',
+  '/privacy-policy': 'Privacy Policy — OneTutor',
+  '/terms-of-service': 'Terms of Service — OneTutor',
+  '/careers': 'Careers — OneTutor',
+  '/blog': 'Blog — OneTutor',
+  '/teach': 'Teach on OneTutor — OneTutor',
+  '/system-status': 'System Status — OneTutor',
+  '/admin': 'Dashboard · OneTutor Admin',
+  '/admin/courses': 'Courses · OneTutor Admin',
+  '/admin/courses/create': 'Create Course · OneTutor Admin',
+  '/admin/batches': 'Batches · OneTutor Admin',
+  '/admin/categories': 'Categories · OneTutor Admin',
+  '/admin/students': 'Students · OneTutor Admin',
+  '/admin/admins': 'Administrators · OneTutor Admin',
+  '/admin/media': 'Media · OneTutor Admin',
+  '/admin/live-sessions': 'Live Sessions · OneTutor Admin',
+  '/admin/assessments': 'Assessments · OneTutor Admin',
+  '/admin/enrollments': 'Enrollments · OneTutor Admin',
+  '/admin/progress': 'Progress Tracking · OneTutor Admin',
+  '/admin/audit-logs': 'Audit Logs · OneTutor Admin',
+  '/admin/banners': 'Hero Banners · OneTutor Admin',
+  '/admin/promo-banner': 'Promo Banner · OneTutor Admin',
+  '/admin/coupons': 'Coupons · OneTutor Admin',
+  '/admin/reviews': 'Course Reviews · OneTutor Admin',
+  '/admin/community': 'Community · OneTutor Admin',
+  '/admin/doubts': 'Doubt Clearance · OneTutor Admin',
+  '/admin/contact-messages': 'Support Inquiries · OneTutor Admin',
+  '/admin/notifications': 'Notification Center · OneTutor Admin',
+  '/admin/creator-dashboard': 'Creator Studio · OneTutor Admin',
+};
+
+const PREFIX_TITLES = [
+  ['/admin/courses/', 'Course · OneTutor Admin'],
+  ['/admin/batches/', 'Batch Details · OneTutor Admin'],
+  ['/admin/live-classroom/', 'Live Classroom · OneTutor Admin'],
+  ['/admin/', 'OneTutor Admin'],
+];
+
+function titleForPath(pathname) {
+  if (EXACT_TITLES[pathname]) return EXACT_TITLES[pathname];
+  const prefixMatch = PREFIX_TITLES.find(([prefix]) => pathname.startsWith(prefix));
+  return prefixMatch ? prefixMatch[1] : DEFAULT_TITLE;
+}
+
+function DocumentTitleSync() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = titleForPath(pathname);
+  }, [pathname]);
+
+  return null;
+}
+
+// Every admin pop-up renders its own `.modal-backdrop` div whose onClick already closes it
+// (clicking outside the dialog). Rather than touching every one of those call sites, Escape
+// is wired up once here by replaying that same click on whichever backdrop is topmost.
+function ModalEscapeToClose() {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      if (backdrops.length === 0) return;
+      backdrops[backdrops.length - 1].dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true })
+      );
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  return null;
+}
+
 function NavigationBridge() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -163,6 +248,8 @@ export default function App() {
   return (
     <BrowserRouter basename={routerBasename}>
       <ScrollToTop />
+      <DocumentTitleSync />
+      <ModalEscapeToClose />
       <NavigationBridge />
       <ThemeProvider>
         <AuthProvider>

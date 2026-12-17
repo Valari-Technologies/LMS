@@ -1747,10 +1747,10 @@ export default function AdminCommunityPage() {
         {/* Sidebar header */}
         <div style={{ padding: '20px 16px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
               <i className="fa-solid fa-comments" style={{ marginRight: '8px', color: 'var(--accent-primary)' }} />
               Community
-            </h2>
+            </h1>
             <button
               type="button"
               onClick={toggleNotifications}

@@ -966,7 +966,7 @@ export default function AdminBannersPage() {
           }}
         >
           <div
-            className="modal-dialog"
+            className="modal-dialog" role="dialog" aria-modal="true"
             onClick={e => e.stopPropagation()}
             style={{
               maxWidth: '680px',

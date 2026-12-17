@@ -782,8 +782,8 @@ export default function AdminDashboard() {
                           }}>
                             {log.action}
                           </span>
-                          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                            {new Date(log.createdAt).toLocaleTimeString()}
+                          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }} title={new Date(log.createdAt).toLocaleString()}>
+                            {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
                         <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: '500' }}>

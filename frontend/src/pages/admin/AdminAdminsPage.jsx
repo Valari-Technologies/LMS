@@ -719,7 +719,7 @@ export default function AdminAdminsPage() {
       {/* Create Account Modal */}
       {showCreateModal && (
         <div className="modal-backdrop" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '780px', width: '92vw' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '780px', width: '92vw' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '14px', marginBottom: '18px' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--text-primary)' }}>
                 Create Staff / Creator Account
@@ -819,7 +819,7 @@ export default function AdminAdminsPage() {
       {/* Edit Permissions Modal */}
       {showPermissionsModal && selectedUser && (
         <div className="modal-backdrop" onClick={() => setShowPermissionsModal(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '780px', width: '92vw' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '780px', width: '92vw' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '14px', marginBottom: '18px' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--text-primary)' }}>
                 Configure Access Rights for {selectedUser.name}
@@ -883,7 +883,7 @@ export default function AdminAdminsPage() {
       {/* Reset Password Modal */}
       {showResetModal && selectedUser && (
         <div className="modal-backdrop" onClick={() => setShowResetModal(false)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '14px', marginBottom: '18px' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--text-primary)' }}>
                 Reset Credentials for {selectedUser.name}

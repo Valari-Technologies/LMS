@@ -36,6 +36,7 @@ export default function AdminLayout() {
   const [breadcrumbExtra, setBreadcrumbExtra] = useState(null);
   const notifDropdownRef = useRef(null);
   const userMenuRef = useRef(null);
+  const loadUnreadInFlightRef = useRef(false);
 
   useEffect(() => {
     setAvatarImgError(false);
@@ -100,6 +101,19 @@ export default function AdminLayout() {
   async function loadUnread() {
     if (!user) return;
     if (isContentCreator) return;
+    // Guards against the header polling interval, the mount effect, and sync-event
+    // listeners all firing in close succession and sending the same batch of
+    // requests twice.
+    if (loadUnreadInFlightRef.current) return;
+    loadUnreadInFlightRef.current = true;
+    try {
+      await loadUnreadInner();
+    } finally {
+      loadUnreadInFlightRef.current = false;
+    }
+  }
+
+  async function loadUnreadInner() {
     if (isTrainer) {
       try {
         const [chatRes, doubtRes] = await Promise.allSettled([

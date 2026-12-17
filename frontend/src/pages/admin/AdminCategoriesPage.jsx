@@ -400,7 +400,7 @@ export default function AdminCategoriesPage() {
       {/* Edit Category Modal */}
       {editingCategory && (
         <div className="modal-backdrop" onClick={closeEdit}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: '700' }}>
                 <i className="fa-solid fa-pen-to-square" style={{ marginRight: '8px', color: 'var(--accent-primary)' }}></i>

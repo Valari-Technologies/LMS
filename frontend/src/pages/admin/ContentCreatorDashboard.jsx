@@ -101,7 +101,7 @@ export default function ContentCreatorDashboard() {
     if (filter === 'ARCHIVED' && statusStr !== 'ARCHIVED') return false;
 
     if (searchTerm) {
-      const name = (c.courseName || c.title || '').toLowerCase();
+      const name = (c.name || c.courseName || c.title || '').toLowerCase();
       const cat = (c.categoryName || c.category || '').toLowerCase();
       const query = searchTerm.toLowerCase();
       return name.includes(query) || cat.includes(query);
@@ -444,6 +444,8 @@ export default function ContentCreatorDashboard() {
                               fontWeight: 700,
                               fontSize: '0.8rem',
                               cursor: 'pointer',
+                              position: 'relative',
+                              zIndex: 1,
                             }}
                             title="Preview Course"
                           >

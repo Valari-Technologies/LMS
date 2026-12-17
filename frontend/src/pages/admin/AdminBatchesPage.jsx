@@ -474,7 +474,7 @@ export default function AdminBatchesPage() {
       {/* CREATE BATCH MODAL */}
       {showCreateModal && (
         <div className="modal-backdrop" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '540px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '540px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Create New Batch</h2>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowCreateModal(false)}>✕</button>
@@ -612,7 +612,7 @@ export default function AdminBatchesPage() {
       {/* EDIT BATCH MODAL */}
       {editModalBatch && (
         <div className="modal-backdrop" onClick={() => setEditModalBatch(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '540px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '540px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Edit Batch & Capacity</h2>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditModalBatch(null)}>✕</button>

@@ -1828,7 +1828,7 @@ export default function AdminBatchDetailsPage() {
       {/* EDIT CAPACITY MODAL */}
       {showEditModal && (
         <div className="modal-backdrop" onClick={() => setShowEditModal(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '500px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '500px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Edit Batch Capacity & Status</h2>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowEditModal(false)}>✕</button>
@@ -1953,7 +1953,7 @@ export default function AdminBatchDetailsPage() {
         return (
           <div className="modal-backdrop" onClick={() => { setViewStudent(null); setStudentDetail(null); }}>
             <div
-              className="modal-dialog"
+              className="modal-dialog" role="dialog" aria-modal="true"
               style={{
                 maxWidth: '780px',
                 width: '94vw',
@@ -2976,7 +2976,7 @@ export default function AdminBatchDetailsPage() {
       {/* CHANGE STUDENT BATCH MODAL */}
       {batchChangeStudent && (
         <div className="modal-backdrop" onClick={() => setBatchChangeStudent(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '520px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '520px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <i className="fa-solid fa-arrow-right-arrow-left" style={{ color: 'var(--primary)', fontSize: '1.2rem' }}></i>
@@ -3114,7 +3114,7 @@ export default function AdminBatchDetailsPage() {
       {/* STUDENT ATTENDANCE DETAILS MODAL */}
       {selectedAttendanceStudent && (
         <div className="modal-backdrop modal-backdrop--elevated" onClick={() => setSelectedAttendanceStudent(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '640px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '640px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <i className="fa-solid fa-clipboard-user" style={{ color: '#10b981', fontSize: '1.25rem' }}></i>
@@ -3281,7 +3281,7 @@ export default function AdminBatchDetailsPage() {
       {/* BATCH ATTENDANCE SHEET MODAL */}
       {showBatchAttendanceModal && (
         <div className="modal-backdrop" onClick={() => setShowBatchAttendanceModal(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '820px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '820px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <i className="fa-solid fa-clipboard-user" style={{ color: '#10b981', fontSize: '1.35rem' }}></i>

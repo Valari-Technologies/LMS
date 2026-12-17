@@ -46,7 +46,6 @@ import {
   cleanDescription,
   parseSessionRecordingMetadata,
   syncSessionRecordingDataToBackend,
-  autoSyncLocalResourcesToBackend,
   getCachedVideoDurations,
   saveCachedVideoDuration,
   formatVideoDuration,
@@ -550,11 +549,10 @@ export default function AdminLiveSessionsPage() {
         ? allFetchedSessions.filter(s => (s.recordings || []).some(r => r.status === 'PENDING_APPROVAL'))
         : allFetchedSessions;
 
-      // 1. Parse remote recording metadata (resources, overviews) from backend into local storage
+      // Parse remote recording metadata (resources, overviews) from backend into local storage.
+      // Deliberately does NOT auto-sync local data back to the backend here — loading/viewing
+      // this page must never write data (it used to PUT the session on every load/poll).
       fetchedSessions.forEach(s => parseSessionRecordingMetadata(s));
-
-      // 2. Automatically sync any local resources/overviews previously added in this browser to backend database
-      autoSyncLocalResourcesToBackend(fetchedSessions);
 
       setSessions(fetchedSessions);
       setTotalPages(res?.totalPages || 1);
@@ -1702,7 +1700,7 @@ export default function AdminLiveSessionsPage() {
                               <i className="fa-solid fa-check" style={{ marginRight: '3px' }}></i> Done
                             </button>
                           )}
-                          {effectiveStatus !== 'cancelled' && (
+                          {effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
                             <button
                               className="btn btn-secondary btn-sm"
                               style={{ color: '#ef4444', padding: '4px 8px', fontSize: '0.78rem', borderRadius: '6px' }}
@@ -1726,7 +1724,7 @@ export default function AdminLiveSessionsPage() {
       {/* Schedule Live Modal */}
       {showCreateModal && (
         <div className="modal-backdrop" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <h2 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-primary)' }}>
                 Schedule Live Class
@@ -1935,7 +1933,7 @@ export default function AdminLiveSessionsPage() {
       {/* Edit Live Modal */}
       {showEditModal && (
         <div className="modal-backdrop" onClick={() => setShowEditModal(null)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <h2 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-primary)' }}>
                 Edit Live Class
@@ -2173,7 +2171,7 @@ export default function AdminLiveSessionsPage() {
       {/* Attach Recording Modal — 3-tab: Upload / Media Library / URL */}
       {showRecordingModal && (
         <div className="modal-backdrop" onClick={() => setShowRecordingModal(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '700px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '700px' }} onClick={(e) => e.stopPropagation()}>
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <div>
@@ -2811,7 +2809,7 @@ export default function AdminLiveSessionsPage() {
           onClick={() => setManageRecordingsModal(null)}
         >
           <div
-            className="modal-dialog"
+            className="modal-dialog" role="dialog" aria-modal="true"
             style={{
               maxWidth: '750px',
               width: '95%',
@@ -3594,7 +3592,7 @@ export default function AdminLiveSessionsPage() {
       {/* Edit Recording Modal (CRUD Update) */}
       {showEditRecordingModal && (
         <div className="modal-backdrop" style={{ zIndex: 4500 }} onClick={() => setShowEditRecordingModal(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '650px', zIndex: 4501 }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '650px', zIndex: 4501 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <div>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-primary)', margin: 0 }}>
@@ -4223,7 +4221,7 @@ export default function AdminLiveSessionsPage() {
       {/* LIVE SESSION ATTENDANCE SHEET MODAL */}
       {sessionAttendanceModal && (
         <div className="modal-backdrop" onClick={() => setSessionAttendanceModal(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '780px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '780px', pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <i className="fa-solid fa-clipboard-user" style={{ color: '#10b981', fontSize: '1.3rem' }}></i>

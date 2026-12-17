@@ -38,7 +38,7 @@ public class AuditLogController {
         var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         var result = (entityType == null || entityType.isBlank())
                 ? auditLogRepository.findAllByOrderByCreatedAtDesc(pageable)
-                : auditLogRepository.findByEntityTypeOrderByCreatedAtDesc(entityType, pageable);
+                : auditLogRepository.findByEntityTypeIgnoreCaseOrderByCreatedAtDesc(entityType, pageable);
 
         var mapped = result.map(this::toResponse);
         return ApiResponse.ok(PageResponse.from(mapped));

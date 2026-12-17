@@ -54,7 +54,7 @@ const COLOR_PRESETS = [
 
 export default function AdminPromoBannerPage() {
   const { isReadOnly } = usePermission();
-  const { showToast, toast } = useNotification();
+  const { showToast, toast, confirm } = useNotification();
 
   const notify = ({ type = 'info', title, message }) => {
     if (typeof showToast === 'function') {
@@ -504,6 +504,16 @@ export default function AdminPromoBannerPage() {
   async function handleToggleStatus() {
     if (isReadOnly) return;
     const nextState = !formData.active;
+    if (nextState) {
+      const confirmed = await confirm({
+        title: 'Publish Promo Banner?',
+        description: 'This will make the promo banner LIVE on the student home page immediately.',
+        confirmText: 'Publish',
+        cancelText: 'Cancel',
+        variant: 'warning'
+      });
+      if (!confirmed) return;
+    }
     setFormData(prev => ({ ...prev, active: nextState }));
     setTogglingStatus(true);
     try {

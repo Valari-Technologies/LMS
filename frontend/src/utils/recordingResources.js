@@ -169,52 +169,6 @@ export async function syncSessionRecordingDataToBackend(session, recordingId, up
   }
 }
 
-// Track sessions already auto-synced in this browser instance to avoid duplicate calls
-const _autoSyncedSessionIds = new Set();
-
-/**
- * Automatically push existing local resources and overviews up to backend database for any sessions missing them.
- */
-export async function autoSyncLocalResourcesToBackend(sessions) {
-  if (!Array.isArray(sessions) || sessions.length === 0) return;
-  try {
-    const rawRes = localStorage.getItem(RESOURCES_KEY);
-    const rawOv = localStorage.getItem(OVERVIEWS_KEY);
-    if (!rawRes && !rawOv) return;
-
-    const resMap = rawRes ? JSON.parse(rawRes) : {};
-    const ovMap = rawOv ? JSON.parse(rawOv) : {};
-
-    for (const session of sessions) {
-      if (!session || !session.id || _autoSyncedSessionIds.has(session.id)) continue;
-      const desc = session.description || '';
-      const hasTag = desc.includes(TAG_START);
-
-      // Check if this session or its recordings have any local resources or overviews
-      let hasLocalData = false;
-      const sessKey = `sess_${session.id}`;
-      if ((Array.isArray(resMap[sessKey]) && resMap[sessKey].length > 0) || ovMap[sessKey]?.overview) {
-        hasLocalData = true;
-      }
-      (session.recordings || []).forEach(r => {
-        const rKey = String(r.id);
-        if ((Array.isArray(resMap[rKey]) && resMap[rKey].length > 0) || ovMap[rKey]?.overview) {
-          hasLocalData = true;
-        }
-      });
-
-      // If we have local data and backend description doesn't have it, sync!
-      if (hasLocalData && !hasTag) {
-        _autoSyncedSessionIds.add(session.id);
-        const firstRecId = session.recordings?.[0]?.id || 1;
-        await syncSessionRecordingDataToBackend(session, firstRecId);
-      }
-    }
-  } catch (e) {
-    console.warn('Error in autoSyncLocalResourcesToBackend:', e);
-  }
-}
-
 /**
  * Get the overview text and custom title for a recording.
  */

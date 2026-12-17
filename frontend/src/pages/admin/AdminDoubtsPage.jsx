@@ -686,10 +686,10 @@ export default function AdminDoubtsPage() {
         {/* Sidebar Header */}
         <div style={{ padding: '20px 16px 12px', borderBottom: '1px solid var(--border-default)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <i className="fa-solid fa-circle-question" style={{ color: 'var(--accent-primary, #5A70D3)' }} />
               Doubt Clearance
-            </h2>
+            </h1>
             <span style={{
               fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '10px',
               background: waitingCount > 0 ? 'rgba(217, 119, 6, 0.15)' : 'rgba(22, 163, 74, 0.15)',

@@ -825,6 +825,8 @@ export default function AdminCouponsPage() {
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
             style={{
               background: 'var(--bg-card)',
               border: '1px solid var(--border-subtle)',

@@ -595,9 +595,10 @@ export default function FloatingAuthModal() {
 
             <form onSubmit={handleLoginSubmit} noValidate>
               <div className="ot-auth-form-group">
-                <label className="ot-auth-label">Email Address</label>
+                <label className="ot-auth-label" htmlFor="login-email">Email Address</label>
                 <div className="ot-auth-input-wrap">
                   <input
+                    id="login-email"
                     type="email"
                     inputMode="email"
                     autoComplete="email"
@@ -619,7 +620,7 @@ export default function FloatingAuthModal() {
 
               <div className="ot-auth-form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <label className="ot-auth-label" style={{ margin: 0 }}>Password</label>
+                  <label className="ot-auth-label" style={{ margin: 0 }} htmlFor="login-password">Password</label>
                   <button
                     type="button"
                     onClick={() => {
@@ -639,9 +640,11 @@ export default function FloatingAuthModal() {
                 </div>
                 <div className="ot-auth-input-wrap">
                   <input
+                    id="login-password"
                     type={showLoginPassword ? 'text' : 'password'}
                     className="ot-auth-input"
                     placeholder="••••••••"
+                    autoComplete="current-password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     required

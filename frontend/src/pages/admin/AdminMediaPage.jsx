@@ -571,7 +571,7 @@ export default function AdminMediaPage() {
       {/* Asset Preview Modal */}
       {selectedAsset && (
         <div className="modal-backdrop" onClick={() => setSelectedAsset(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <div>
                 <div style={{ fontWeight: '700', fontSize: '1.05rem', color: 'var(--text-primary)' }}>
@@ -671,7 +671,7 @@ export default function AdminMediaPage() {
       {/* Edit / Update Asset Modal */}
       {editingAsset && (
         <div className="modal-backdrop" onClick={() => setEditingAsset(null)}>
-          <div className="modal-dialog" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Edit Cloudinary Asset</h3>
               <button className="btn btn-secondary btn-sm" onClick={() => setEditingAsset(null)}>✕</button>

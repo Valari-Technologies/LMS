@@ -1684,7 +1684,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
       {/* Media Picker Modal */}
       {activeMediaPickerSection && (
         <div className="modal-backdrop" onClick={() => { setActiveMediaPickerSection(null); setIsMediaPickerForEdit(false); }}>
-          <div className="modal-dialog" style={{ maxWidth: '680px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog" role="dialog" aria-modal="true" style={{ maxWidth: '680px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
               <h2 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-primary)' }}>
                 Select Media Asset
@@ -1760,7 +1760,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
       {activeResourceContent && (
         <div className="modal-backdrop" onClick={() => setActiveResourceContent(null)}>
           <div
-            className="modal-dialog"
+            className="modal-dialog" role="dialog" aria-modal="true"
             style={{ maxWidth: '720px', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -2216,7 +2216,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
       {previewLessonModal && (
         <div className="modal-backdrop" onClick={() => setPreviewLessonModal(null)}>
           <div
-            className="modal-dialog"
+            className="modal-dialog" role="dialog" aria-modal="true"
             style={{ maxWidth: '840px', width: '92vw', padding: '20px', background: '#0b141a', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)' }}
             onClick={(e) => e.stopPropagation()}
           >
