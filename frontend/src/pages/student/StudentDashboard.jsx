@@ -97,6 +97,7 @@ export default function StudentDashboard() {
   const [rawLiveSessions, setRawLiveSessions] = useState([]);
   const [upcomingLive, setUpcomingLive] = useState([]);
   const [studentLoading, setStudentLoading] = useState(Boolean(userId));
+  const [showVideoModal, setShowVideoModal] = useState(false);
   const loading = coursesLoading || categoriesLoading || (Boolean(userId) && studentLoading);
 
   const categoryScrollRef = useRef(null);
