@@ -9,6 +9,7 @@ import {
 } from '../api/banners';
 import {
   getCachedSnapshot,
+  hasCachedSnapshot,
   subscribeCacheKey,
   stableSerialize,
 } from '../utils/requestCache';
@@ -18,10 +19,10 @@ function useCachedQuery(cacheKey, fetcher, { enabled = true } = {}) {
     if (!enabled) {
       return { data: undefined, loading: false, error: null };
     }
-    const cached = getCachedSnapshot(cacheKey);
+    const isCached = hasCachedSnapshot(cacheKey);
     return {
-      data: cached,
-      loading: cached === undefined,
+      data: isCached ? getCachedSnapshot(cacheKey) : undefined,
+      loading: !isCached,
       error: null,
     };
   });
@@ -31,14 +32,12 @@ function useCachedQuery(cacheKey, fetcher, { enabled = true } = {}) {
 
   const runFetch = useCallback(async ({ force = false, isActive = () => true } = {}) => {
     if (!enabled) return undefined;
-    if (!force) {
+    if (!force && hasCachedSnapshot(cacheKey)) {
       const cached = getCachedSnapshot(cacheKey);
-      if (cached !== undefined) {
-        if (isActive()) {
-          setState({ data: cached, loading: false, error: null });
-        }
-        return cached;
+      if (isActive()) {
+        setState({ data: cached, loading: false, error: null });
       }
+      return cached;
     }
 
     if (isActive()) {
@@ -73,9 +72,8 @@ function useCachedQuery(cacheKey, fetcher, { enabled = true } = {}) {
     // Re-sync cleanly if another component or sync event refreshes/invalidates this cache key.
     const unsub = subscribeCacheKey(cacheKey, () => {
       if (!mounted) return;
-      const cached = getCachedSnapshot(cacheKey);
-      if (cached !== undefined) {
-        setState({ data: cached, loading: false, error: null });
+      if (hasCachedSnapshot(cacheKey)) {
+        setState({ data: getCachedSnapshot(cacheKey), loading: false, error: null });
       } else {
         runFetch({ force: false, isActive });
       }

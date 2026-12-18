@@ -29,8 +29,8 @@ if (typeof globalThis.CustomEvent === 'undefined') {
 const { api } = await import('../src/api/client.js');
 const { browseCourses } = await import('../src/api/courses.js');
 const { listCategories } = await import('../src/api/categories.js');
-const { getActiveBanners, getPromoBanner } = await import('../src/api/banners.js');
-const { clearAllRequestCache, invalidateCache } = await import('../src/utils/requestCache.js');
+const { getActiveBanners, getPromoBanner, PROMO_BANNER_CACHE_KEY } = await import('../src/api/banners.js');
+const { clearAllRequestCache, invalidateCache, hasCachedSnapshot, subscribeCacheKey } = await import('../src/utils/requestCache.js');
 
 test('home page public endpoints deduplicate concurrent and repeat calls within 5m stale window', async () => {
   clearAllRequestCache();
@@ -91,6 +91,54 @@ test('home page public endpoints deduplicate concurrent and repeat calls within 
     invalidateCache('banners:');
     await getActiveBanners();
     assert.equal(counts['/banners/active'], 2, 'Invalidated cache refetches once');
+  } finally {
+    api.get = originalGet;
+  }
+});
+
+test('a promo banner response with no `data` field (undefined) does not loop forever', async () => {
+  // Regression test for: GET /banners/promo firing dozens of times per second.
+  // ApiResponse uses @JsonInclude(NON_NULL), so when there is no active promo
+  // banner the JSON body has no `data` key at all -> res.data.data is `undefined`,
+  // a perfectly legitimate resolved value, not "nothing cached yet".
+  clearAllRequestCache();
+  let promoCalls = 0;
+  const originalGet = api.get;
+  api.get = async (url) => {
+    if (url === '/banners/promo') {
+      promoCalls += 1;
+      await new Promise((r) => setTimeout(r, 5));
+      return { data: {} }; // no `data` key -> res.data.data is undefined
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  };
+
+  try {
+    const first = await getPromoBanner();
+    assert.equal(first, undefined);
+    assert.equal(promoCalls, 1);
+
+    // useCachedQuery's mount effect subscribes to the cache key right after kicking
+    // off the fetch. That subscriber must see a cache HIT (even though the cached
+    // value is undefined) and must not treat it as a miss and refetch — that refetch
+    // re-triggering the same subscriber on every resolution is exactly the infinite
+    // loop this bug caused.
+    let listenerRefetches = 0;
+    const unsub = subscribeCacheKey(PROMO_BANNER_CACHE_KEY, () => {
+      if (!hasCachedSnapshot(PROMO_BANNER_CACHE_KEY)) {
+        listenerRefetches += 1;
+        getPromoBanner();
+      }
+    });
+
+    // A second, independent caller within the stale window (e.g. another component
+    // mounting) must be served from cache, not hit the network again.
+    const second = await getPromoBanner();
+    assert.equal(second, undefined);
+    assert.equal(promoCalls, 1, 'a cached-but-undefined value must not trigger a refetch');
+    assert.equal(listenerRefetches, 0, 'the cache-key subscriber must see a hit, not a miss, for a legitimately undefined value');
+
+    unsub();
   } finally {
     api.get = originalGet;
   }

@@ -24,6 +24,21 @@ function notifyKey(key) {
   }
 }
 
+// A cache entry is a real hit even when its resolved value is `undefined` (e.g. an API
+// response whose `data` field is omitted when null, per ApiResponse's NON_NULL inclusion).
+// Callers must check hasCachedSnapshot() rather than `getCachedSnapshot(key) !== undefined` —
+// that comparison can never be true for such a key, which previously made every call treat
+// it as a permanent cache miss and refetch forever.
+export function hasCachedSnapshot(key) {
+  const cached = responseCache.get(key);
+  if (!cached) return false;
+  if (cached.expiresAt <= Date.now()) {
+    responseCache.delete(key);
+    return false;
+  }
+  return true;
+}
+
 export function getCachedSnapshot(key) {
   const cached = responseCache.get(key);
   if (!cached) return undefined;
@@ -50,11 +65,8 @@ export function subscribeCacheKey(key, listener) {
 }
 
 export function cachedGet(key, fetcher, { ttlMs = DEFAULT_STALE_TIME_MS, force = false } = {}) {
-  if (!force) {
-    const cached = getCachedSnapshot(key);
-    if (cached !== undefined) {
-      return Promise.resolve(cached);
-    }
+  if (!force && hasCachedSnapshot(key)) {
+    return Promise.resolve(getCachedSnapshot(key));
   }
 
   if (inFlight.has(key)) {

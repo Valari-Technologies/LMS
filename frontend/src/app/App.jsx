@@ -131,6 +131,7 @@ const EXACT_TITLES = {
   '/contact': 'Contact Us — OneTutor',
   '/contact-us': 'Contact Us — OneTutor',
   '/student/courses': 'Explore Courses — OneTutor',
+  '/student/live-classes': 'Live Classes — OneTutor',
   '/help-center': 'Help Center & FAQ — OneTutor',
   '/privacy-policy': 'Privacy Policy — OneTutor',
   '/terms-of-service': 'Terms of Service — OneTutor',

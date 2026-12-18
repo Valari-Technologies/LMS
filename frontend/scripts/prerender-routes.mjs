@@ -20,6 +20,7 @@ const ROUTES = [
   { route: 'contact', title: 'Contact Us — OneTutor' },
   { route: 'contact-us', title: 'Contact Us — OneTutor' },
   { route: 'student/courses', title: 'Explore Courses — OneTutor' },
+  { route: 'student/live-classes', title: 'Live Classes — OneTutor' },
   { route: 'help-center', title: 'Help Center & FAQ — OneTutor' },
   { route: 'privacy-policy', title: 'Privacy Policy — OneTutor' },
   { route: 'terms-of-service', title: 'Terms of Service — OneTutor' },

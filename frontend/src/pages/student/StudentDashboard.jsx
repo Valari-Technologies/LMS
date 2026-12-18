@@ -70,7 +70,7 @@ function getCategoryStyle(cat, index) {
 const getCategoryPalette = getCategoryStyle;
 
 export default function StudentDashboard() {
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
   const userId = user?.id ?? null;
   const navigate = useNavigate();
 
@@ -81,7 +81,17 @@ export default function StudentDashboard() {
 
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [isBannerHovered, setIsBannerHovered] = useState(false);
+  const [showDemoModal, setShowDemoModal] = useState(false);
   const [isMobileScreen, setIsMobileScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+
+  useEffect(() => {
+    if (!showDemoModal) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setShowDemoModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showDemoModal]);
 
   useEffect(() => {
     function handleResize() {
@@ -341,15 +351,13 @@ export default function StudentDashboard() {
       {/* ====================================================================
           1. DYNAMIC TOP HERO BANNER (100% FULL-WIDTH EDGE-TO-EDGE FROM TABLE)
           ==================================================================== */}
+      <h1 className="ot-page-hero-heading">Upgrade Your Skills for a Brighter Tomorrow</h1>
       {bannersLoading ? (
         <section className="ot-hero-dynamic-section" aria-busy="true" aria-label="Loading banner">
           <div className="ot-banner-carousel-wrap ot-banner-skeleton" />
         </section>
       ) : banners.length > 0 ? (
         <section className="ot-hero-dynamic-section" aria-label="Featured platform promotions">
-          <h1 className="sr-only">
-            {(banners[currentBannerIndex % banners.length]?.title) || 'Upgrade Your Skills for a Brighter Tomorrow — OneTutor'}
-          </h1>
           <div
             className="ot-banner-carousel-wrap"
             onMouseEnter={() => setIsBannerHovered(true)}
@@ -375,7 +383,7 @@ export default function StudentDashboard() {
                 >
                   <img
                     src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl)}
-                    alt={banner.title || 'OneTutor Hero Banner'}
+                    alt="OneTutor promotional banner"
                     className="ot-banner-hero-img"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
@@ -385,6 +393,37 @@ export default function StudentDashboard() {
                 </div>
               );
             })}
+
+            {(() => {
+              const activeBanner = banners[currentBannerIndex % banners.length];
+              const exploreTarget = activeBanner?.ctaLink && activeBanner.ctaLink.startsWith('/')
+                ? activeBanner.ctaLink
+                : '/student/courses';
+              const exploreLabel = activeBanner?.ctaText || 'Explore Courses';
+              return (
+                <div className="ot-hero-overlay-actions">
+                  <Link
+                    to={exploreTarget}
+                    className="ot-hero-overlay-btn primary"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span>{exploreLabel}</span>
+                    <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                  </Link>
+                  <button
+                    type="button"
+                    className="ot-hero-overlay-btn secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowDemoModal(true);
+                    }}
+                  >
+                    <i className="fa-solid fa-circle-play" aria-hidden="true"></i>
+                    <span>Watch Demo</span>
+                  </button>
+                </div>
+              );
+            })()}
 
             {banners.length > 1 && (
               <>
@@ -892,6 +931,86 @@ export default function StudentDashboard() {
           </div>
         </div>
       </section>
+
+      {showDemoModal && (
+        <div
+          className="ot-demo-modal-overlay"
+          onClick={() => setShowDemoModal(false)}
+          role="presentation"
+        >
+          <div
+            className="ot-demo-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ot-demo-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ot-demo-modal-header">
+              <div>
+                <span className="ot-demo-modal-badge">Platform Walkthrough</span>
+                <h2 id="ot-demo-modal-title" className="ot-demo-modal-title">
+                  How OneTutor Helps You Master Real Engineering
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="ot-demo-modal-close"
+                onClick={() => setShowDemoModal(false)}
+                aria-label="Close platform demo"
+                autoFocus
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <div className="ot-demo-highlights-grid">
+              <div className="ot-demo-highlight-item">
+                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-chalkboard-user"></i></div>
+                <h3>Live Interactive Cohort Classes</h3>
+                <p>Join mentor-led sessions with real-time attendance tracking, live coding, and interactive Q&amp;A.</p>
+              </div>
+              <div className="ot-demo-highlight-item">
+                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-film"></i></div>
+                <h3>On-Demand HD Session Replays</h3>
+                <p>Revisit recorded lectures anytime with chapter markers, timestamped notes, and transcripts.</p>
+              </div>
+              <div className="ot-demo-highlight-item">
+                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-clipboard-check"></i></div>
+                <h3>Assessments &amp; Progress Tracking</h3>
+                <p>Verify mastery with structured assessments, streak telemetry, and verifiable completion progress.</p>
+              </div>
+              <div className="ot-demo-highlight-item">
+                <div className="ot-demo-highlight-icon"><i className="fa-solid fa-comments"></i></div>
+                <h3>Community &amp; 1-on-1 Doubt Desk</h3>
+                <p>Collaborate with cohort peers and message instructors directly whenever you get stuck.</p>
+              </div>
+            </div>
+
+            <div className="ot-demo-modal-footer">
+              <Link
+                to="/student/courses"
+                className="ot-hero-overlay-btn primary"
+                onClick={() => setShowDemoModal(false)}
+              >
+                <span>Browse All Courses</span>
+                <i className="fa-solid fa-arrow-right"></i>
+              </Link>
+              {!user && (
+                <button
+                  type="button"
+                  className="ot-hero-overlay-btn secondary"
+                  onClick={() => {
+                    setShowDemoModal(false);
+                    openAuthModal('register');
+                  }}
+                >
+                  <span>Create Free Account</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

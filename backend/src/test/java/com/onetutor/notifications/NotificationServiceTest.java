@@ -11,6 +11,7 @@ import com.onetutor.notifications.repository.FcmTokenRepository;
 import com.onetutor.notifications.repository.NotificationRepository;
 import com.onetutor.notifications.service.FirebaseMessagingService;
 import com.onetutor.notifications.service.NotificationService;
+import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
 import com.onetutor.users.entity.UserStatus;
@@ -141,5 +142,23 @@ class NotificationServiceTest {
         assertEquals("tok_new", saved.getToken());
         assertEquals("web", saved.getDeviceType());
         assertEquals(sampleUser, saved.getUser());
+    }
+
+    @Test
+    void testDeleteNotificationThrowsNotFoundWhenIdDoesNotExistOrBelongsToAnotherUser() {
+        when(notificationRepository.deleteByUserIdAndId(sampleUser.getId(), 999L)).thenReturn(0L);
+
+        NotFoundException ex = assertThrows(NotFoundException.class,
+                () -> notificationService.deleteNotification(999L, sampleUser));
+        assertEquals("NOTIFICATION_NOT_FOUND", ex.getCode());
+
+        verify(notificationRepository, times(1)).deleteByUserIdAndId(sampleUser.getId(), 999L);
+    }
+
+    @Test
+    void testDeleteNotificationSucceedsWhenRowIsDeleted() {
+        when(notificationRepository.deleteByUserIdAndId(sampleUser.getId(), 5L)).thenReturn(1L);
+
+        assertDoesNotThrow(() -> notificationService.deleteNotification(5L, sampleUser));
     }
 }

@@ -240,8 +240,7 @@ export default function FloatingAuthModal() {
   // --- LOGIN HANDLERS ---
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    const resolvedEmail = withDefaultEmailDomain(loginEmail);
-    setLoginEmail(resolvedEmail);
+    const resolvedEmail = loginEmail.trim();
     markTouched('loginEmail');
     if (!isValidEmail(resolvedEmail)) {
       return;
@@ -606,7 +605,7 @@ export default function FloatingAuthModal() {
                     placeholder="student@gmail.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(sanitizeEmailInput(e.target.value))}
-                    onBlur={(e) => { setLoginEmail(withDefaultEmailDomain(e.target.value)); markTouched('loginEmail'); }}
+                    onBlur={() => markTouched('loginEmail')}
                     required
                     autoFocus
                   />
@@ -629,7 +628,7 @@ export default function FloatingAuthModal() {
                       setForgotNewPassword('');
                       setForgotConfirmPassword('');
                       setForgotOtpDelivery(null);
-                      setForgotEmail(loginEmail.trim() ? withDefaultEmailDomain(loginEmail) : '');
+                      setForgotEmail(loginEmail.trim());
                       setAuthModalTab('forgot');
                       setError('');
                     }}

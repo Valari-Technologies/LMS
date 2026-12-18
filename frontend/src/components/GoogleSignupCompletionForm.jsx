@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { isValidEmail, getEmailError } from '../utils/emailValidation';
+
+export { isValidEmail, getEmailError };
 
 // Indian mobile numbers: exactly 10 digits, first digit 6-9 (landline/other
 // prefixes like 0-5 are never valid mobile numbers).
@@ -45,7 +48,6 @@ function isSyntheticPhonePattern(digits) {
 // Letters (incl. accented), spaces, apostrophes, hyphens and dots only — blocks digits,
 // symbols and markup like "<i>Name</i>" from being stored as a display name.
 const NAME_REGEX = /^[A-Za-zÀ-ɏ]+(?:[\s'.\-][A-Za-zÀ-ɏ]+)*$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // At least 8 characters with at least one letter and one digit.
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 // Passwords that satisfy the shape rule above but are still widely-breached/guessable
@@ -95,10 +97,6 @@ export function sanitizeEmailInput(value) {
   return value.replace(/\s/g, '').replace(/[^A-Za-z0-9@._%+\-]/g, '');
 }
 
-export function isValidEmail(value) {
-  return EMAIL_REGEX.test((value || '').trim());
-}
-
 export function isValidPhone(value) {
   const digits = (value || '').trim();
   return PHONE_REGEX.test(digits) && !isSyntheticPhonePattern(digits);
@@ -126,14 +124,6 @@ export function getNameError(value) {
   if (!trimmed) return '';
   if (trimmed.length < 2) return 'Name must be at least 2 characters.';
   if (!NAME_REGEX.test(trimmed)) return 'Name can only contain letters (no numbers or symbols).';
-  return '';
-}
-
-// Live inline message to render under an email field once the user has left it.
-export function getEmailError(value) {
-  const trimmed = (value || '').trim();
-  if (!trimmed) return '';
-  if (!EMAIL_REGEX.test(trimmed)) return 'Please enter a valid email address (e.g. name@example.com).';
   return '';
 }
 
@@ -203,7 +193,7 @@ export function validateStudentDetails({ name, dateOfBirth, phoneNumber, email, 
   if (!phoneNumber || !isValidPhone(phoneNumber)) {
     return getPhoneError(phoneNumber) || 'Please enter a valid 10-digit mobile number.';
   }
-  if (email !== undefined && (!email || !EMAIL_REGEX.test(email.trim()))) {
+  if (email !== undefined && (!email || !isValidEmail(email))) {
     return 'Please enter a valid email address (e.g. name@example.com).';
   }
   if (password !== undefined && !isStrongPassword(password)) {
