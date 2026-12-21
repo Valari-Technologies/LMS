@@ -102,10 +102,13 @@ export default function FcmNotificationManager() {
       style={{
         position: 'fixed',
         bottom: '24px',
-        // Bottom-left, not bottom-right: row-action buttons (Edit/Delete) are
-        // conventionally right-aligned across the admin tables, so this avoids
-        // sitting on top of them on short viewports (BUG-13).
-        left: '24px',
+        // Bottom-center, not bottom-left/right: the admin sidebar nav sits at
+        // the left edge and row-action buttons are conventionally right-aligned
+        // across the admin tables, so either corner ends up overlapping one of
+        // them on short viewports and intercepting clicks meant for it (BUG-13).
+        // The viewport's horizontal center is clear of both.
+        left: '50%',
+        transform: 'translateX(-50%)',
         zIndex: 9999,
         background: 'rgba(15, 23, 42, 0.95)',
         backdropFilter: 'blur(12px)',

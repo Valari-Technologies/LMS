@@ -332,9 +332,14 @@ export default function ContentCreatorDashboard() {
 
         {/* Courses Table */}
         {loading ? (
-          <div style={{ padding: '48px', textAlign: 'center', color: '#5F5868' }}>
-            <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '1.8rem', color: '#5A70D3', marginBottom: '12px' }}></i>
-            <div>Loading creator courses...</div>
+          // Sized close to a handful of real table rows, not a small centered
+          // spinner box, so swapping to the loaded table doesn't shift the
+          // rest of the page down by several hundred px (BUG-07).
+          <div style={{ minHeight: '280px' }}>
+            <div style={{ padding: '32px', textAlign: 'center', color: '#5F5868' }}>
+              <span className="ot-spinner" style={{ fontSize: '1.8rem', color: '#5A70D3', marginBottom: '12px' }}></span>
+              <div>Loading creator courses...</div>
+            </div>
           </div>
         ) : filteredCourses.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '54px 20px', background: '#F7F7F7', borderRadius: '14px', border: '1px dashed #E8E8E8' }}>

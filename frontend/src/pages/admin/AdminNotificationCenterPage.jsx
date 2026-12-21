@@ -984,6 +984,7 @@ export default function AdminNotificationCenterPage() {
                       onChange={(e) => {
                         if (e.target.value) setLinkUrl(e.target.value);
                       }}
+                      aria-label="Course link"
                       style={{
                         padding: '4px 8px',
                         fontSize: '0.74rem',
@@ -1508,6 +1509,7 @@ export default function AdminNotificationCenterPage() {
             <select
               value={historyCategory}
               onChange={(e) => setHistoryCategory(e.target.value)}
+              aria-label="Filter by category"
               style={{
                 padding: '8px 12px',
                 borderRadius: '8px',

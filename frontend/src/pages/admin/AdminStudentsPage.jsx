@@ -297,7 +297,7 @@ export default function AdminStudentsPage() {
               {loading ? (
                 <tr>
                   <td colSpan="5" className="table-empty" style={{ padding: '40px 20px', textAlign: 'center' }}>
-                    <i className="fa-solid fa-spinner fa-spin fa-lg" style={{ color: 'var(--accent-primary)', marginRight: '8px' }}></i>
+                    <span className="ot-spinner" style={{ color: 'var(--accent-primary)', fontSize: '1.1rem', marginRight: '8px', verticalAlign: 'middle' }}></span>
                     Loading students…
                   </td>
                 </tr>
@@ -758,7 +758,7 @@ export default function AdminStudentsPage() {
             }}>
               {detailLoading ? (
                 <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-                  <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: 'var(--accent-primary)', marginBottom: '12px' }}></i>
+                  <span className="ot-spinner" style={{ fontSize: '2rem', color: 'var(--accent-primary)', marginBottom: '12px' }}></span>
                   <div style={{ fontWeight: 600 }}>Loading student learning analytics…</div>
                 </div>
               ) : selectedStudent && (

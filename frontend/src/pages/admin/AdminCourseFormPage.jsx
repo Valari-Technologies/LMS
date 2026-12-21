@@ -41,6 +41,8 @@ const emptyForm = {
   sellingPlans: getDefaultSellingPlans(499, 'INR'),
 };
 
+const DRAFT_STORAGE_KEY = 'onetutor_course_draft_new';
+
 const DURATION_PRESETS = ['4 weeks', '8 weeks', '12 Hours', '24 Hours', 'Self-Paced'];
 const LEVEL_OPTIONS = [
   { value: 'Beginner', label: 'Beginner', color: '#10b981', bg: '#ecfdf5' },
@@ -61,6 +63,7 @@ export default function AdminCourseFormPage() {
   const [activeStep, setActiveStep] = useState('info'); // 'info' | 'media' | 'outcomes' | 'curriculum'
   const [step1Touched, setStep1Touched] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [restorableDraft, setRestorableDraft] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [categories, setCategories] = useState([]);
   const [error, setError] = useState('');
@@ -195,8 +198,7 @@ export default function AdminCourseFormPage() {
     setIsDirty(true);
   };
 
-  // Warn before an accidental refresh/close discards in-progress wizard input,
-  // since there is no draft auto-save (BUG-10).
+  // Warn before an accidental refresh/close discards in-progress wizard input.
   useEffect(() => {
     if (!isDirty) return;
     const handleBeforeUnload = (e) => {
@@ -206,6 +208,46 @@ export default function AdminCourseFormPage() {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isDirty]);
+
+  // BUG-10: a beforeunload confirm dialog alone isn't a real safety net — browsers
+  // only show it after a user gesture, and it does nothing once the page has
+  // actually reloaded. Persist new-course drafts to localStorage as they're typed
+  // and offer to restore them on the next visit to this (new-course) page.
+  useEffect(() => {
+    if (isEdit) return;
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.form && (parsed.form.name?.trim() || parsed.form.categoryId)) {
+          setRestorableDraft(parsed);
+        }
+      }
+    } catch (e) {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    }
+  }, [isEdit]);
+
+  useEffect(() => {
+    if (isEdit || !isDirty) return;
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ form, savedAt: Date.now() }));
+    } catch (e) {
+      // localStorage unavailable/full — draft recovery is best-effort only.
+    }
+  }, [form, isDirty, isEdit]);
+
+  function handleRestoreDraft() {
+    if (!restorableDraft?.form) return;
+    setForm(restorableDraft.form);
+    setIsDirty(true);
+    setRestorableDraft(null);
+  }
+
+  function handleDiscardDraft() {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    setRestorableDraft(null);
+  }
 
   const isStep1Valid = form.name.trim().length > 0 && !!form.categoryId;
 
@@ -304,6 +346,7 @@ export default function AdminCourseFormPage() {
           : 'Course created successfully! You can now build sections & lessons.';
         toast.success(msg);
         setIsDirty(false);
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
         navigate(`/admin/courses/${created.id}/edit`, { replace: true });
         setActiveStep('curriculum');
       }
@@ -321,9 +364,15 @@ export default function AdminCourseFormPage() {
 
   return (
     <div className="page" style={{ paddingBottom: '60px' }}>
-      {/* Top Header & Breadcrumbs — minHeight reserved so the title/subtitle
-          don't shift the page down once the async course fetch populates form.name (BUG-07). */}
-      <div className="page-header" style={{ marginBottom: '16px', minHeight: isEdit ? '92px' : undefined }}>
+      {/* Top Header & Breadcrumbs. The h1 below reserves 2 line-heights up
+          front: its text flips from a short static placeholder ("Edit Course
+          Details") to a longer dynamic one (the real course name) once the
+          async course fetch resolves, and that swap — not the header as a
+          whole — was the actual layout-shift source (BUG-07). A minHeight on
+          the outer flex row can't prevent it, since the row grows to fit its
+          child regardless; the reservation has to sit on the element whose
+          own content length changes. */}
+      <div className="page-header" style={{ marginBottom: '16px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem', color: 'var(--text-secondary, #64748b)', marginBottom: '6px' }}>
             <Link to="/admin/courses" style={{ color: 'var(--accent-primary, #5A70D3)', textDecoration: 'none', fontWeight: 600 }}>
@@ -334,7 +383,7 @@ export default function AdminCourseFormPage() {
               {isEdit ? (form.name ? `Edit: ${form.name}` : `Edit Course #${id}`) : 'Create New Course'}
             </span>
           </div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', minHeight: isEdit ? '2.4em' : undefined }}>
             <span>{isEdit ? (form.name ? `Editing: ${form.name}` : 'Edit Course Details') : 'Create New Course'}</span>
             {isEdit && (
               <span style={{ fontSize: '0.78rem', background: '#e0f2fe', color: '#0369a1', padding: '4px 12px', borderRadius: '9999px', fontWeight: 800 }}>
@@ -384,6 +433,37 @@ export default function AdminCourseFormPage() {
       </div>
 
       <AlertBanner type="error" message={error} onClose={() => setError('')} />
+
+      {restorableDraft && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+            background: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            borderRadius: '10px',
+            padding: '12px 16px',
+            marginBottom: '20px',
+          }}
+        >
+          <div style={{ fontSize: '0.88rem', color: '#1e3a8a' }}>
+            <i className="fa-solid fa-clock-rotate-left" style={{ marginRight: '8px' }}></i>
+            We found an unsaved draft{restorableDraft.form?.name ? ` of "${restorableDraft.form.name}"` : ''} from{' '}
+            {new Date(restorableDraft.savedAt).toLocaleString()}. Restore it?
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleRestoreDraft}>
+              Restore draft
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleDiscardDraft}>
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Stepper Navigation Bar */}
       <div

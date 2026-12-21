@@ -1176,6 +1176,7 @@ export default function AdminPromoBannerPage() {
                     type="text"
                     value={formData.bgColor}
                     onChange={e => handleFieldChange('bgColor', e.target.value)}
+                    aria-label="Background color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
                 </div>
@@ -1197,6 +1198,7 @@ export default function AdminPromoBannerPage() {
                     type="text"
                     value={formData.textColor}
                     onChange={e => handleFieldChange('textColor', e.target.value)}
+                    aria-label="Text color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
                 </div>
@@ -1218,6 +1220,7 @@ export default function AdminPromoBannerPage() {
                     type="text"
                     value={formData.accentColor}
                     onChange={e => handleFieldChange('accentColor', e.target.value)}
+                    aria-label="Icon accent color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
                 </div>
@@ -1795,6 +1798,7 @@ export default function AdminPromoBannerPage() {
                         handleFieldChange('ctaLink', '/student/courses');
                       }
                     }}
+                    aria-label="Select course category"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px', background: '#fff' }}
                   >
                     <option value="">-- Select a Course Category --</option>
@@ -1833,6 +1837,7 @@ export default function AdminPromoBannerPage() {
                             handleFieldChange('ctaLink', '/student/courses');
                           }
                         }}
+                        aria-label="Choose category"
                         style={{ width: '100%', padding: '7px 10px', fontSize: '0.82rem', border: '1px solid var(--ud-border)', borderRadius: '6px', background: '#fff' }}
                       >
                         <option value="">-- All / Choose Category --</option>
@@ -1860,6 +1865,7 @@ export default function AdminPromoBannerPage() {
                             handleFieldChange('ctaLink', `/student/courses?categoryId=${courseCategoryId}`);
                           }
                         }}
+                        aria-label="Select specific course"
                         style={{ width: '100%', padding: '7px 10px', fontSize: '0.82rem', border: '1px solid var(--ud-border)', borderRadius: '6px', background: '#fff' }}
                       >
                         {!courseCategoryId ? (
@@ -1933,6 +1939,7 @@ export default function AdminPromoBannerPage() {
                     type="text"
                     value={formData.ctaBgColor}
                     onChange={e => handleFieldChange('ctaBgColor', e.target.value)}
+                    aria-label="Button background color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
                 </div>
@@ -1954,6 +1961,7 @@ export default function AdminPromoBannerPage() {
                     type="text"
                     value={formData.ctaTextColor}
                     onChange={e => handleFieldChange('ctaTextColor', e.target.value)}
+                    aria-label="Button text color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
                 </div>
@@ -1993,6 +2001,7 @@ export default function AdminPromoBannerPage() {
                       type="text"
                       value={formData.secondaryLinkColor || '#ffffff'}
                       onChange={e => handleFieldChange('secondaryLinkColor', e.target.value)}
+                      aria-label="Secondary link text color hex value"
                       style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                     />
                   </div>
@@ -2199,6 +2208,7 @@ export default function AdminPromoBannerPage() {
                           handleFieldChange('secondaryLinkUrl', '/student/courses');
                         }
                       }}
+                      aria-label="Select course category for secondary link"
                       style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px', background: '#fff' }}
                     >
                       <option value="">-- Select a Course Category --</option>
@@ -2237,6 +2247,7 @@ export default function AdminPromoBannerPage() {
                               handleFieldChange('secondaryLinkUrl', '/student/courses');
                             }
                           }}
+                          aria-label="Choose category for secondary link"
                           style={{ width: '100%', padding: '7px 10px', fontSize: '0.82rem', border: '1px solid var(--ud-border)', borderRadius: '6px', background: '#fff' }}
                         >
                           <option value="">-- All / Choose Category --</option>
@@ -2264,6 +2275,7 @@ export default function AdminPromoBannerPage() {
                               handleFieldChange('secondaryLinkUrl', `/student/courses?categoryId=${secondaryCourseCategoryId}`);
                             }
                           }}
+                          aria-label="Select specific course for secondary link"
                           style={{ width: '100%', padding: '7px 10px', fontSize: '0.82rem', border: '1px solid var(--ud-border)', borderRadius: '6px', background: '#fff' }}
                         >
                           {!secondaryCourseCategoryId ? (

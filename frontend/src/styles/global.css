@@ -1458,6 +1458,25 @@ a:hover {
   100% { opacity: 1; }
 }
 
+/* Pure-CSS loading spinner. Deliberately not an icon-font glyph (fa-spin):
+   custom webfonts can stay invisible for a few seconds while loading (FOIT),
+   which on a slow connection can make a "loading" state look blank right
+   when it matters most. */
+.ot-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 0.14em solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  opacity: 0.85;
+  animation: ot-spin 0.7s linear infinite;
+}
+
+@keyframes ot-spin {
+  to { transform: rotate(360deg); }
+}
+
 .status-badge.archived,
 .status-badge.disabled,
 .status-badge.cancelled {

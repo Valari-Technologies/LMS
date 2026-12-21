@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /student/learn
+Disallow: /live-classroom
+
+Sitemap: https://onetutor.tech/sitemap.xml
