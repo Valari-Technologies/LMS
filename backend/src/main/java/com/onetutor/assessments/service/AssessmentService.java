@@ -6,6 +6,8 @@ import com.onetutor.assessments.repository.*;
 import com.onetutor.audit.service.AuditService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.NotFoundException;
+import com.onetutor.batches.entity.Batch;
+import com.onetutor.batches.repository.BatchRepository;
 import com.onetutor.contents.entity.Content;
 import com.onetutor.contents.repository.ContentRepository;
 import com.onetutor.courses.entity.Course;
@@ -17,7 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -26,17 +31,20 @@ public class AssessmentService {
     private final AssessmentRepository assessmentRepository;
     private final AssessmentQuestionRepository questionRepository;
     private final ContentRepository contentRepository;
+    private final BatchRepository batchRepository;
     private final AuditService auditService;
     private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
 
     public AssessmentService(AssessmentRepository assessmentRepository,
                              AssessmentQuestionRepository questionRepository,
                              ContentRepository contentRepository,
+                             BatchRepository batchRepository,
                              AuditService auditService,
                              com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
         this.assessmentRepository = assessmentRepository;
         this.questionRepository = questionRepository;
         this.contentRepository = contentRepository;
+        this.batchRepository = batchRepository;
         this.auditService = auditService;
         this.trainerScopeService = trainerScopeService;
     }
@@ -82,6 +90,62 @@ public class AssessmentService {
         return assessments.stream()
                 .map(this::toAdminResponse)
                 .toList();
+    }
+
+    /**
+     * One query pass over every assessment-eligible content slot (configured or
+     * not), with batches and saved assessments batch-loaded instead of fetched
+     * per course/section. Replaces the admin Assessments page's former
+     * course x section x content fan-out (BUG-11).
+     */
+    @Transactional(readOnly = true)
+    public List<AssessmentOverviewItem> getAssessmentsOverview(User actor) {
+        List<Content> assessmentContents = trainerScopeService.isTrainer(actor)
+                ? contentRepository.findAllAssessmentTypeContentsByCourseIdIn(trainerScopeService.ownedCourseIds(actor.getId()))
+                : contentRepository.findAllAssessmentTypeContents();
+
+        if (assessmentContents.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> courseIds = assessmentContents.stream()
+                .map(c -> c.getSection().getCourse().getId())
+                .collect(Collectors.toSet());
+
+        Map<Long, List<Batch>> batchesByCourseId = batchRepository.findByCourseIdIn(courseIds).stream()
+                .collect(Collectors.groupingBy(b -> b.getCourse().getId()));
+
+        Map<Long, Assessment> assessmentByContentId = assessmentRepository
+                .findByContentIdIn(assessmentContents.stream().map(Content::getId).toList()).stream()
+                .collect(Collectors.toMap(a -> a.getContent().getId(), a -> a));
+
+        List<AssessmentOverviewItem> result = new ArrayList<>(assessmentContents.size());
+        for (Content content : assessmentContents) {
+            Section section = content.getSection();
+            Course course = section.getCourse();
+
+            String matchedBatch = "All Batches";
+            String titleLower = content.getTitle() != null ? content.getTitle().toLowerCase() : "";
+            for (Batch b : batchesByCourseId.getOrDefault(course.getId(), List.of())) {
+                if (b.getName() != null && !b.getName().isBlank() && titleLower.contains(b.getName().toLowerCase())) {
+                    matchedBatch = b.getName();
+                    break;
+                }
+            }
+
+            Assessment existing = assessmentByContentId.get(content.getId());
+            result.add(new AssessmentOverviewItem(
+                    course.getId(),
+                    course.getName() != null ? course.getName() : course.getShortDesc(),
+                    matchedBatch,
+                    section.getId(),
+                    section.getTitle(),
+                    content.getId(),
+                    content.getTitle(),
+                    existing != null ? toAdminResponse(existing) : null
+            ));
+        }
+        return result;
     }
 
     @Transactional

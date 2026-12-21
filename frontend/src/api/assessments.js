@@ -7,6 +7,11 @@ export async function getAdminAssessments(courseId = null) {
   return res.data.data;
 }
 
+export async function getAssessmentsOverview() {
+  const res = await api.get('/admin/assessments/overview');
+  return res.data.data;
+}
+
 export async function getAdminAssessment(contentId) {
   const res = await api.get(`/contents/${contentId}/assessment`);
   return res.data.data;

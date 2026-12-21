@@ -18,6 +18,8 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
 
     List<Batch> findByCourseId(Long courseId);
 
+    List<Batch> findByCourseIdIn(Collection<Long> courseIds);
+
     List<Batch> findByCourseIdOrderByIdAsc(Long courseId);
 
     List<Batch> findByCourseIdAndStatusIn(Long courseId, Collection<BatchStatus> statuses);

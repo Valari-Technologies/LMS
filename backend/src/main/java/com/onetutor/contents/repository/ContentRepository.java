@@ -17,6 +17,25 @@ public interface ContentRepository extends JpaRepository<Content, Long> {
 
     long countBySectionCourseId(Long courseId);
 
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT c FROM Content c JOIN FETCH c.section s JOIN FETCH s.course co
+            WHERE c.completionRule = 'ASSESSMENT'
+               OR LOWER(s.title) LIKE '%assessment%'
+               OR LOWER(c.title) LIKE '%assessment%'
+            ORDER BY co.id ASC, s.displayOrder ASC, c.displayOrder ASC
+            """)
+    List<Content> findAllAssessmentTypeContents();
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT c FROM Content c JOIN FETCH c.section s JOIN FETCH s.course co
+            WHERE co.id IN :courseIds
+              AND (c.completionRule = 'ASSESSMENT'
+                   OR LOWER(s.title) LIKE '%assessment%'
+                   OR LOWER(c.title) LIKE '%assessment%')
+            ORDER BY co.id ASC, s.displayOrder ASC, c.displayOrder ASC
+            """)
+    List<Content> findAllAssessmentTypeContentsByCourseIdIn(@org.springframework.data.repository.query.Param("courseIds") java.util.Collection<Long> courseIds);
+
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.transaction.annotation.Transactional
     @org.springframework.data.jpa.repository.Query("UPDATE Content c SET c.subtitleProgress = :progress, c.updatedAt = :now WHERE c.id = :id")

@@ -1,6 +1,7 @@
 package com.onetutor.assessments.controller;
 
 import com.onetutor.assessments.dto.AssessmentAdminResponse;
+import com.onetutor.assessments.dto.AssessmentOverviewItem;
 import com.onetutor.assessments.dto.AssessmentSaveRequest;
 import com.onetutor.assessments.dto.StudentAssessmentAttemptAdminDto;
 import com.onetutor.assessments.service.AssessmentAttemptService;
@@ -59,6 +60,12 @@ public class AssessmentAdminController {
             return ApiResponse.ok(assessmentService.getAdminCourseAssessments(courseId, actor));
         }
         return ApiResponse.ok(assessmentService.getAllAdminAssessments(actor));
+    }
+
+    @GetMapping("/admin/assessments/overview")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'CONTENT_CREATOR', 'TRAINER')")
+    public ApiResponse<List<AssessmentOverviewItem>> getAssessmentsOverview(@AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(assessmentService.getAssessmentsOverview(actor));
     }
 
     @GetMapping("/contents/{contentId}/assessment/attempts")

@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
     Optional<Assessment> findByContentId(Long contentId);
 
+    List<Assessment> findByContentIdIn(java.util.Collection<Long> contentIds);
+
     @Query("SELECT a FROM Assessment a JOIN a.content c JOIN c.section s WHERE s.course.id = :courseId AND a.enabled = true")
     List<Assessment> findAllByCourseIdAndEnabledTrue(@Param("courseId") Long courseId);
 
