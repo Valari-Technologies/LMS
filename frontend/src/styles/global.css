@@ -41,7 +41,13 @@
 
   --text-primary: #111827;
   --text-secondary: #667085;
-  --text-muted: #98A2B3;
+  /* #98A2B3 measured ~2.6:1 on white — fails WCAG AA (needs 4.5:1) for the
+     helper/caption text it's used for across every admin page (BUG-04
+     colour-contrast, 395 flagged elements). #64748b already appears
+     elsewhere in this file as this same variable's fallback value, so this
+     isn't a new colour, just making the token match what's already on
+     screen in those spots. ~4.76:1 on white. */
+  --text-muted: #64748B;
 
   --border: #E4E7EC;
 
@@ -2793,7 +2799,10 @@ a:hover {
   letter-spacing: 0.5px;
   text-transform: uppercase;
   background: rgba(90, 112, 211, 0.12);
-  color: #5A70D3;
+  /* #5A70D3 on this tint measures ~3.9:1 — fails AA for this pill's small
+     text. #4355b9 (already used elsewhere in the admin UI) is the same
+     brand hue, darkened to ~5.6:1. */
+  color: #4355B9;
   border: none;
   padding: 3px 9px;
   border-radius: var(--radius-full);
