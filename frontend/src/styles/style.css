@@ -731,6 +731,7 @@ h6,
 .ud-search-container {
   position: relative;
   width: 100%;
+  min-width: 0;
 }
 
 .ud-search-form {
@@ -744,6 +745,7 @@ h6,
   height: 46px;
   transition: all 0.2s ease;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .ud-search-form:focus-within {
@@ -756,19 +758,28 @@ h6,
   color: var(--ud-gray);
   margin-right: 12px;
   font-size: 1.1rem;
+  flex-shrink: 0;
 }
 
 .ud-search-input {
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
   border: none;
   background: transparent;
   outline: none;
   font-size: 0.92rem;
   color: var(--ud-dark-gray);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ud-search-input::placeholder {
   color: var(--ud-gray);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ud-search-clear {
@@ -778,6 +789,7 @@ h6,
   cursor: pointer;
   font-size: 0.85rem;
   padding: 4px;
+  flex-shrink: 0;
 }
 
 /* Header Right Actions */
@@ -1092,6 +1104,7 @@ h6,
 
 .ud-amazon-search-input-wrap {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   background: var(--ud-light-gray);
@@ -1100,21 +1113,34 @@ h6,
   padding: 0 10px;
   height: 42px;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .ud-amazon-input-icon {
   color: var(--ud-gray);
   font-size: 1rem;
   margin-right: 8px;
+  flex-shrink: 0;
 }
 
 .ud-amazon-input {
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
   border: none;
   background: transparent;
   outline: none;
   font-size: 0.95rem;
   color: var(--ud-dark-gray);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ud-amazon-input::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ud-amazon-clear-btn {
@@ -1124,6 +1150,7 @@ h6,
   color: var(--ud-gray);
   cursor: pointer;
   padding: 4px;
+  flex-shrink: 0;
 }
 
 .ud-amazon-search-submit-btn {
@@ -8101,7 +8128,7 @@ h6,
   flex: 1;
   max-width: 480px;
   margin: 0 auto;
-  min-width: 200px;
+  min-width: 0;
   transition: max-width 0.25s ease, margin 0.25s ease;
 }
 
