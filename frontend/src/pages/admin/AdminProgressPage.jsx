@@ -109,6 +109,7 @@ export default function AdminProgressPage() {
           {/* Category dropdown — server-side */}
           <select
             className="form-control"
+            aria-label="Filter by category"
             style={{ minWidth: '160px', maxWidth: '200px', fontSize: '0.875rem' }}
             value={categoryId}
             onChange={(e) => { setCategoryId(e.target.value); setPage(0); }}
@@ -122,6 +123,7 @@ export default function AdminProgressPage() {
           {/* Progress % range — client-side */}
           <select
             className="form-control"
+            aria-label="Filter by progress range"
             style={{ minWidth: '190px', maxWidth: '220px', fontSize: '0.875rem' }}
             value={progressRange}
             onChange={(e) => setProgressRange(Number(e.target.value))}

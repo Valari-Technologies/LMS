@@ -294,6 +294,7 @@ export default function AdminEnrollmentsPage() {
           {/* Category dropdown — always visible */}
           <select
             className="form-control"
+            aria-label="Filter by category"
             style={{ minWidth: '160px', maxWidth: '200px', fontSize: '0.875rem' }}
             value={categoryId}
             onChange={(e) => { setCategoryId(e.target.value); setPage(0); }}

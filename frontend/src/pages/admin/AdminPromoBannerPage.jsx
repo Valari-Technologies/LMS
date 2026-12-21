@@ -1169,6 +1169,7 @@ export default function AdminPromoBannerPage() {
                     type="color"
                     value={formData.bgColor.startsWith('#') ? formData.bgColor : '#1c1d29'}
                     onChange={e => handleFieldChange('bgColor', e.target.value)}
+                    aria-label="Background color"
                     style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--ud-border)', borderRadius: '6px', cursor: 'pointer' }}
                   />
                   <input
@@ -1189,6 +1190,7 @@ export default function AdminPromoBannerPage() {
                     type="color"
                     value={formData.textColor.startsWith('#') ? formData.textColor : '#ffffff'}
                     onChange={e => handleFieldChange('textColor', e.target.value)}
+                    aria-label="Text color"
                     style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--ud-border)', borderRadius: '6px', cursor: 'pointer' }}
                   />
                   <input
@@ -1209,6 +1211,7 @@ export default function AdminPromoBannerPage() {
                     type="color"
                     value={formData.accentColor.startsWith('#') ? formData.accentColor : '#a855f7'}
                     onChange={e => handleFieldChange('accentColor', e.target.value)}
+                    aria-label="Icon accent color"
                     style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--ud-border)', borderRadius: '6px', cursor: 'pointer' }}
                   />
                   <input
@@ -1923,6 +1926,7 @@ export default function AdminPromoBannerPage() {
                     type="color"
                     value={formData.ctaBgColor.startsWith('#') ? formData.ctaBgColor : '#ffffff'}
                     onChange={e => handleFieldChange('ctaBgColor', e.target.value)}
+                    aria-label="Button background color"
                     style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--ud-border)', borderRadius: '6px', cursor: 'pointer' }}
                   />
                   <input
@@ -1943,6 +1947,7 @@ export default function AdminPromoBannerPage() {
                     type="color"
                     value={formData.ctaTextColor.startsWith('#') ? formData.ctaTextColor : '#1c1d29'}
                     onChange={e => handleFieldChange('ctaTextColor', e.target.value)}
+                    aria-label="Button text color"
                     style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--ud-border)', borderRadius: '6px', cursor: 'pointer' }}
                   />
                   <input
@@ -1981,6 +1986,7 @@ export default function AdminPromoBannerPage() {
                       type="color"
                       value={formData.secondaryLinkColor?.startsWith('#') ? formData.secondaryLinkColor : '#ffffff'}
                       onChange={e => handleFieldChange('secondaryLinkColor', e.target.value)}
+                      aria-label="Secondary link text color"
                       style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--ud-border)', borderRadius: '6px', cursor: 'pointer' }}
                     />
                     <input

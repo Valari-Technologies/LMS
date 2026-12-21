@@ -5,6 +5,7 @@ import com.onetutor.batches.entity.BatchStatus;
 import com.onetutor.batches.service.BatchService;
 import com.onetutor.common.ApiResponse;
 import com.onetutor.common.PageResponse;
+import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.users.entity.User;
 import jakarta.validation.Valid;
 import com.onetutor.common.Paging;
@@ -36,7 +37,9 @@ public class AdminBatchController {
         if (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) {
             try {
                 batchStatus = BatchStatus.valueOf(status.toLowerCase());
-            } catch (IllegalArgumentException ignored) {}
+            } catch (IllegalArgumentException ex) {
+                throw new BadRequestException("INVALID_STATUS", "Invalid status value: " + status);
+            }
         }
         Long trainerScope = "trainer".equals(actor.getRole().name()) ? actor.getId() : null;
         return ApiResponse.ok(batchService.adminList(courseId, batchStatus, search, trainerScope,

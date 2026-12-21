@@ -659,6 +659,7 @@ export default function AdminReviewsPage() {
             <select
               value={courseFilter}
               onChange={(e) => { setCourseFilter(e.target.value); setPage(0); }}
+              aria-label="Filter by course"
               style={{
                 padding: '8px 12px',
                 borderRadius: 'var(--radius-md)',
@@ -681,6 +682,7 @@ export default function AdminReviewsPage() {
             <select
               value={ratingFilter}
               onChange={(e) => { setRatingFilter(e.target.value); setPage(0); }}
+              aria-label="Filter by rating"
               style={{
                 padding: '8px 12px',
                 borderRadius: 'var(--radius-md)',
@@ -702,6 +704,7 @@ export default function AdminReviewsPage() {
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
+              aria-label="Filter by comment status"
               style={{
                 padding: '8px 12px',
                 borderRadius: 'var(--radius-md)',

@@ -59,6 +59,8 @@ export default function AdminCourseFormPage() {
   const { toast } = useNotification();
 
   const [activeStep, setActiveStep] = useState('info'); // 'info' | 'media' | 'outcomes' | 'curriculum'
+  const [step1Touched, setStep1Touched] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [categories, setCategories] = useState([]);
   const [error, setError] = useState('');
@@ -190,6 +192,31 @@ export default function AdminCourseFormPage() {
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm({ ...form, [name]: type === 'checkbox' ? checked : value });
+    setIsDirty(true);
+  };
+
+  // Warn before an accidental refresh/close discards in-progress wizard input,
+  // since there is no draft auto-save (BUG-10).
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  const isStep1Valid = form.name.trim().length > 0 && !!form.categoryId;
+
+  const handleNextFromStep1 = () => {
+    setStep1Touched(true);
+    if (!isStep1Valid) {
+      setError('Please enter a course title and select a category before continuing.');
+      return;
+    }
+    setError('');
+    setActiveStep('media');
   };
 
   const handleSubmit = async (e) => {
@@ -267,6 +294,7 @@ export default function AdminCourseFormPage() {
           : 'Course details saved successfully!';
         setSuccess(msg);
         toast.success(msg);
+        setIsDirty(false);
       } else {
         const created = await createCourse(payload);
         setSavedCourseId(created.id);
@@ -275,6 +303,7 @@ export default function AdminCourseFormPage() {
           ? 'Course created! It is saved as draft and will require One Tutor approval before going live to students.'
           : 'Course created successfully! You can now build sections & lessons.';
         toast.success(msg);
+        setIsDirty(false);
         navigate(`/admin/courses/${created.id}/edit`, { replace: true });
         setActiveStep('curriculum');
       }
@@ -292,8 +321,9 @@ export default function AdminCourseFormPage() {
 
   return (
     <div className="page" style={{ paddingBottom: '60px' }}>
-      {/* Top Header & Breadcrumbs */}
-      <div className="page-header" style={{ marginBottom: '16px' }}>
+      {/* Top Header & Breadcrumbs — minHeight reserved so the title/subtitle
+          don't shift the page down once the async course fetch populates form.name (BUG-07). */}
+      <div className="page-header" style={{ marginBottom: '16px', minHeight: isEdit ? '92px' : undefined }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem', color: 'var(--text-secondary, #64748b)', marginBottom: '6px' }}>
             <Link to="/admin/courses" style={{ color: 'var(--accent-primary, #5A70D3)', textDecoration: 'none', fontWeight: 600 }}>
@@ -540,8 +570,15 @@ export default function AdminCourseFormPage() {
                   onChange={handleChange}
                   placeholder="e.g. Master Full-Stack Web Development with Spring Boot & React"
                   required
-                  style={{ fontSize: '1rem', padding: '12px 14px' }}
+                  style={{
+                    fontSize: '1rem',
+                    padding: '12px 14px',
+                    borderColor: step1Touched && !form.name.trim() ? '#ef4444' : undefined,
+                  }}
                 />
+                {step1Touched && !form.name.trim() && (
+                  <p style={{ color: '#ef4444', fontSize: '0.8rem', margin: '6px 0 0' }}>Course title is required.</p>
+                )}
                 <span className="form-hint">Make it catchy, clear, and descriptive (max 100 characters).</span>
               </div>
 
@@ -637,7 +674,12 @@ export default function AdminCourseFormPage() {
                   value={form.categoryId}
                   onChange={handleChange}
                   required
-                  style={{ fontSize: '0.95rem', padding: '11px 14px' }}
+                  aria-label="Category / Domain"
+                  style={{
+                    fontSize: '0.95rem',
+                    padding: '11px 14px',
+                    borderColor: step1Touched && !form.categoryId ? '#ef4444' : undefined,
+                  }}
                 >
                   <option value="">Select a Category…</option>
                   {categories.map((c) => (
@@ -646,6 +688,9 @@ export default function AdminCourseFormPage() {
                     </option>
                   ))}
                 </select>
+                {step1Touched && !form.categoryId && (
+                  <p style={{ color: '#ef4444', fontSize: '0.8rem', margin: '6px 0 0' }}>Please select a category.</p>
+                )}
               </div>
 
               <div className="form-group full-width">
@@ -667,7 +712,7 @@ export default function AdminCourseFormPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => setActiveStep('media')}
+                onClick={handleNextFromStep1}
                 style={{ fontSize: '0.88rem', padding: '9px 22px', fontWeight: 700 }}
               >
                 Next: Media & Details →

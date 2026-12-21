@@ -24,6 +24,7 @@ export default function AdminCouponsPage() {
   const [categories, setCategories] = useState([]);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -82,6 +83,7 @@ export default function AdminCouponsPage() {
 
   async function loadCoupons() {
     setLoading(true);
+    setLoadError(false);
     try {
       let activeParam = 'ALL';
       if (statusFilter === 'ACTIVE') activeParam = 'true';
@@ -99,6 +101,8 @@ export default function AdminCouponsPage() {
     } catch (err) {
       console.error(err);
       toast.error('Failed to load coupons.');
+      setCoupons([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -458,6 +462,7 @@ export default function AdminCouponsPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
+                aria-label="Filter by status"
                 style={{
                   padding: '8px 12px',
                   borderRadius: 'var(--radius-md)',
@@ -476,6 +481,7 @@ export default function AdminCouponsPage() {
               <select
                 value={scopeFilter}
                 onChange={(e) => setScopeFilter(e.target.value)}
+                aria-label="Filter by scope"
                 style={{
                   padding: '8px 12px',
                   borderRadius: 'var(--radius-md)',
@@ -495,6 +501,7 @@ export default function AdminCouponsPage() {
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
+                aria-label="Filter by discount type"
                 style={{
                   padding: '8px 12px',
                   borderRadius: 'var(--radius-md)',
@@ -516,6 +523,20 @@ export default function AdminCouponsPage() {
             <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
               <i className="fa-solid fa-spinner fa-spin fa-2x" style={{ color: 'var(--accent-primary)', marginBottom: '12px' }}></i>
               <div>Loading coupon directory…</div>
+            </div>
+          ) : loadError ? (
+            <div style={{ textAlign: 'center', padding: '60px 20px', border: '1px dashed #fca5a5', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.05)' }}>
+              <div style={{ fontSize: '2.5rem', marginBottom: '12px', color: '#ef4444' }}>
+                <i className="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <h3 style={{ margin: '0 0 8px', color: 'var(--text-primary)' }}>Couldn't load coupons</h3>
+              <p style={{ margin: '0 0 16px', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Something went wrong while fetching the coupon list. Please try again.
+              </p>
+              <button type="button" className="btn btn-primary btn-sm" onClick={loadCoupons}>
+                <i className="fa-solid fa-rotate-right" style={{ marginRight: '6px' }}></i>
+                Retry
+              </button>
             </div>
           ) : displayedCoupons.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', border: '1px dashed var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
@@ -812,6 +833,8 @@ export default function AdminCouponsPage() {
       {/* CREATE / EDIT MODAL */}
       {showModal && (
         <div
+          className="modal-backdrop"
+          onClick={closeModal}
           style={{
             position: 'fixed',
             inset: 0,
@@ -827,6 +850,7 @@ export default function AdminCouponsPage() {
           <div
             role="dialog"
             aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--bg-card)',
               border: '1px solid var(--border-subtle)',

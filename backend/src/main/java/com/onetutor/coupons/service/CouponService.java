@@ -1,5 +1,6 @@
 package com.onetutor.coupons.service;
 
+import com.onetutor.audit.service.AuditService;
 import com.onetutor.categories.entity.Category;
 import com.onetutor.categories.repository.CategoryRepository;
 import com.onetutor.common.exceptions.BadRequestException;
@@ -41,6 +42,7 @@ public class CouponService {
     private final CouponRedemptionRepository couponRedemptionRepository;
     private final CategoryRepository categoryRepository;
     private final CourseRepository courseRepository;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<CouponResponse> getCoupons(String search, Boolean active, Pageable pageable) {
@@ -148,11 +150,13 @@ public class CouponService {
 
         Coupon saved = couponRepository.save(coupon);
         log.info("Created coupon {} (ID: {}, Scope: {}) by user: {}", saved.getCode(), saved.getId(), saved.getScope(), creator != null ? creator.getEmail() : "system");
+        auditService.log(creator, "COUPON_CREATED", "Coupon", saved.getId(),
+                "Created coupon '" + saved.getCode() + "'");
         return CouponResponse.from(saved);
     }
 
     @Transactional
-    public CouponResponse updateCoupon(Long id, CouponRequest req) {
+    public CouponResponse updateCoupon(Long id, CouponRequest req, User actor) {
         Coupon coupon = couponRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("COUPON_NOT_FOUND", "Coupon not found with ID: " + id));
 
@@ -226,11 +230,13 @@ public class CouponService {
 
         Coupon updated = couponRepository.save(coupon);
         log.info("Updated coupon {} (ID: {}, Scope: {})", updated.getCode(), updated.getId(), updated.getScope());
+        auditService.log(actor, "COUPON_UPDATED", "Coupon", updated.getId(),
+                "Updated coupon '" + updated.getCode() + "'");
         return CouponResponse.from(updated);
     }
 
     @Transactional
-    public CouponResponse toggleCouponStatus(Long id, Boolean active) {
+    public CouponResponse toggleCouponStatus(Long id, Boolean active, User actor) {
         Coupon coupon = couponRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("COUPON_NOT_FOUND", "Coupon not found with ID: " + id));
 
@@ -238,16 +244,19 @@ public class CouponService {
         coupon.setActive(newStatus);
         Coupon updated = couponRepository.save(coupon);
         log.info("Toggled coupon {} (ID: {}) active state to: {}", updated.getCode(), updated.getId(), newStatus);
+        auditService.log(actor, newStatus ? "COUPON_ACTIVATED" : "COUPON_DEACTIVATED", "Coupon", updated.getId(),
+                (newStatus ? "Activated" : "Deactivated") + " coupon '" + updated.getCode() + "'");
         return CouponResponse.from(updated);
     }
 
     @Transactional
-    public void deleteCoupon(Long id) {
+    public void deleteCoupon(Long id, User actor) {
         Coupon coupon = couponRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("COUPON_NOT_FOUND", "Coupon not found with ID: " + id));
 
         couponRepository.delete(coupon);
         log.info("Deleted coupon {} (ID: {})", coupon.getCode(), id);
+        auditService.log(actor, "COUPON_DELETED", "Coupon", id, "Deleted coupon '" + coupon.getCode() + "'");
     }
 
     @Transactional(readOnly = true)

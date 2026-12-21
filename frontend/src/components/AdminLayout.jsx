@@ -598,7 +598,7 @@ export default function AdminLayout() {
         </div>
 
         {/* Sidebar Navigation Items */}
-        <div className="admin-sidebar-body">
+        <nav className="admin-sidebar-body" aria-label="Admin">
           {navGroups.map((group, gIdx) => (
             <div key={gIdx} className="admin-nav-section">
               {!collapsed && <div className="admin-section-label">{group.title}</div>}
@@ -642,7 +642,7 @@ export default function AdminLayout() {
               </div>
             </div>
           ))}
-        </div>
+        </nav>
 
         {/* Sidebar Footer */}
         <div className="admin-sidebar-footer">
@@ -769,10 +769,10 @@ export default function AdminLayout() {
                 className="notification-bell-btn"
                 onClick={openNotifications}
                 title="System Notifications"
-                aria-label="System Notifications"
+                aria-label={unreadCount > 0 ? `System Notifications, ${unreadCount} unread` : 'System Notifications'}
               >
-                <i className="fa-solid fa-bell"></i>
-                {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+                <i className="fa-solid fa-bell" aria-hidden="true"></i>
+                {unreadCount > 0 && <span className="notification-badge" aria-hidden="true">{unreadCount}</span>}
               </button>
 
               {showNotifications && (
@@ -934,7 +934,7 @@ export default function AdminLayout() {
                 className="admin-topbar-user"
                 onClick={() => setShowUserMenu(prev => !prev)}
                 title={`Logged in as ${userDisplayName}`}
-                aria-label="Account menu"
+                aria-label={`${userDisplayName}, account menu`}
                 aria-expanded={showUserMenu}
                 style={{ cursor: 'pointer' }}
               >

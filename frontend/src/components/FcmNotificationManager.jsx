@@ -102,7 +102,10 @@ export default function FcmNotificationManager() {
       style={{
         position: 'fixed',
         bottom: '24px',
-        right: '24px',
+        // Bottom-left, not bottom-right: row-action buttons (Edit/Delete) are
+        // conventionally right-aligned across the admin tables, so this avoids
+        // sitting on top of them on short viewports (BUG-13).
+        left: '24px',
         zIndex: 9999,
         background: 'rgba(15, 23, 42, 0.95)',
         backdropFilter: 'blur(12px)',

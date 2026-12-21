@@ -73,6 +73,10 @@ public class SecurityConfig {
                     .maxAgeInSeconds(31536000))
                 .contentSecurityPolicy(csp -> csp
                     .policyDirectives("default-src 'self'; frame-ancestors 'none'"))
+                .referrerPolicy(rp -> rp
+                    .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                .permissionsPolicy(pp -> pp
+                    .policy("geolocation=(), microphone=(), camera=()"))
             )
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex

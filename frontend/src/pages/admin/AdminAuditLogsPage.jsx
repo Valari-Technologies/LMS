@@ -35,6 +35,7 @@ export default function AdminAuditLogsPage() {
     'MediaAsset',
     'LiveSession',
     'Enrollment',
+    'Coupon',
   ];
 
   return (

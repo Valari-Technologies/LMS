@@ -246,10 +246,10 @@ export default function Navbar() {
               className="notification-bell-btn"
               onClick={openNotifications}
               title="Notifications"
-              aria-label="Notifications"
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             >
-              <i className="fa-solid fa-bell"></i>
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+              <i className="fa-solid fa-bell" aria-hidden="true"></i>
+              {unreadCount > 0 && <span className="notification-badge" aria-hidden="true">{unreadCount}</span>}
             </button>
 
             {showNotifications && (

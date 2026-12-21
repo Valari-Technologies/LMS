@@ -296,7 +296,10 @@ export default function AdminStudentsPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="table-empty">Loading students…</td>
+                  <td colSpan="5" className="table-empty" style={{ padding: '40px 20px', textAlign: 'center' }}>
+                    <i className="fa-solid fa-spinner fa-spin fa-lg" style={{ color: 'var(--accent-primary)', marginRight: '8px' }}></i>
+                    Loading students…
+                  </td>
                 </tr>
               ) : students.length === 0 ? (
                 <tr>

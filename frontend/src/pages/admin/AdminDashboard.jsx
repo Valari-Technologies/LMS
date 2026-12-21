@@ -749,6 +749,9 @@ export default function AdminDashboard() {
                 ) : (
                   <div
                     className="recent-activity-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Recent system activity"
                     style={{
                       overflowY: 'auto',
                       display: 'flex',

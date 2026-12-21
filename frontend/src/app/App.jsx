@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { toRouterPath } from '../utils/pipManager';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
@@ -206,6 +206,79 @@ function ModalEscapeToClose() {
   return null;
 }
 
+// Keeps Tab/Shift+Tab inside whichever `[role="dialog"][aria-modal="true"]` is topmost,
+// so keyboard focus can never silently land on page content hidden behind the modal.
+function ModalFocusTrap() {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Tab') return;
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs.length === 0) return;
+      const dialog = dialogs[dialogs.length - 1];
+      const focusable = dialog.querySelectorAll(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  return null;
+}
+
+// A fixed banner, not a toast, since being offline can last a while and the
+// user should be able to see it regardless of which page/toast queue is active.
+function OfflineBanner() {
+  const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' && !navigator.onLine);
+
+  useEffect(() => {
+    const goOffline = () => setIsOffline(true);
+    const goOnline = () => setIsOffline(false);
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => {
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', goOnline);
+    };
+  }, []);
+
+  if (!isOffline) return null;
+
+  return (
+    <div
+      role="status"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 20000,
+        background: '#b91c1c',
+        color: '#ffffff',
+        textAlign: 'center',
+        padding: '8px 16px',
+        fontSize: '0.85rem',
+        fontWeight: 600,
+      }}
+    >
+      You're offline — some actions may not work until your connection is restored.
+    </div>
+  );
+}
+
 function NavigationBridge() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -251,6 +324,8 @@ export default function App() {
       <ScrollToTop />
       <DocumentTitleSync />
       <ModalEscapeToClose />
+      <ModalFocusTrap />
+      <OfflineBanner />
       <NavigationBridge />
       <ThemeProvider>
         <AuthProvider>

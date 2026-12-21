@@ -552,6 +552,7 @@ export default function AdminAssessmentsPage() {
           <select
             value={selectedCourseId}
             onChange={e => setSelectedCourseId(e.target.value)}
+            aria-label="Filter by course"
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
@@ -572,6 +573,7 @@ export default function AdminAssessmentsPage() {
             value={selectedBatchId}
             onChange={e => setSelectedBatchId(e.target.value)}
             disabled={selectedCourseId === 'ALL'}
+            aria-label="Filter by batch"
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
@@ -591,6 +593,7 @@ export default function AdminAssessmentsPage() {
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
             style={{
               padding: '8px 14px',
               borderRadius: '8px',

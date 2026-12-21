@@ -254,6 +254,7 @@ export default function AdminBatchesPage() {
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <select
               className="form-control"
+              aria-label="Filter by course"
               style={{ width: '220px', padding: '6px 12px', fontSize: '0.85rem' }}
               value={selectedCourseId}
               onChange={(e) => handleCourseChange(e.target.value)}
@@ -408,6 +409,7 @@ export default function AdminBatchesPage() {
                           value={b.status || 'active'}
                           disabled={isReadOnly}
                           onChange={(e) => handleStatusChange(b, e.target.value)}
+                          aria-label={`Change status for batch ${b.name || b.id}`}
                         >
                           <option value="upcoming">Upcoming</option>
                           <option value="active">Active</option>

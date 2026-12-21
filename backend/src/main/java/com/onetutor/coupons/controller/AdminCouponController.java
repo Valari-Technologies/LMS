@@ -64,9 +64,10 @@ public class AdminCouponController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     @Operation(summary = "Update an existing coupon")
     public ApiResponse<CouponResponse> updateCoupon(
+            @AuthenticationPrincipal User user,
             @PathVariable Long id,
             @Valid @RequestBody CouponRequest req) {
-        CouponResponse updated = couponService.updateCoupon(id, req);
+        CouponResponse updated = couponService.updateCoupon(id, req, user);
         return ApiResponse.ok("Coupon updated successfully", updated);
     }
 
@@ -74,10 +75,11 @@ public class AdminCouponController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     @Operation(summary = "Toggle active status of a coupon")
     public ApiResponse<CouponResponse> toggleStatus(
+            @AuthenticationPrincipal User user,
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Boolean> body) {
         Boolean active = (body != null && body.containsKey("active")) ? body.get("active") : null;
-        CouponResponse updated = couponService.toggleCouponStatus(id, active);
+        CouponResponse updated = couponService.toggleCouponStatus(id, active, user);
         String msg = updated.active() ? "Coupon activated successfully" : "Coupon deactivated successfully";
         return ApiResponse.ok(msg, updated);
     }
@@ -85,8 +87,8 @@ public class AdminCouponController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     @Operation(summary = "Delete coupon permanently")
-    public ApiResponse<Void> deleteCoupon(@PathVariable Long id) {
-        couponService.deleteCoupon(id);
+    public ApiResponse<Void> deleteCoupon(@AuthenticationPrincipal User user, @PathVariable Long id) {
+        couponService.deleteCoupon(id, user);
         return ApiResponse.ok("Coupon deleted successfully", null);
     }
 }
