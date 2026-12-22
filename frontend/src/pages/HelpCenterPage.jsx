@@ -6,10 +6,10 @@ export default function HelpCenterPage() {
   const [openFaq, setOpenFaq] = useState(null);
 
   const categories = [
-    { icon: 'fa-user-gear', title: 'Account & Profile', count: '8 articles', desc: 'Managing email, password reset, profile images, and session security.' },
-    { icon: 'fa-book-bookmark', title: 'Course Enrollment', count: '12 articles', desc: 'Self-enrollment, course access rights, and category catalog exploration.' },
-    { icon: 'fa-circle-play', title: 'Video & Progress', count: '10 articles', desc: 'Debounced position resume, 80% completion rule, and playback troubleshooting.' },
-    { icon: 'fa-tower-broadcast', title: 'Live Classes & Community', count: '9 articles', desc: 'Joining live WebRTC sessions, live chat moderation, and notifications.' },
+    { icon: 'fa-user-gear', title: 'Account & Profile', desc: 'Managing email, password reset, profile images, and session security.' },
+    { icon: 'fa-book-bookmark', title: 'Course Enrollment', desc: 'Self-enrollment, course access rights, and category catalog exploration.' },
+    { icon: 'fa-circle-play', title: 'Video & Progress', desc: 'Debounced position resume, 80% completion rule, and playback troubleshooting.' },
+    { icon: 'fa-tower-broadcast', title: 'Live Classes & Community', desc: 'Joining live WebRTC sessions, live chat moderation, and notifications.' },
   ];
 
   const faqs = [
@@ -100,11 +100,10 @@ export default function HelpCenterPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '24px' }}>
           {categories.map((c, idx) => (
             <div key={idx} style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '24px', boxShadow: '0 4px 12px -2px rgba(0,0,0,0.03)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(164, 53, 240, 0.1)', color: 'var(--ud-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
                   <i className={`fa-solid ${c.icon}`}></i>
                 </div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8' }}>{c.count}</span>
               </div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--ud-black)', marginBottom: '6px' }}>{c.title}</h3>
               <p style={{ fontSize: '0.88rem', color: 'var(--ud-gray)', lineHeight: 1.5, margin: 0 }}>{c.desc}</p>
