@@ -4,8 +4,7 @@ import { useCourses, useCategories } from '../hooks/usePublicCatalog';
 import {
   recordSearch,
   recordCourseSearch,
-  getTopSearchedCourses,
-  getTopSearchQueries
+  getTopSearchedCourses
 } from '../utils/searchAnalytics';
 
 /**
@@ -90,11 +89,6 @@ export default function SearchBox({
   const topSearchedCourses = useMemo(() => {
     return getTopSearchedCourses(courses, 4);
   }, [courses, analyticsVersion]);
-
-  // Compute top popular search queries dynamically
-  const dynamicPopularTopics = useMemo(() => {
-    return getTopSearchQueries(8);
-  }, [analyticsVersion]);
 
   // Autofocus input when mobile modal opens
   useEffect(() => {
@@ -348,9 +342,6 @@ export default function SearchBox({
                       <i className="fa-solid fa-fire" style={{ color: '#ef4444', marginRight: '6px' }}></i>
                       TOP SEARCHED COURSES
                     </span>
-                    <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>
-                      Top 4 Learners' Choice
-                    </span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {topSearchedCourses.map((c, i) => (
@@ -372,22 +363,6 @@ export default function SearchBox({
                           navigate(`/student/courses/${c.id}`);
                         }}
                       >
-                        <div style={{
-                          width: '20px',
-                          height: '20px',
-                          borderRadius: '6px',
-                          background: i === 0 ? 'rgba(239, 68, 68, 0.12)' : i === 1 ? 'rgba(245, 158, 11, 0.12)' : 'rgba(90, 112, 211, 0.1)',
-                          color: i === 0 ? '#ef4444' : i === 1 ? '#d97706' : '#5A70D3',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '0.72rem',
-                          fontWeight: 900,
-                          flexShrink: 0,
-                          marginRight: '8px'
-                        }}>
-                          {i + 1}
-                        </div>
                         <div className="ud-suggestion-course-thumb" style={{ width: '36px', height: '36px', borderRadius: '6px', flexShrink: 0 }}>
                           {c.thumbnail ? (
                             <img src={c.thumbnail} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
@@ -414,29 +389,6 @@ export default function SearchBox({
                   </div>
                 </div>
               )}
-
-              <div className="ud-suggestions-section-title" style={{ marginTop: '10px' }}>
-                <i className="fa-solid fa-magnifying-glass" style={{ color: '#5A70D3', marginRight: '6px' }}></i>
-                POPULAR SEARCHES
-              </div>
-              <div className="ud-trending-chips">
-                {dynamicPopularTopics.map((topic, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="ud-trending-chip"
-                    onClick={() => {
-                      recordSearch(topic);
-                      setQuery('');
-                      onClose();
-                      navigate(`/student/courses?search=${encodeURIComponent(topic)}`);
-                    }}
-                  >
-                    <i className="fa-solid fa-magnifying-glass" style={{ fontSize: '11px', opacity: 0.7, marginRight: '6px' }}></i>
-                    {topic}
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             /* Live Suggestions when typing */
@@ -623,9 +575,6 @@ export default function SearchBox({
                       <i className="fa-solid fa-fire" style={{ color: '#ef4444', marginRight: '6px' }}></i>
                       MOST SEARCHED COURSES
                     </span>
-                    <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>
-                      Top 4 Learners' Choice
-                    </span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {topSearchedCourses.map((c, i) => (
@@ -649,22 +598,6 @@ export default function SearchBox({
                           navigate(`/student/courses/${c.id}`);
                         }}
                       >
-                        <div style={{
-                          width: '20px',
-                          height: '20px',
-                          borderRadius: '6px',
-                          background: i === 0 ? 'rgba(239, 68, 68, 0.12)' : i === 1 ? 'rgba(245, 158, 11, 0.12)' : 'rgba(90, 112, 211, 0.1)',
-                          color: i === 0 ? '#ef4444' : i === 1 ? '#d97706' : '#5A70D3',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '0.72rem',
-                          fontWeight: 900,
-                          flexShrink: 0,
-                          marginRight: '8px'
-                        }}>
-                          {i + 1}
-                        </div>
                         <div className="ud-suggestion-course-thumb" style={{ width: '36px', height: '36px', borderRadius: '6px', flexShrink: 0 }}>
                           {c.thumbnail ? (
                             <img src={c.thumbnail} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
@@ -691,31 +624,6 @@ export default function SearchBox({
                   </div>
                 </div>
               )}
-
-              <div className="ud-suggestions-section-title" style={{ marginTop: '10px' }}>
-                <i className="fa-solid fa-magnifying-glass" style={{ color: '#5A70D3', marginRight: '6px' }}></i>
-                POPULAR SEARCHES
-              </div>
-              <div className="ud-trending-chips">
-                {dynamicPopularTopics.map((topic, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="ud-trending-chip"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      recordSearch(topic);
-                      setQuery('');
-                      setShowDropdown(false);
-                      onClose();
-                      navigate(`/student/courses?search=${encodeURIComponent(topic)}`);
-                    }}
-                  >
-                    <i className="fa-solid fa-magnifying-glass" style={{ fontSize: '11px', opacity: 0.7, marginRight: '6px' }}></i>
-                    {topic}
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             <div>
