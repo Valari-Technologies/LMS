@@ -1,5 +1,7 @@
 package com.onetutor.users.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.onetutor.assessments.entity.AssessmentAttempt;
 import com.onetutor.assessments.entity.AssessmentStatus;
 import com.onetutor.assessments.repository.AssessmentAttemptRepository;
@@ -7,6 +9,7 @@ import com.onetutor.audit.service.AuditService;
 import com.onetutor.auth.dto.UserSummary;
 import com.onetutor.common.PageResponse;
 import com.onetutor.common.exceptions.BadRequestException;
+import com.onetutor.common.exceptions.ForbiddenException;
 import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.enrollment.repository.EnrollmentRepository;
 import com.onetutor.live.entity.LiveSessionAttendance;
@@ -33,6 +36,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -47,6 +51,7 @@ public class UserService {
     private final AuditService auditService;
     private final PasswordEncoder passwordEncoder;
     private final PaymentRepository paymentRepository;
+    private final ObjectMapper objectMapper;
 
     public UserService(UserRepository userRepository,
                        EnrollmentRepository enrollmentRepository,
@@ -56,7 +61,8 @@ public class UserService {
                        LiveSessionAttendanceRepository liveSessionAttendanceRepository,
                        AuditService auditService,
                        PasswordEncoder passwordEncoder,
-                       PaymentRepository paymentRepository) {
+                       PaymentRepository paymentRepository,
+                       ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.progressService = progressService;
@@ -66,6 +72,28 @@ public class UserService {
         this.auditService = auditService;
         this.passwordEncoder = passwordEncoder;
         this.paymentRepository = paymentRepository;
+        this.objectMapper = objectMapper;
+    }
+
+    // Mirrors the frontend's own nav/route gating (AdminLayout.jsx): with no
+    // custom permissions map, only admin/super_admin/readonly_admin see the Staff
+    // directory by default; with a custom map, the page must be an explicit key.
+    private boolean canAccessStaffDirectory(User actor) {
+        if (actor == null) {
+            return false;
+        }
+        String permissions = actor.getPermissions();
+        if (permissions != null && !permissions.isBlank()) {
+            try {
+                Map<String, Object> permissionMap = objectMapper.readValue(permissions, new TypeReference<Map<String, Object>>() {});
+                return permissionMap.containsKey("/admin/admins");
+            } catch (Exception e) {
+                return false;
+            }
+        }
+        return actor.getRole() == UserRole.super_admin
+                || actor.getRole() == UserRole.admin
+                || actor.getRole() == UserRole.readonly_admin;
     }
 
     @Transactional
@@ -424,7 +452,10 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<UserResponse> listAdmins(Pageable pageable) {
+    public PageResponse<UserResponse> listAdmins(Pageable pageable, User actor) {
+        if (!canAccessStaffDirectory(actor)) {
+            throw new ForbiddenException("STAFF_DIRECTORY_ACCESS_DENIED", "You do not have access to the Staff directory");
+        }
         Page<User> page = userRepository.findByRoleIn(java.util.List.of(UserRole.super_admin, UserRole.admin, UserRole.content_creator, UserRole.readonly_admin, UserRole.trainer), pageable);
         return PageResponse.from(page.map(UserResponse::from));
     }
@@ -438,6 +469,9 @@ public class UserService {
 
     @Transactional
     public UserResponse createAdmin(CreateAdminRequest req, User actor) {
+        if (!canAccessStaffDirectory(actor)) {
+            throw new ForbiddenException("STAFF_DIRECTORY_ACCESS_DENIED", "You do not have access to the Staff directory");
+        }
         if (userRepository.existsByEmail(req.email().toLowerCase().trim())) {
             throw new BadRequestException("EMAIL_IN_USE", "An account with this email already exists");
         }

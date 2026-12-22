@@ -144,6 +144,10 @@ export default function AdminBatchesPage() {
       setFormError('Capacity must be at least 1');
       return;
     }
+    if (formStartDate && formEndDate && new Date(formEndDate) < new Date(formStartDate)) {
+      setFormError('End date cannot be before the start date');
+      return;
+    }
 
     setSaving(true);
     setFormError('');
@@ -174,6 +178,10 @@ export default function AdminBatchesPage() {
     const cap = parseInt(formCapacity, 10);
     if (isNaN(cap) || cap <= 0) {
       setFormError('Capacity must be at least 1');
+      return;
+    }
+    if (formStartDate && formEndDate && new Date(formEndDate) < new Date(formStartDate)) {
+      setFormError('End date cannot be before the start date');
       return;
     }
 

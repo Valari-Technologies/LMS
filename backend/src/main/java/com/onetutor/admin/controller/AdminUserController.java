@@ -56,8 +56,9 @@ public class AdminUserController {
     @GetMapping("/admins")
     public ApiResponse<PageResponse<UserResponse>> listAdmins(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(userService.listAdmins(Paging.of(page, size)));
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(userService.listAdmins(Paging.of(page, size), actor));
     }
 
     @PostMapping("/admins")

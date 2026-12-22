@@ -55,6 +55,7 @@ const COLOR_PRESETS = [
 export default function AdminPromoBannerPage() {
   const { isReadOnly } = usePermission();
   const { showToast, toast, confirm } = useNotification();
+  const [hexDrafts, setHexDrafts] = useState({});
 
   const notify = ({ type = 'info', title, message }) => {
     if (typeof showToast === 'function') {
@@ -376,6 +377,34 @@ export default function AdminPromoBannerPage() {
 
   function handleFieldChange(field, value) {
     setFormData(prev => ({ ...prev, [field]: value }));
+  }
+
+  // Hex color text fields: let the user type freely (drafts), but only ever
+  // commit to formData (and so to the live preview / native color swatch /
+  // save payload) when the draft is a valid #rgb or #rrggbb hex (BUG-20).
+  const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+  function handleHexInputChange(field, value) {
+    setHexDrafts(prev => ({ ...prev, [field]: value }));
+    if (HEX_COLOR_REGEX.test(value)) {
+      handleFieldChange(field, value);
+    }
+  }
+
+  function handleHexInputBlur(field) {
+    const draft = hexDrafts[field];
+    if (draft !== undefined && !HEX_COLOR_REGEX.test(draft)) {
+      notify({ type: 'warning', title: 'Invalid Color', message: `"${draft}" isn't a valid hex color. Kept the previous color.` });
+    }
+    setHexDrafts(prev => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function hexInputValue(field, fallback = '') {
+    return hexDrafts[field] !== undefined ? hexDrafts[field] : (formData[field] || fallback);
   }
 
   function applyPreset(preset) {
@@ -1174,8 +1203,9 @@ export default function AdminPromoBannerPage() {
                   />
                   <input
                     type="text"
-                    value={formData.bgColor}
-                    onChange={e => handleFieldChange('bgColor', e.target.value)}
+                    value={hexInputValue('bgColor')}
+                    onChange={e => handleHexInputChange('bgColor', e.target.value)}
+                    onBlur={() => handleHexInputBlur('bgColor')}
                     aria-label="Background color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
@@ -1196,8 +1226,9 @@ export default function AdminPromoBannerPage() {
                   />
                   <input
                     type="text"
-                    value={formData.textColor}
-                    onChange={e => handleFieldChange('textColor', e.target.value)}
+                    value={hexInputValue('textColor')}
+                    onChange={e => handleHexInputChange('textColor', e.target.value)}
+                    onBlur={() => handleHexInputBlur('textColor')}
                     aria-label="Text color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
@@ -1218,8 +1249,9 @@ export default function AdminPromoBannerPage() {
                   />
                   <input
                     type="text"
-                    value={formData.accentColor}
-                    onChange={e => handleFieldChange('accentColor', e.target.value)}
+                    value={hexInputValue('accentColor')}
+                    onChange={e => handleHexInputChange('accentColor', e.target.value)}
+                    onBlur={() => handleHexInputBlur('accentColor')}
                     aria-label="Icon accent color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
@@ -1938,8 +1970,9 @@ export default function AdminPromoBannerPage() {
                   />
                   <input
                     type="text"
-                    value={formData.ctaBgColor}
-                    onChange={e => handleFieldChange('ctaBgColor', e.target.value)}
+                    value={hexInputValue('ctaBgColor')}
+                    onChange={e => handleHexInputChange('ctaBgColor', e.target.value)}
+                    onBlur={() => handleHexInputBlur('ctaBgColor')}
                     aria-label="Button background color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
@@ -1960,8 +1993,9 @@ export default function AdminPromoBannerPage() {
                   />
                   <input
                     type="text"
-                    value={formData.ctaTextColor}
-                    onChange={e => handleFieldChange('ctaTextColor', e.target.value)}
+                    value={hexInputValue('ctaTextColor')}
+                    onChange={e => handleHexInputChange('ctaTextColor', e.target.value)}
+                    onBlur={() => handleHexInputBlur('ctaTextColor')}
                     aria-label="Button text color hex value"
                     style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                   />
@@ -2000,8 +2034,9 @@ export default function AdminPromoBannerPage() {
                     />
                     <input
                       type="text"
-                      value={formData.secondaryLinkColor || '#ffffff'}
-                      onChange={e => handleFieldChange('secondaryLinkColor', e.target.value)}
+                      value={hexInputValue('secondaryLinkColor', '#ffffff')}
+                      onChange={e => handleHexInputChange('secondaryLinkColor', e.target.value)}
+                      onBlur={() => handleHexInputBlur('secondaryLinkColor')}
                       aria-label="Secondary link text color hex value"
                       style={{ width: '100%', padding: '8px 10px', fontSize: '0.84rem', border: '1px solid var(--ud-border)', borderRadius: '6px' }}
                     />

@@ -938,11 +938,11 @@ export default function AdminLayout() {
                 aria-expanded={showUserMenu}
                 style={{ cursor: 'pointer' }}
               >
-                <div className="avatar-circle small">
+                <div className="avatar-circle small" aria-hidden="true">
                   {user?.profileImage && !avatarImgError ? (
                     <img
                       src={user.profileImage}
-                      alt={userDisplayName}
+                      alt=""
                       referrerPolicy="no-referrer"
                       onError={() => setAvatarImgError(true)}
                     />
