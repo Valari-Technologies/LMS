@@ -600,20 +600,6 @@ export default function StudentLayout() {
                   )}
                 </span>
               </NavLink>
-
-              <NavLink
-                to="/student/community"
-                className={({ isActive }) => `ud-nav-link ${isActive ? 'active ud-nav-pill' : ''}`}
-              >
-                <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                  <span>Community</span>
-                  {unreadChatCount > 0 && (
-                    <span className="ud-nav-dot-badge green">
-                      {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                    </span>
-                  )}
-                </span>
-              </NavLink>
             </>
           )}
         </nav>

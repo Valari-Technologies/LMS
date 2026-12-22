@@ -7925,7 +7925,7 @@ h6,
 
 .ud-header-search-wrap {
   flex: 1;
-  max-width: 480px;
+  max-width: 640px;
   margin: 0 auto;
   min-width: 0;
   transition: max-width 0.25s ease, margin 0.25s ease;
