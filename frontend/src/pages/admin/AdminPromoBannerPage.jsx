@@ -1386,6 +1386,7 @@ export default function AdminPromoBannerPage() {
                     <select
                       value={feat.icon}
                       onChange={e => handleUpdateFeature(idx, 'icon', e.target.value)}
+                      aria-label={`Feature ${idx + 1} icon`}
                       style={{
                         width: '100%',
                         padding: '6px 8px',

@@ -8,6 +8,20 @@ export default function FcmNotificationManager() {
   const { user } = useAuth();
   const { toast } = useNotification();
   const [showPrompt, setShowPrompt] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  // Every modal in this app renders a ".modal-backdrop" element while open.
+  // Watch for one appearing/disappearing so this prompt never sits on top of
+  // (and intercepts clicks meant for) a dialog's own buttons (BUG-13).
+  useEffect(() => {
+    function checkForOpenDialog() {
+      setDialogOpen(!!document.querySelector('.modal-backdrop, [role="dialog"]'));
+    }
+    checkForOpenDialog();
+    const observer = new MutationObserver(checkForOpenDialog);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -95,7 +109,7 @@ export default function FcmNotificationManager() {
     sessionStorage.setItem('onetutor_fcm_prompt_dismissed', 'true');
   }
 
-  if (!showPrompt || !user) return null;
+  if (!showPrompt || !user || dialogOpen) return null;
 
   return (
     <div
