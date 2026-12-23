@@ -19,8 +19,8 @@
   --onetutor-surface: #FFFFFF;
 
   --onetutor-text-primary: #111827;
-  --onetutor-text-secondary: #667085;
-  --onetutor-text-muted: #98A2B3;
+  --onetutor-text-secondary: #475467;
+  --onetutor-text-muted: #526073;
 
   --onetutor-border: #E4E7EC;
   --onetutor-border-light: #EEF0F4;
@@ -40,14 +40,9 @@
   --surface: #FFFFFF;
 
   --text-primary: #111827;
-  --text-secondary: #667085;
-  /* #98A2B3 measured ~2.6:1 on white — fails WCAG AA (needs 4.5:1) for the
-     helper/caption text it's used for across every admin page (BUG-04
-     colour-contrast, 395 flagged elements). #64748b already appears
-     elsewhere in this file as this same variable's fallback value, so this
-     isn't a new colour, just making the token match what's already on
-     screen in those spots. ~4.76:1 on white. */
-  --text-muted: #64748B;
+  --text-secondary: #475467;
+  /* Darkened from #64748B/#98A2B3 so captions/helpers exceed 4.5:1 on both #FFFFFF and #F7F8FC (BUG-04). */
+  --text-muted: #526073;
 
   --border: #E4E7EC;
 
@@ -3318,7 +3313,7 @@ a.admin-crumb-root:hover {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 3px;
+  padding: 24px;
   width: 100%;
   box-sizing: border-box;
 }

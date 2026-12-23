@@ -32,15 +32,21 @@ export function cleanDescription(desc) {
  * and sync them directly into local storage so any student on any browser/incognito session has instant access.
  */
 export function parseSessionRecordingMetadata(session) {
-  if (!session || !session.description) return null;
-  const desc = session.description;
-  const startIdx = desc.indexOf(TAG_START);
-  if (startIdx === -1) return null;
-  const endIdx = desc.indexOf(TAG_END, startIdx);
-  if (endIdx === -1) return null;
+  if (!session) return null;
+  let jsonStr = typeof session.recordingMetadata === 'string' ? session.recordingMetadata.trim() : '';
+  if (!jsonStr && session.description) {
+    const desc = session.description;
+    const startIdx = desc.indexOf(TAG_START);
+    if (startIdx !== -1) {
+      const endIdx = desc.indexOf(TAG_END, startIdx);
+      if (endIdx !== -1) {
+        jsonStr = desc.substring(startIdx + TAG_START.length, endIdx).trim();
+      }
+    }
+  }
+  if (!jsonStr) return null;
 
   try {
-    const jsonStr = desc.substring(startIdx + TAG_START.length, endIdx).trim();
     const data = JSON.parse(jsonStr);
     if (!data || typeof data !== 'object') return null;
 
@@ -91,13 +97,19 @@ export async function syncSessionRecordingDataToBackend(session, recordingId, up
 
     // Existing metadata or new object
     let currentData = {};
-    const startIdx = (session.description || '').indexOf(TAG_START);
-    if (startIdx !== -1) {
-      const endIdx = (session.description || '').indexOf(TAG_END, startIdx);
-      if (endIdx !== -1) {
-        try {
-          currentData = JSON.parse((session.description || '').substring(startIdx + TAG_START.length, endIdx).trim()) || {};
-        } catch (e) {}
+    if (typeof session.recordingMetadata === 'string' && session.recordingMetadata.trim()) {
+      try {
+        currentData = JSON.parse(session.recordingMetadata.trim()) || {};
+      } catch (e) {}
+    } else {
+      const startIdx = (session.description || '').indexOf(TAG_START);
+      if (startIdx !== -1) {
+        const endIdx = (session.description || '').indexOf(TAG_END, startIdx);
+        if (endIdx !== -1) {
+          try {
+            currentData = JSON.parse((session.description || '').substring(startIdx + TAG_START.length, endIdx).trim()) || {};
+          } catch (e) {}
+        }
       }
     }
     if (!currentData.recordings) currentData.recordings = {};
@@ -148,8 +160,8 @@ export async function syncSessionRecordingDataToBackend(session, recordingId, up
       currentData.recordings[`sess_${session.id}`].title = titleToSave;
     }
 
-    const newDesc = `${baseDesc}\n${TAG_START}${JSON.stringify(currentData)}${TAG_END}`;
-    if (session.description === newDesc) {
+    const nextMetadata = JSON.stringify(currentData);
+    if (session.recordingMetadata === nextMetadata && cleanDescription(session.description || '') === (session.description || '').trim()) {
       return; // Already in sync, no network request needed
     }
 
@@ -157,13 +169,15 @@ export async function syncSessionRecordingDataToBackend(session, recordingId, up
       courseId: session.courseId || session.course?.id,
       batchId: session.batchId || session.batch?.id || null,
       title: session.title,
-      description: newDesc,
+      description: baseDesc,
+      recordingMetadata: nextMetadata,
       scheduledAt: session.scheduledAt,
       endTime: session.endTime,
       meetingUrl: session.meetingUrl,
       status: session.status
     });
-    session.description = newDesc;
+    session.description = baseDesc;
+    session.recordingMetadata = nextMetadata;
   } catch (err) {
     console.warn('Failed to sync recording metadata to backend:', err);
   }

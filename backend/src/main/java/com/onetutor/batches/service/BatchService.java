@@ -47,6 +47,12 @@ public class BatchService {
     private final TrainerScopeService trainerScopeService;
     private final AssessmentAttemptRepository assessmentAttemptRepository;
 
+    @Autowired(required = false)
+    private com.onetutor.live.repository.LiveSessionRepository liveSessionRepository;
+
+    @Autowired(required = false)
+    private com.onetutor.live.repository.LiveSessionAttendanceRepository liveSessionAttendanceRepository;
+
     public BatchService(BatchRepository batchRepository,
                         CourseRepository courseRepository,
                         EnrollmentRepository enrollmentRepository,
@@ -283,6 +289,33 @@ public class BatchService {
             } catch (Exception ignored) {}
         }
 
+        // Preload held live sessions for this batch (both batch-specific and course-wide classes)
+        List<Long> heldSessionIds = java.util.Collections.emptyList();
+        java.util.Map<Long, java.util.Set<Long>> presentStudentsBySession = new java.util.HashMap<>();
+        if (liveSessionRepository != null && batch.getCourse() != null) {
+            try {
+                Instant now = Instant.now();
+                heldSessionIds = liveSessionRepository.findByCourseId(batch.getCourse().getId()).stream()
+                        .filter(s -> s.getStatus() != com.onetutor.live.entity.LiveSessionStatus.cancelled)
+                        .filter(s -> s.isOpenToBatch(batchId))
+                        .filter(s -> s.getStatus() == com.onetutor.live.entity.LiveSessionStatus.completed
+                                || (s.getScheduledAt() != null && !s.getScheduledAt().isAfter(now)))
+                        .map(com.onetutor.live.entity.LiveSession::getId)
+                        .toList();
+                if (!heldSessionIds.isEmpty() && liveSessionAttendanceRepository != null) {
+                    for (var att : liveSessionAttendanceRepository.findBySessionIdIn(heldSessionIds)) {
+                        if ("PRESENT".equalsIgnoreCase(att.getStatus()) && att.getStudent() != null) {
+                            presentStudentsBySession
+                                    .computeIfAbsent(att.getSession().getId(), k -> new java.util.HashSet<>())
+                                    .add(att.getStudent().getId());
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        final int totalHeldCount = heldSessionIds.size();
+        final List<Long> finalHeldIds = heldSessionIds;
+
         return PageResponse.from(page.map(e -> {
             Double progressPercent = 0.0;
             Integer completedContents = 0;
@@ -310,9 +343,23 @@ public class BatchService {
                     ? Math.round((obtainedMarks * 1000.0) / totalMarks) / 10.0
                     : 0.0;
 
+            int attendedCount = 0;
+            if (totalHeldCount > 0 && e.getStudent() != null) {
+                Long sid = e.getStudent().getId();
+                for (Long heldId : finalHeldIds) {
+                    if (presentStudentsBySession.getOrDefault(heldId, java.util.Collections.emptySet()).contains(sid)) {
+                        attendedCount++;
+                    }
+                }
+            }
+            int missedCount = Math.max(0, totalHeldCount - attendedCount);
+            double attendanceRate = totalHeldCount > 0
+                    ? Math.round((attendedCount * 1000.0) / totalHeldCount) / 10.0
+                    : 100.0;
+
             return BatchStudentResponse.from(
                     e, progressPercent, completedContents, totalContents,
-                    100.0, 0, 0, 0,
+                    attendanceRate, attendedCount, totalHeldCount, missedCount,
                     obtainedMarks, totalMarks, scorePercent, studentAttempts.size()
             );
         }));

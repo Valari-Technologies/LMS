@@ -350,10 +350,11 @@ export default function StudentProfilePage() {
           {activeTab === 'profile' && (
             <div>
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                <label htmlFor="profile-full-name" style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
                   Full Name
                 </label>
                 <input
+                  id="profile-full-name"
                   type="text"
                   required
                   value={name}
@@ -371,10 +372,11 @@ export default function StudentProfilePage() {
               </div>
 
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                <label htmlFor="profile-email" style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
                   Email Address (Read-only)
                 </label>
                 <input
+                  id="profile-email"
                   type="email"
                   disabled
                   value={user?.email || ''}
@@ -393,10 +395,11 @@ export default function StudentProfilePage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '20px' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                  <label htmlFor="profile-phone" style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
                     Phone Number
                   </label>
                   <input
+                    id="profile-phone"
                     type="tel"
                     inputMode="numeric"
                     placeholder="9876543210"
@@ -421,10 +424,11 @@ export default function StudentProfilePage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                  <label htmlFor="profile-dob" style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
                     Date of Birth
                   </label>
                   <input
+                    id="profile-dob"
                     type="date"
                     max={getMaxDobDate()}
                     value={dateOfBirth}
@@ -558,7 +562,7 @@ export default function StudentProfilePage() {
               <div>
                 <div style={{ marginBottom: '20px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <label style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', margin: 0 }}>
+                    <label htmlFor="profile-current-password" style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', margin: 0 }}>
                       Current Password
                     </label>
                     <Link
@@ -582,6 +586,7 @@ export default function StudentProfilePage() {
                   </div>
                   <div className="password-input-wrap">
                     <input
+                      id="profile-current-password"
                       type={showCurrentPassword ? 'text' : 'password'}
                       placeholder="Enter current password"
                       value={currentPassword}
@@ -608,11 +613,12 @@ export default function StudentProfilePage() {
                 </div>
 
                 <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                  <label htmlFor="profile-new-password" style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
                     New Password
                   </label>
                   <div className="password-input-wrap">
                     <input
+                      id="profile-new-password"
                       type={showNewPassword ? 'text' : 'password'}
                       minLength={8}
                       placeholder="Min 8 characters"
@@ -640,11 +646,12 @@ export default function StudentProfilePage() {
                 </div>
 
                 <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
+                  <label htmlFor="profile-confirm-password" style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ud-black)', marginBottom: '6px' }}>
                     Confirm Password
                   </label>
                   <div className="password-input-wrap">
                     <input
+                      id="profile-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
                       minLength={8}
                       placeholder="Confirm new password"

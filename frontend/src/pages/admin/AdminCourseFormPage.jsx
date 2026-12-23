@@ -60,6 +60,13 @@ export default function AdminCourseFormPage() {
   const navigate = useNavigate();
   const { toast } = useNotification();
 
+  // Redirect view-only users away from /admin/courses/create
+  useEffect(() => {
+    if (!isEdit && isReadOnly) {
+      navigate('/admin/courses', { replace: true });
+    }
+  }, [isEdit, isReadOnly, navigate]);
+
   const [activeStep, setActiveStep] = useState('info'); // 'info' | 'media' | 'outcomes' | 'curriculum'
   const [step1Touched, setStep1Touched] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -411,26 +418,35 @@ export default function AdminCourseFormPage() {
               <i className="fa-solid fa-eye" style={{ marginRight: '6px' }}></i> Preview Course
             </Link>
           )}
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleSubmit}
-            disabled={loading}
-            style={{ fontSize: '0.88rem', padding: '9px 20px', fontWeight: 700 }}
-          >
-            {loading ? (
-              <>
-                <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px' }}></i> Saving…
-              </>
-            ) : (
-              <>
-                <i className="fa-solid fa-check" style={{ marginRight: '6px' }}></i>
-                {isEdit ? 'Save Changes' : 'Create & Proceed'}
-              </>
-            )}
-          </button>
+          {!isReadOnly && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleSubmit}
+              disabled={loading}
+              style={{ fontSize: '0.88rem', padding: '9px 20px', fontWeight: 700 }}
+            >
+              {loading ? (
+                <>
+                  <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px' }}></i> Saving…
+                </>
+              ) : (
+                <>
+                  <i className="fa-solid fa-check" style={{ marginRight: '6px' }}></i>
+                  {isEdit ? 'Save Changes' : 'Create & Proceed'}
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
+
+      {isReadOnly && (
+        <AlertBanner
+          type="info"
+          message="View-only mode: you can inspect this course and its curriculum, but changes cannot be saved."
+        />
+      )}
 
       <AlertBanner type="error" message={error} onClose={() => setError('')} />
 
@@ -623,6 +639,7 @@ export default function AdminCourseFormPage() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
         {/* Step 1: Basic Course Info */}
         {activeStep === 'info' && (
           <div className="form-card" style={{ padding: '28px' }}>
@@ -1561,17 +1578,20 @@ export default function AdminCourseFormPage() {
               >
                 ← Back: Media & Details
               </button>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={loading}
-                style={{ fontSize: '0.88rem', padding: '9px 24px', fontWeight: 700 }}
-              >
-                {loading ? 'Saving…' : isEdit ? 'Save All Course Changes' : 'Create Course & Build Curriculum'}
-              </button>
+              {!isReadOnly && (
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={loading}
+                  style={{ fontSize: '0.88rem', padding: '9px 24px', fontWeight: 700 }}
+                >
+                  {loading ? 'Saving…' : isEdit ? 'Save All Course Changes' : 'Create Course & Build Curriculum'}
+                </button>
+              )}
             </div>
           </div>
         )}
+        </fieldset>
       </form>
 
       {/* Step 4: Curriculum Builder (Rendered outside outer form to prevent nested form submissions) */}

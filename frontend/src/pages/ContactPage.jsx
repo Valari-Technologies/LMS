@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { submitContactMessage, getMyContactMessages } from '../api/contact';
 import { useAuth } from '../auth/AuthContext';
-import { withDefaultEmailDomain } from '../utils/emailInput';
 import { sanitizeEmailInput, isValidEmail } from '../components/GoogleSignupCompletionForm';
 
 export default function ContactPage() {
@@ -50,7 +49,7 @@ export default function ContactPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const resolvedEmail = withDefaultEmailDomain(formData.email);
+    const resolvedEmail = (formData.email || '').trim();
     const nextErrors = {};
     if (!formData.name || !formData.name.trim()) {
       nextErrors.name = 'Please enter your name.';
@@ -58,7 +57,7 @@ export default function ContactPage() {
     if (!resolvedEmail) {
       nextErrors.email = 'Please enter your email address.';
     } else if (!isValidEmail(resolvedEmail)) {
-      nextErrors.email = 'Please enter a valid email address (e.g. name@example.com).';
+      nextErrors.email = 'Enter a valid email address';
     }
     if (!formData.message || !formData.message.trim()) {
       nextErrors.message = 'Please enter your message.';
@@ -360,16 +359,17 @@ export default function ContactPage() {
                   )}
 
                   <div>
-                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>
+                    <label htmlFor="contact-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>
                       <span>Your Name *</span>
                       {user && (
-                        <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <i className="fa-solid fa-lock" style={{ fontSize: '0.66rem', color: '#94a3b8' }}></i>
+                        <span style={{ fontSize: '0.74rem', color: '#475467', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <i className="fa-solid fa-lock" style={{ fontSize: '0.66rem', color: '#526073' }}></i>
                           <span>Signed in</span>
                         </span>
                       )}
                     </label>
                     <input
+                      id="contact-name"
                       type="text"
                       required
                       readOnly={Boolean(user)}
@@ -395,22 +395,23 @@ export default function ContactPage() {
                   </div>
 
                   <div>
-                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>
+                    <label htmlFor="contact-email" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>
                       <span>Email Address *</span>
                       {user && (
-                        <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <i className="fa-solid fa-lock" style={{ fontSize: '0.66rem', color: '#94a3b8' }}></i>
+                        <span style={{ fontSize: '0.74rem', color: '#475467', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <i className="fa-solid fa-lock" style={{ fontSize: '0.66rem', color: '#526073' }}></i>
                           <span>Verified</span>
                         </span>
                       )}
                     </label>
                     <input
+                      id="contact-email"
                       type="email"
                       inputMode="email"
                       autoComplete="email"
                       required
                       readOnly={Boolean(user)}
-                      placeholder="e.g. alex@gmail.com"
+                      placeholder="e.g. alex@example.com"
                       value={formData.email}
                       onChange={e => {
                         if (user) return;
@@ -419,10 +420,10 @@ export default function ContactPage() {
                       }}
                       onBlur={e => {
                         if (user) return;
-                        const resolved = withDefaultEmailDomain(e.target.value);
+                        const resolved = (e.target.value || '').trim();
                         setFormData(f => ({ ...f, email: resolved }));
                         if (resolved && !isValidEmail(resolved)) {
-                          setFieldErrors(fe => ({ ...fe, email: 'Please enter a valid email address (e.g. name@example.com).' }));
+                          setFieldErrors(fe => ({ ...fe, email: 'Enter a valid email address' }));
                         }
                       }}
                       className={`ot-contact-field-input${fieldErrors.email ? ' input-invalid' : ''}`}
@@ -437,14 +438,16 @@ export default function ContactPage() {
                         {fieldErrors.email}
                       </div>
                     )}
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#475467', marginTop: '4px' }}>
                       Administrator responses will be delivered directly to this email address.
                     </div>
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Topic *</label>
+                    <label htmlFor="contact-subject" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Topic *</label>
                     <select
+                      id="contact-subject"
+                      aria-label="Topic"
                       value={formData.subject}
                       onChange={e => setFormData({ ...formData, subject: e.target.value })}
                       className="ot-contact-field-input"

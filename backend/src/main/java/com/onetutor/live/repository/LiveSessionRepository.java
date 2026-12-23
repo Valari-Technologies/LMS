@@ -90,6 +90,8 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, Long> 
 
     long countByScheduledAtAfterAndStatus(Instant time, LiveSessionStatus status);
 
+    List<LiveSession> findByCourseId(Long courseId);
+
     @Query("SELECT COUNT(s) FROM LiveSession s " +
            "WHERE s.status IN (com.onetutor.live.entity.LiveSessionStatus.upcoming, com.onetutor.live.entity.LiveSessionStatus.live) " +
            "AND (" +

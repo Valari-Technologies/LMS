@@ -114,9 +114,6 @@ public class SecurityConfig {
                         "/api/v1/payments/razorpay/webhook",
                         "/api/v1/zoom/webhook",
                         "/api/v1/health",
-                        "/api-docs/**",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
                         "/actuator/health"
                 ).permitAll()
                 // Coupon validation is called from the checkout page before login (no

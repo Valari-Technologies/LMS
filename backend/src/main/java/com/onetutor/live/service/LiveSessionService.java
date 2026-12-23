@@ -230,8 +230,21 @@ public class LiveSessionService {
                     .orElseThrow(() -> new NotFoundException("SECTION_NOT_FOUND", "Section not found"));
             session.setSection(section);
         }
+        if (req.scheduledAt() != null && req.scheduledAt().isBefore(Instant.now())) {
+            throw new BadRequestException("INVALID_SCHEDULE_TIME", "Session start time must be in the future");
+        }
+        if (req.scheduledAt() != null && req.endTime() != null && !req.endTime().isAfter(req.scheduledAt())) {
+            throw new BadRequestException("INVALID_SESSION_TIMES", "Session end time must be after start time");
+        }
         session.setTitle(req.title().trim());
-        session.setDescription(req.description());
+        String cleanDesc = LiveSessionResponse.stripRecordingComment(req.description());
+        session.setDescription(cleanDesc);
+        String extractedMeta = LiveSessionResponse.extractRecordingComment(req.description());
+        if (req.recordingMetadata() != null && !req.recordingMetadata().isBlank()) {
+            session.setRecordingMetadata(req.recordingMetadata());
+        } else if (extractedMeta != null) {
+            session.setRecordingMetadata(extractedMeta);
+        }
         session.setScheduledAt(req.scheduledAt());
         session.setEndTime(req.endTime());
         session.setStatus(LiveSessionStatus.upcoming);
@@ -309,8 +322,27 @@ public class LiveSessionService {
             session.setBatch(null);
         }
         boolean scheduleChanged = req.scheduledAt() != null && !req.scheduledAt().equals(session.getScheduledAt());
+        Instant effectiveStart = req.scheduledAt() != null ? req.scheduledAt() : session.getScheduledAt();
+        Instant effectiveEnd = req.endTime() != null ? req.endTime() : session.getEndTime();
+        if (scheduleChanged && req.scheduledAt().isBefore(Instant.now())
+                && session.getStatus() != LiveSessionStatus.completed
+                && session.getStatus() != LiveSessionStatus.cancelled) {
+            throw new BadRequestException("INVALID_SCHEDULE_TIME", "Rescheduled start time must be in the future");
+        }
+        if (effectiveStart != null && effectiveEnd != null && !effectiveEnd.isAfter(effectiveStart)) {
+            throw new BadRequestException("INVALID_SESSION_TIMES", "Session end time must be after start time");
+        }
         if (req.title() != null && !req.title().isBlank()) session.setTitle(req.title().trim());
-        if (req.description() != null) session.setDescription(req.description());
+        if (req.description() != null) {
+            session.setDescription(LiveSessionResponse.stripRecordingComment(req.description()));
+            String legacyMeta = LiveSessionResponse.extractRecordingComment(req.description());
+            if ((req.recordingMetadata() == null || req.recordingMetadata().isBlank()) && legacyMeta != null) {
+                session.setRecordingMetadata(legacyMeta);
+            }
+        }
+        if (req.recordingMetadata() != null) {
+            session.setRecordingMetadata(req.recordingMetadata());
+        }
         if (req.scheduledAt() != null) session.setScheduledAt(req.scheduledAt());
         if (req.endTime() != null) {
             scheduleChanged = scheduleChanged || !req.endTime().equals(session.getEndTime());
@@ -849,6 +881,13 @@ public class LiveSessionService {
             }).toList();
         }
 
+        String rawDesc = s.getDescription();
+        String cleanDesc = LiveSessionResponse.stripRecordingComment(rawDesc);
+        String metadata = s.getRecordingMetadata();
+        if (metadata == null || metadata.isBlank()) {
+            metadata = LiveSessionResponse.extractRecordingComment(rawDesc);
+        }
+
         return new LiveSessionResponse(
                 s.getId(),
                 s.getCourse().getId(),
@@ -859,7 +898,8 @@ public class LiveSessionService {
                 s.getSection() != null ? s.getSection().getId() : null,
                 s.getSection() != null ? s.getSection().getTitle() : null,
                 s.getTitle(),
-                s.getDescription(),
+                cleanDesc,
+                metadata,
                 s.getScheduledAt(),
                 s.getEndTime(),
                 joinUrl != null ? joinUrl : s.getMeetingUrl(),

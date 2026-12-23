@@ -232,4 +232,59 @@ class QaHardeningTest {
         assertFalse(preAuth.value().contains("CONTENT_CREATOR"));
         assertFalse(preAuth.value().contains("TRAINER"));
     }
+
+    @Test
+    void liveSessionResponseStripsEmbeddedRecordingCommentIntoSeparateField() {
+        Course course = new Course();
+        ReflectionTestUtils.setField(course, "id", 1L);
+        course.setName("Demo Course");
+
+        com.onetutor.live.entity.LiveSession session = new com.onetutor.live.entity.LiveSession();
+        ReflectionTestUtils.setField(session, "id", 55L);
+        session.setCourse(course);
+        session.setTitle("Live Session 1");
+        session.setDescription("Welcome to class!\n<!--OT_REC_DATA:{\"recordings\":{\"1\":{\"title\":\"Part 1\"}}}-->");
+        session.setScheduledAt(java.time.Instant.now());
+
+        var resp = com.onetutor.live.dto.LiveSessionResponse.from(session, null);
+        assertEquals("Welcome to class!", resp.description());
+        assertEquals("{\"recordings\":{\"1\":{\"title\":\"Part 1\"}}}", resp.recordingMetadata());
+    }
+
+    @Test
+    void liveSessionServiceRejectsPastStartAndEndBeforeStart() {
+        var courseRepo = mock(com.onetutor.courses.repository.CourseRepository.class);
+        Course course = new Course();
+        ReflectionTestUtils.setField(course, "id", 1L);
+        when(courseRepo.findById(1L)).thenReturn(Optional.of(course));
+
+        var service = new com.onetutor.live.service.LiveSessionService(
+                mock(com.onetutor.live.repository.LiveSessionRepository.class),
+                null, courseRepo, null, null, null, null,
+                mock(com.onetutor.audit.service.AuditService.class),
+                null, null, null
+        );
+        User admin = new User();
+        admin.setRole(UserRole.admin);
+
+        var pastReq = new com.onetutor.live.dto.CreateLiveSessionRequest(
+                1L, null, null, "Past Class", "desc",
+                java.time.Instant.now().minusSeconds(3600),
+                java.time.Instant.now().plusSeconds(3600),
+                null
+        );
+        var pastEx = assertThrows(com.onetutor.common.exceptions.BadRequestException.class,
+                () -> service.create(pastReq, admin));
+        assertEquals("INVALID_SCHEDULE_TIME", pastEx.getCode());
+
+        var invertedReq = new com.onetutor.live.dto.CreateLiveSessionRequest(
+                1L, null, null, "Inverted Class", "desc",
+                java.time.Instant.now().plusSeconds(7200),
+                java.time.Instant.now().plusSeconds(3600),
+                null
+        );
+        var invEx = assertThrows(com.onetutor.common.exceptions.BadRequestException.class,
+                () -> service.create(invertedReq, admin));
+        assertEquals("INVALID_SESSION_TIMES", invEx.getCode());
+    }
 }

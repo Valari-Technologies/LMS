@@ -2566,11 +2566,11 @@ export default function LearningPage() {
                       <button
                         type="button"
                         onClick={handleToggleComplete}
-                        className={`ot-completed-btn ${isComplete ? 'completed' : ''}`}
+                        className={`ot-completed-btn ${contentProgress?.completed ? 'completed' : ''}`}
                         style={{ margin: '0 auto' }}
                       >
                         <i className="fa-solid fa-circle-check"></i>
-                        <span>{isComplete ? 'Lesson Completed' : 'Mark as Completed'}</span>
+                        <span>{contentProgress?.completed ? 'Lesson Completed' : 'Mark as Completed'}</span>
                       </button>
                     </div>
                   )}

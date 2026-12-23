@@ -243,6 +243,11 @@ export default function FloatingAuthModal() {
     const resolvedEmail = loginEmail.trim();
     markTouched('loginEmail');
     if (!isValidEmail(resolvedEmail)) {
+      setError('Please enter a valid email address (e.g. name@example.com).');
+      return;
+    }
+    if (!loginPassword) {
+      setError('Please enter your password.');
       return;
     }
     setError('');

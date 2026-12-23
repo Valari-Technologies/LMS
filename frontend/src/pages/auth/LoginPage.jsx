@@ -68,6 +68,10 @@ export default function LoginPage() {
       setError('Please enter a valid email address (e.g. name@example.com).');
       return;
     }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
     setError('');
     setLogoutNotice('');
     setSubmitting(true);

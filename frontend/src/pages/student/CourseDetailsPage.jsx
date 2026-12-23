@@ -566,6 +566,7 @@ export default function CourseDetailsPage() {
           flex-direction: column;
           align-items: center;
           justify-content: center;
+          min-height: 100vh;
           padding: 120px 20px;
           text-align: center;
         }
@@ -2262,7 +2263,7 @@ export default function CourseDetailsPage() {
               {/* Media Preview Box */}
               <div className="ot-cd-card-media">
                 {course.thumbnail ? (
-                  <img src={resolveMediaUrl(course.thumbnail)} alt={course.name} />
+                  <img src={resolveMediaUrl(course.thumbnail, { width: 960 })} alt={course.name} decoding="async" />
                 ) : (
                   <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5A70D3', background: '#0f172a' }}>
                     <i className="fa-solid fa-graduation-cap" style={{ fontSize: '3.5rem' }}></i>

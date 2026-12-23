@@ -257,8 +257,8 @@ export default function AdminBatchDetailsPage() {
       (a.studentName || '').localeCompare(b.studentName || '')
     );
     const qualifiedTopCount = list.filter(s => s.isTopPerformer).length;
-    // Leaderboard: all batch students ordered by Attendance % then Assessment Total Marks
-    const topPerformers = [...list].sort(compareByPerformance);
+    // Only students who qualify as top performers (and never at-risk students) belong in Top Performers.
+    const topPerformers = list.filter(s => s.isTopPerformer).sort(compareByPerformance);
     const atRiskStudents = list.filter(s => s.crmHealth === 'AT_RISK');
 
     // Assessment Score Distribution Tiers (Batches belong to Live Courses)

@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { withDefaultEmailDomain } from '../utils/emailInput';
-import { sanitizeEmailInput } from '../components/GoogleSignupCompletionForm';
+import { sanitizeEmailInput, isValidEmail } from '../components/GoogleSignupCompletionForm';
 
 export default function TeachPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [expertise, setExpertise] = useState('Full-Stack Engineering (React & Java)');
@@ -19,7 +18,21 @@ export default function TeachPage() {
 
   function handleSubmit(e) {
     e.preventDefault();
-    setEmail(withDefaultEmailDomain(email));
+    const trimmedEmail = (email || '').trim();
+    if (!name.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!isValidEmail(trimmedEmail)) {
+      setError('Enter a valid email address');
+      return;
+    }
+    if (!bio.trim()) {
+      setError('Please provide your professional bio and teaching experience.');
+      return;
+    }
+    setError('');
+    setEmail(trimmedEmail);
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
@@ -117,9 +130,15 @@ export default function TeachPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              {error && (
+                <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 14px', borderRadius: '8px', fontSize: '0.86rem', fontWeight: 600 }}>
+                  {error}
+                </div>
+              )}
               <div>
-                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Full Name *</label>
+                <label htmlFor="teach-name" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Full Name *</label>
                 <input
+                  id="teach-name"
                   type="text"
                   required
                   placeholder="Dr. Michael Vance"
@@ -130,23 +149,25 @@ export default function TeachPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Email Address *</label>
+                <label htmlFor="teach-email" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Email Address *</label>
                 <input
+                  id="teach-email"
                   type="email"
                   inputMode="email"
                   autoComplete="email"
                   required
-                  placeholder="michael@gmail.com"
+                  placeholder="michael@example.com"
                   value={email}
                   onChange={e => setEmail(sanitizeEmailInput(e.target.value))}
-                  onBlur={e => setEmail(withDefaultEmailDomain(e.target.value))}
                   style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.92rem' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Primary Topic of Expertise *</label>
+                <label htmlFor="teach-expertise" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Primary Topic of Expertise *</label>
                 <select
+                  id="teach-expertise"
+                  aria-label="Primary Topic of Expertise"
                   value={expertise}
                   onChange={e => setExpertise(e.target.value)}
                   style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.92rem', background: '#ffffff' }}
@@ -160,8 +181,9 @@ export default function TeachPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Brief Professional Bio & Teaching Experience *</label>
+                <label htmlFor="teach-bio" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px' }}>Brief Professional Bio & Teaching Experience *</label>
                 <textarea
+                  id="teach-bio"
                   required
                   rows="4"
                   placeholder="Tell us about your background, years of industry experience, and what courses you would like to create..."

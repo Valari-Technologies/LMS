@@ -23,5 +23,12 @@ public record CreateLiveSessionRequest(
 
         Instant endTime,
 
-        String meetingUrl
-) {}
+        String meetingUrl,
+
+        String recordingMetadata
+) {
+    public CreateLiveSessionRequest(Long courseId, Long batchId, Long sectionId, String title,
+                                    String description, Instant scheduledAt, Instant endTime, String meetingUrl) {
+        this(courseId, batchId, sectionId, title, description, scheduledAt, endTime, meetingUrl, null);
+    }
+}

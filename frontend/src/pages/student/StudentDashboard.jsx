@@ -371,9 +371,10 @@ export default function StudentDashboard() {
                   }}
                 >
                   <img
-                    src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl)}
+                    src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl, { width: 1440 })}
                     alt="OneTutor promotional banner"
                     className="ot-banner-hero-img"
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
                       e.currentTarget.style.display = 'none';
@@ -553,7 +554,18 @@ export default function StudentDashboard() {
 
         <div className="ot-popular-grid-wrap">
           <div className="ot-popular-cards-grid" ref={popularScrollRef}>
-            {filteredCourses.length === 0 ? (
+            {coursesLoading && filteredCourses.length === 0 ? (
+              [0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="ot-course-card-v2" aria-hidden="true" style={{ pointerEvents: 'none' }}>
+                  <div className="ot-course-banner-wrap" style={{ background: '#e2e8f0' }} />
+                  <div className="ot-course-v2-body" style={{ gap: '10px' }}>
+                    <div style={{ height: '14px', width: '40%', background: '#e2e8f0', borderRadius: '4px' }} />
+                    <div style={{ height: '20px', width: '88%', background: '#e2e8f0', borderRadius: '4px' }} />
+                    <div style={{ height: '36px', width: '100%', background: '#f1f5f9', borderRadius: '4px' }} />
+                  </div>
+                </div>
+              ))
+            ) : filteredCourses.length === 0 ? (
               <div style={{ gridColumn: '1 / -1', padding: '48px 24px', textAlign: 'center', background: '#ffffff', borderRadius: '18px', border: '1px solid #e2e8f0' }}>
                 <i className="fa-solid fa-graduation-cap" style={{ fontSize: '2.5rem', color: '#5A70D3', marginBottom: '12px' }}></i>
                 <h3 style={{ margin: '0 0 6px 0', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Explore All Courses</h3>
@@ -580,9 +592,11 @@ export default function StudentDashboard() {
 
                       {course.thumbnail ? (
                         <img
-                          src={course.thumbnail}
+                          src={resolveMediaUrl(course.thumbnail, { width: 640 })}
                           alt={course.name}
                           className="ot-course-real-thumb"
+                          loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                             const fb = e.currentTarget.parentNode.querySelector('.ot-course-banner-inner');

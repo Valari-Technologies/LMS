@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { toRouterPath } from '../utils/pipManager';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
@@ -9,59 +9,60 @@ import AdminLayout from '../components/AdminLayout';
 import StudentLayout from '../components/StudentLayout';
 import FcmNotificationManager from '../components/FcmNotificationManager';
 import CookieConsentBanner from '../components/CookieConsentBanner';
+import ErrorBoundary from '../components/ErrorBoundary';
 
-// Auth Pages (kept for specific flows only)
-import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
-import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
+// Route-level code splitting to keep initial bundle small
+const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage'));
+const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 
 // Student Pages
-import StudentDashboard from '../pages/student/StudentDashboard';
-import CourseCatalogPage from '../pages/student/CourseCatalogPage';
-import CourseDetailsPage from '../pages/student/CourseDetailsPage';
-import MyCoursesPage from '../pages/student/MyCoursesPage';
-import StudentCourseDashboardPage from '../pages/student/StudentCourseDashboardPage';
-import LearningPage from '../pages/student/LearningPage';
-import StudentLiveClassesPage from '../pages/student/StudentLiveClassesPage';
-import StudentNotificationsPage from '../pages/student/StudentNotificationsPage';
-import StudentProfilePage from '../pages/student/StudentProfilePage';
-import StudentCommunityPage from '../pages/student/StudentCommunityPage';
-import AboutPage from '../pages/AboutPage';
-import CareersPage from '../pages/CareersPage';
-import ContactPage from '../pages/ContactPage';
-import BlogPage from '../pages/BlogPage';
-import TeachPage from '../pages/TeachPage';
-import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
-import TermsPage from '../pages/TermsPage';
-import HelpCenterPage from '../pages/HelpCenterPage';
-import SystemStatusPage from '../pages/SystemStatusPage';
-import NotFoundPage from '../pages/NotFoundPage';
+const StudentDashboard = lazy(() => import('../pages/student/StudentDashboard'));
+const CourseCatalogPage = lazy(() => import('../pages/student/CourseCatalogPage'));
+const CourseDetailsPage = lazy(() => import('../pages/student/CourseDetailsPage'));
+const MyCoursesPage = lazy(() => import('../pages/student/MyCoursesPage'));
+const StudentCourseDashboardPage = lazy(() => import('../pages/student/StudentCourseDashboardPage'));
+const LearningPage = lazy(() => import('../pages/student/LearningPage'));
+const StudentLiveClassesPage = lazy(() => import('../pages/student/StudentLiveClassesPage'));
+const StudentNotificationsPage = lazy(() => import('../pages/student/StudentNotificationsPage'));
+const StudentProfilePage = lazy(() => import('../pages/student/StudentProfilePage'));
+const StudentCommunityPage = lazy(() => import('../pages/student/StudentCommunityPage'));
+const AboutPage = lazy(() => import('../pages/AboutPage'));
+const CareersPage = lazy(() => import('../pages/CareersPage'));
+const ContactPage = lazy(() => import('../pages/ContactPage'));
+const BlogPage = lazy(() => import('../pages/BlogPage'));
+const TeachPage = lazy(() => import('../pages/TeachPage'));
+const PrivacyPolicyPage = lazy(() => import('../pages/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('../pages/TermsPage'));
+const HelpCenterPage = lazy(() => import('../pages/HelpCenterPage'));
+const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage'));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 // Admin Pages
-import AdminDashboard from '../pages/admin/AdminDashboard';
-import AdminCoursesPage from '../pages/admin/AdminCoursesPage';
-import AdminCourseFormPage from '../pages/admin/AdminCourseFormPage';
-import AdminCoursePreviewPage from '../pages/admin/AdminCoursePreviewPage';
-import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage';
-import AdminStudentsPage from '../pages/admin/AdminStudentsPage';
-import AdminAdminsPage from '../pages/admin/AdminAdminsPage';
-import AdminMediaPage from '../pages/admin/AdminMediaPage';
-import AdminLiveSessionsPage from '../pages/admin/AdminLiveSessionsPage';
-import AdminAssessmentsPage from '../pages/admin/AdminAssessmentsPage';
-import AdminEnrollmentsPage from '../pages/admin/AdminEnrollmentsPage';
-import AdminProgressPage from '../pages/admin/AdminProgressPage';
-import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage';
-import AdminBannersPage from '../pages/admin/AdminBannersPage';
-import AdminPromoBannerPage from '../pages/admin/AdminPromoBannerPage';
-import AdminCouponsPage from '../pages/admin/AdminCouponsPage';
-import AdminCommunityPage from '../pages/admin/AdminCommunityPage';
-import AdminDoubtsPage from '../pages/admin/AdminDoubtsPage';
-import AdminBatchesPage from '../pages/admin/AdminBatchesPage';
-import AdminBatchDetailsPage from '../pages/admin/AdminBatchDetailsPage';
-import AdminNotificationCenterPage from '../pages/admin/AdminNotificationCenterPage';
-import AdminContactMessagesPage from '../pages/admin/AdminContactMessagesPage';
-import AdminReviewsPage from '../pages/admin/AdminReviewsPage';
-import ContentCreatorDashboard from '../pages/admin/ContentCreatorDashboard';
-import LiveClassroomPage from '../pages/LiveClassroomPage';
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
+const AdminCoursesPage = lazy(() => import('../pages/admin/AdminCoursesPage'));
+const AdminCourseFormPage = lazy(() => import('../pages/admin/AdminCourseFormPage'));
+const AdminCoursePreviewPage = lazy(() => import('../pages/admin/AdminCoursePreviewPage'));
+const AdminCategoriesPage = lazy(() => import('../pages/admin/AdminCategoriesPage'));
+const AdminStudentsPage = lazy(() => import('../pages/admin/AdminStudentsPage'));
+const AdminAdminsPage = lazy(() => import('../pages/admin/AdminAdminsPage'));
+const AdminMediaPage = lazy(() => import('../pages/admin/AdminMediaPage'));
+const AdminLiveSessionsPage = lazy(() => import('../pages/admin/AdminLiveSessionsPage'));
+const AdminAssessmentsPage = lazy(() => import('../pages/admin/AdminAssessmentsPage'));
+const AdminEnrollmentsPage = lazy(() => import('../pages/admin/AdminEnrollmentsPage'));
+const AdminProgressPage = lazy(() => import('../pages/admin/AdminProgressPage'));
+const AdminAuditLogsPage = lazy(() => import('../pages/admin/AdminAuditLogsPage'));
+const AdminBannersPage = lazy(() => import('../pages/admin/AdminBannersPage'));
+const AdminPromoBannerPage = lazy(() => import('../pages/admin/AdminPromoBannerPage'));
+const AdminCouponsPage = lazy(() => import('../pages/admin/AdminCouponsPage'));
+const AdminCommunityPage = lazy(() => import('../pages/admin/AdminCommunityPage'));
+const AdminDoubtsPage = lazy(() => import('../pages/admin/AdminDoubtsPage'));
+const AdminBatchesPage = lazy(() => import('../pages/admin/AdminBatchesPage'));
+const AdminBatchDetailsPage = lazy(() => import('../pages/admin/AdminBatchDetailsPage'));
+const AdminNotificationCenterPage = lazy(() => import('../pages/admin/AdminNotificationCenterPage'));
+const AdminContactMessagesPage = lazy(() => import('../pages/admin/AdminContactMessagesPage'));
+const AdminReviewsPage = lazy(() => import('../pages/admin/AdminReviewsPage'));
+const ContentCreatorDashboard = lazy(() => import('../pages/admin/ContentCreatorDashboard'));
+const LiveClassroomPage = lazy(() => import('../pages/LiveClassroomPage'));
 
 function RootRoute() {
   const { user, loading } = useAuth();
@@ -331,7 +332,9 @@ export default function App() {
         <AuthProvider>
           <AuthModalStateBridge />
           <NotificationProvider>
-            <Routes>
+            <ErrorBoundary>
+              <Suspense fallback={<div className="page-loading">Loading…</div>}>
+                <Routes>
             {/* Public & Student browsing routes within StudentLayout */}
             <Route element={<StudentLayout />}>
               <Route path="/" element={<RootRoute />} />
@@ -418,6 +421,8 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+              </Suspense>
+            </ErrorBoundary>
           <FcmNotificationManager />
           <CookieConsentBanner />
           </NotificationProvider>

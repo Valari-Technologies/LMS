@@ -16,12 +16,27 @@ export function resolvePublicAsset(path) {
   return `${cleanBase}${cleanPath}`;
 }
 
+export function optimizeCloudinaryImageUrl(url, width = 1200) {
+  if (!url || typeof url !== 'string') return url;
+  if (!url.includes('res.cloudinary.com') || !url.includes('/image/upload/')) {
+    return url;
+  }
+  const [basePart, suffixPart] = url.split('/image/upload/');
+  if (!suffixPart) return url;
+  const firstSeg = suffixPart.split('/')[0] || '';
+  // Leave URL untouched if transformations already exist
+  if (/(^|,)(f_|q_|w_|c_)/.test(firstSeg)) {
+    return url;
+  }
+  return `${basePart}/image/upload/f_auto,q_auto,w_${width},c_limit/${suffixPart}`;
+}
+
 /**
  * Resolves any media or image URL to an accessible URL.
  * Handles full URLs (http/https/blob/data), backend relative paths (/api/v1/...),
  * storage paths, Windows backslashes, and misdirected frontend ports.
  */
-export function resolveMediaUrl(url) {
+export function resolveMediaUrl(url, options = {}) {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
   if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return '';
@@ -32,7 +47,10 @@ export function resolveMediaUrl(url) {
   // Fix frontend dev port (5173/3000) incorrectly saved in backend paths
   normalized = normalized.replace(/^https?:\/\/(localhost|127\.0\.0\.1):(5173|3000)(\/api\/v1)?/i, `${BACKEND_BASE}/api/v1`);
 
-  if (normalized.startsWith('http://') || normalized.startsWith('https://') || normalized.startsWith('blob:') || normalized.startsWith('data:')) {
+  if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
+    return optimizeCloudinaryImageUrl(normalized, options?.width || 1200);
+  }
+  if (normalized.startsWith('blob:') || normalized.startsWith('data:')) {
     return normalized;
   }
 

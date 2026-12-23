@@ -67,6 +67,9 @@ class BatchServiceTest {
     private LiveSessionRepository liveSessionRepository;
 
     @Mock
+    private com.onetutor.live.repository.LiveSessionAttendanceRepository liveSessionAttendanceRepository;
+
+    @Mock
     private ZoomMeetingService zoomMeetingService;
 
     @Mock
@@ -469,5 +472,40 @@ class BatchServiceTest {
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> batchService.update(501L, req, admin));
         assertEquals("INVALID_DATES", ex.getCode());
+    }
+
+    @Test
+    void listBatchStudents_countsCourseWideHeldSessionsAndAttendance() {
+        ReflectionTestUtils.setField(batchService, "liveSessionRepository", liveSessionRepository);
+        ReflectionTestUtils.setField(batchService, "liveSessionAttendanceRepository", liveSessionAttendanceRepository);
+
+        Enrollment enrollment = new Enrollment();
+        ReflectionTestUtils.setField(enrollment, "id", 88L);
+        enrollment.setStudent(student1);
+        enrollment.setCourse(course);
+        enrollment.setBatch(batchA);
+        enrollment.setStatus(EnrollmentStatus.active);
+
+        com.onetutor.live.entity.LiveSession courseWideHeld = new com.onetutor.live.entity.LiveSession();
+        ReflectionTestUtils.setField(courseWideHeld, "id", 901L);
+        courseWideHeld.setCourse(course);
+        courseWideHeld.setBatch(null); // Course-wide session with no batch set
+        courseWideHeld.setStatus(com.onetutor.live.entity.LiveSessionStatus.completed);
+        courseWideHeld.setScheduledAt(Instant.now().minusSeconds(3600));
+
+        when(batchRepository.findById(501L)).thenReturn(Optional.of(batchA));
+        when(enrollmentRepository.findBatchStudentsWithUser(eq(501L), eq(EnrollmentStatus.active), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(enrollment)));
+        when(liveSessionRepository.findByCourseId(100L)).thenReturn(List.of(courseWideHeld));
+        when(liveSessionAttendanceRepository.findBySessionIdIn(List.of(901L))).thenReturn(List.of());
+
+        var res = batchService.listBatchStudents(501L, org.springframework.data.domain.PageRequest.of(0, 20), admin);
+
+        assertEquals(1, res.content().size());
+        var row = res.content().get(0);
+        assertEquals(1, row.totalHeldSessions());
+        assertEquals(0, row.attendedSessions());
+        assertEquals(1, row.missedSessions());
+        assertEquals(0.0, row.attendanceRate());
     }
 }

@@ -224,45 +224,31 @@ export default function AdminAssessmentsPage() {
       const selectedBatch = pickerBatches.find(b => String(b.id) === String(pickerBatchId));
       const batchName = selectedBatch ? selectedBatch.name : 'All Batches';
 
-      // 1. Get sections for course (including pending); find or create an "Assessments" section
+      // Check if an assessments section and matching assessment content already exist.
+      // Never create sections or placeholder content eagerly before the tutor saves.
       const sections = await listSections(pickerCourseId, true);
-      let targetSection = (sections || []).find(s => s.title && s.title.toLowerCase().includes('assessment'));
-      if (!targetSection) {
-        try {
-          targetSection = await createSection(pickerCourseId, {
-            title: 'Course Assessments & Tests',
-            description: 'Evaluations and knowledge quizzes'
-          });
-        } catch (secErr) {
-          // Only fall back to existing section for non-auth errors (e.g. duplicate section)
-          if (secErr?.response?.status !== 403 && sections && sections.length > 0) {
-            targetSection = sections[0];
-          } else {
-            throw secErr;
-          }
-        }
-      }
-
-      // 2. Find or create content for this assessment
-      const contents = await listContents(targetSection.id, true);
-      let targetContent = (contents || []).find(c =>
-        c.title?.toLowerCase() === assessmentTitle.toLowerCase()
-      );
-
-      if (!targetContent) {
-        targetContent = await createContent(targetSection.id, {
-          title: assessmentTitle,
-          description: `Knowledge assessment for ${courseTitle} (${batchName})`,
-          contentType: 'PDF',
-          mediaReference: 'https://placeholder.onetutor.com/assessment.pdf',
-          completionRule: 'ASSESSMENT'
-        });
+      const targetSection = (sections || []).find(s => s.title && s.title.toLowerCase().includes('assessment'));
+      let targetContent = null;
+      if (targetSection) {
+        const contents = await listContents(targetSection.id, true);
+        targetContent = (contents || []).find(c =>
+          c.title?.toLowerCase() === assessmentTitle.toLowerCase()
+        ) || null;
       }
 
       setShowPickerModal(false);
       openAssessmentEditor({
-        id: targetContent.id,
-        title: `${courseTitle} • ${assessmentTitle}`
+        id: targetContent ? targetContent.id : null,
+        title: `${courseTitle} • ${assessmentTitle}`,
+        draftConfig: targetContent
+          ? null
+          : {
+              courseId: pickerCourseId,
+              courseTitle,
+              batchName,
+              title: assessmentTitle,
+              existingSectionId: targetSection?.id || null
+            }
       });
     } catch (err) {
       console.error('Failed to prepare assessment for selected batch:', err);
@@ -274,14 +260,16 @@ export default function AdminAssessmentsPage() {
   };
 
   const openAssessmentEditor = (editorObj) => {
-    if (!editorObj?.id) return;
-    prevEditParamRef.current = String(editorObj.id);
+    if (!editorObj) return;
+    prevEditParamRef.current = editorObj.id ? String(editorObj.id) : null;
     setActiveEditorContent(editorObj);
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      next.set('editContentId', String(editorObj.id));
-      return next;
-    });
+    if (editorObj.id) {
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.set('editContentId', String(editorObj.id));
+        return next;
+      });
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -325,6 +313,7 @@ export default function AdminAssessmentsPage() {
         <AssessmentAdminEditor
           contentId={activeEditorContent.id}
           contentTitle={activeEditorContent.title}
+          draftConfig={activeEditorContent.draftConfig}
           backLabel="Back to Assessments"
           onClose={closeAssessmentEditor}
         />

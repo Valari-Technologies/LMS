@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { getAdminAssessment, saveAssessment, deleteAssessment } from '../../api/assessments';
-import { updateContent } from '../../api/contents';
+import { listSections, createSection } from '../../api/sections';
+import { listContents, createContent, updateContent } from '../../api/contents';
 import { useNotification } from '../../context/NotificationContext';
 
-export default function AssessmentAdminEditor({ contentId, contentTitle, onClose, backLabel = 'Back to Assessments' }) {
+export default function AssessmentAdminEditor({ contentId, contentTitle, draftConfig = null, onClose, backLabel = 'Back to Assessments' }) {
   const { toast } = useNotification();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,6 +44,10 @@ export default function AssessmentAdminEditor({ contentId, contentTitle, onClose
   });
 
   useEffect(() => {
+    if (!contentId) {
+      setLoading(false);
+      return;
+    }
     let isMounted = true;
     setLoading(true);
     getAdminAssessment(contentId)
@@ -199,11 +204,50 @@ export default function AssessmentAdminEditor({ contentId, contentTitle, onClose
         }))
       };
 
-      await saveAssessment(contentId, payload);
+      let targetContentId = contentId;
+      if (!targetContentId && draftConfig?.courseId) {
+        const effectiveTitle = (currentTitle || draftConfig.title || 'Assessment').trim();
+        let sectionId = draftConfig.existingSectionId;
+        if (!sectionId) {
+          const sections = await listSections(draftConfig.courseId, true);
+          let targetSection = (sections || []).find(s => s.title && s.title.toLowerCase().includes('assessment'));
+          if (!targetSection) {
+            try {
+              targetSection = await createSection(draftConfig.courseId, {
+                title: 'Course Assessments & Tests',
+                description: 'Evaluations and knowledge quizzes'
+              });
+            } catch (secErr) {
+              if (secErr?.response?.status !== 403 && sections && sections.length > 0) {
+                targetSection = sections[0];
+              } else {
+                throw secErr;
+              }
+            }
+          }
+          sectionId = targetSection.id;
+        }
+        const contents = await listContents(sectionId, true);
+        let existingContent = (contents || []).find(c =>
+          c.title?.toLowerCase() === effectiveTitle.toLowerCase()
+        );
+        if (!existingContent) {
+          existingContent = await createContent(sectionId, {
+            title: effectiveTitle,
+            description: `Knowledge assessment for ${draftConfig.courseTitle || 'Course'} (${draftConfig.batchName || 'All Batches'})`,
+            contentType: 'PDF',
+            mediaReference: 'https://placeholder.onetutor.com/assessment.pdf',
+            completionRule: 'ASSESSMENT'
+          });
+        }
+        targetContentId = existingContent.id;
+      }
 
-      if (currentTitle && currentTitle.trim()) {
+      await saveAssessment(targetContentId, payload);
+
+      if (contentId && currentTitle && currentTitle.trim()) {
         try {
-          await updateContent(contentId, {
+          await updateContent(targetContentId, {
             title: currentTitle.trim(),
             contentType: 'PDF',
             completionRule: 'ASSESSMENT'

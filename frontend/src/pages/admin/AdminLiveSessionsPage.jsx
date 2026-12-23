@@ -33,6 +33,7 @@ import { useNotification, confirmDialog } from '../../context/NotificationContex
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { usePermission } from '../../hooks/usePermission';
 import { useAuth } from '../../auth/AuthContext';
+import AlertBanner from '../../components/AlertBanner';
 import RecordingVideoPlayer from '../../components/RecordingVideoPlayer';
 import AdminRecordingResourcesModal from '../../components/AdminRecordingResourcesModal';
 import {
@@ -332,6 +333,8 @@ export default function AdminLiveSessionsPage() {
   const [generatingCreateLink, setGeneratingCreateLink] = useState(false);
   const [generatingEditLink, setGeneratingEditLink] = useState(false);
   const [generatedHostLink, setGeneratedHostLink] = useState('');
+  const [createModalError, setCreateModalError] = useState('');
+  const [editModalError, setEditModalError] = useState('');
 
   async function handleGenerateZoomLink(mode) {
     const form = mode === 'create' ? createForm : editForm;
@@ -673,14 +676,50 @@ export default function AdminLiveSessionsPage() {
 
   async function handleCreate(e) {
     e.preventDefault();
+    setCreateModalError('');
+    if (!createForm.courseId) {
+      const msg = 'Please select a course.';
+      setCreateModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!createForm.title.trim()) {
+      const msg = 'Please enter a session title.';
+      setCreateModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!createForm.scheduledAt) {
+      const msg = 'Please choose a start date and time.';
+      setCreateModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    const startDate = new Date(createForm.scheduledAt);
+    if (isNaN(startDate.getTime()) || startDate <= new Date()) {
+      const msg = 'Session start time must be in the future.';
+      setCreateModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (createForm.endTime) {
+      const endDate = new Date(createForm.endTime);
+      if (isNaN(endDate.getTime()) || endDate <= startDate) {
+        const msg = 'End time must be after start time.';
+        setCreateModalError(msg);
+        toast.error(msg);
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       await createLiveSession({
         courseId: Number(createForm.courseId),
         batchId: createForm.batchId ? Number(createForm.batchId) : null,
         title: createForm.title.trim(),
-        description: createForm.description.trim(),
-        scheduledAt: new Date(createForm.scheduledAt).toISOString(),
+        description: cleanDescription(createForm.description.trim()),
+        scheduledAt: startDate.toISOString(),
         endTime: createForm.endTime ? new Date(createForm.endTime).toISOString() : null,
         meetingUrl: createForm.meetingUrl.trim() || undefined,
       });
@@ -690,13 +729,16 @@ export default function AdminLiveSessionsPage() {
       toast.success('Live session scheduled successfully!');
       loadSessions();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to schedule live session');
+      const msg = err.response?.data?.message || 'Failed to schedule live session';
+      setCreateModalError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   }
 
   function openEditModal(session) {
+    setEditModalError('');
     setEditForm({
       courseId: session.courseId || '',
       batchId: session.batchId || '',
@@ -718,10 +760,35 @@ export default function AdminLiveSessionsPage() {
   async function handleUpdate(e) {
     e.preventDefault();
     if (!showEditModal) return;
+    setEditModalError('');
+
+    const scheduledDate = new Date(editForm.scheduledAt);
+    const now = new Date();
+    if (!editForm.scheduledAt || isNaN(scheduledDate.getTime())) {
+      const msg = 'Please choose a valid start date and time.';
+      setEditModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    const startChanged = editForm.scheduledAt !== toDatetimeLocal(showEditModal.scheduledAt);
+    if (startChanged && scheduledDate <= now && editForm.status !== 'completed' && editForm.status !== 'cancelled') {
+      const msg = 'Rescheduled start time must be in the future.';
+      setEditModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (editForm.endTime) {
+      const endDate = new Date(editForm.endTime);
+      if (isNaN(endDate.getTime()) || endDate <= scheduledDate) {
+        const msg = 'End time must be after start time.';
+        setEditModalError(msg);
+        toast.error(msg);
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      const scheduledDate = new Date(editForm.scheduledAt);
-      const now = new Date();
       let finalStatus = editForm.status;
       if (scheduledDate > now && finalStatus === 'live') {
         finalStatus = 'upcoming';
@@ -729,18 +796,25 @@ export default function AdminLiveSessionsPage() {
         finalStatus = 'live';
       }
 
-      // Preserve any embedded recording metadata block
-      let finalDesc = editForm.description.trim();
-      const metaIdx = (showEditModal.description || '').indexOf('<!--OT_REC_DATA:');
-      if (metaIdx !== -1) {
-        finalDesc += '\n' + showEditModal.description.substring(metaIdx).trim();
+      // Preserve structured recording metadata cleanly without embedding HTML comments in description
+      let existingMetadata = showEditModal.recordingMetadata || null;
+      if (!existingMetadata) {
+        const rawDesc = showEditModal.description || '';
+        const metaIdx = rawDesc.indexOf('<!--OT_REC_DATA:');
+        if (metaIdx !== -1) {
+          const endIdx = rawDesc.indexOf('-->', metaIdx);
+          if (endIdx !== -1) {
+            existingMetadata = rawDesc.substring(metaIdx + '<!--OT_REC_DATA:'.length, endIdx).trim();
+          }
+        }
       }
 
       await updateLiveSession(showEditModal.id, {
         courseId: editForm.courseId ? Number(editForm.courseId) : undefined,
         batchId: editForm.batchId ? Number(editForm.batchId) : null,
         title: editForm.title.trim(),
-        description: finalDesc,
+        description: cleanDescription(editForm.description.trim()),
+        recordingMetadata: existingMetadata,
         scheduledAt: scheduledDate.toISOString(),
         endTime: editForm.endTime ? new Date(editForm.endTime).toISOString() : null,
         meetingUrl: editForm.meetingUrl.trim() || undefined,
@@ -750,7 +824,9 @@ export default function AdminLiveSessionsPage() {
       toast.success('Live session updated successfully!');
       loadSessions();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update live session');
+      const msg = err.response?.data?.message || 'Failed to update live session';
+      setEditModalError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -1467,16 +1543,16 @@ export default function AdminLiveSessionsPage() {
         </div>
 
         <div className="table-responsive">
-          <table className="modern-table" style={{ width: '100%', minWidth: '980px' }}>
+          <table className="modern-table" style={{ width: '100%' }}>
             <thead>
               <tr>
-                <th style={{ width: '20%', minWidth: '180px' }}>Session Details</th>
-                <th style={{ width: '23%', minWidth: '220px' }}>Course</th>
-                <th style={{ width: '13%', minWidth: '130px', whiteSpace: 'nowrap' }}>Scheduled Time</th>
-                <th style={{ width: '8%', minWidth: '85px', textAlign: 'center' }}>Status</th>
-                <th style={{ width: '17%', minWidth: '190px' }}>Meeting</th>
-                <th style={{ width: '15%', minWidth: '180px' }}>Recordings</th>
-                <th style={{ width: '10%', minWidth: '130px', textAlign: 'right' }}>Actions</th>
+                <th style={{ width: '18%' }}>Session Details</th>
+                <th style={{ width: '20%' }}>Course</th>
+                <th style={{ width: '13%', whiteSpace: 'nowrap' }}>Scheduled Time</th>
+                <th style={{ width: '8%', textAlign: 'center' }}>Status</th>
+                <th style={{ width: '15%' }}>Meeting</th>
+                <th style={{ width: '15%' }}>Recordings</th>
+                <th style={{ width: '11%', textAlign: 'right', position: 'sticky', right: 0, background: 'var(--bg-card, #ffffff)', zIndex: 2 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -1562,8 +1638,9 @@ export default function AdminLiveSessionsPage() {
                               rel="noopener noreferrer"
                               style={{ fontSize: '0.76rem', color: 'var(--text-muted)', padding: '2px 4px', display: 'inline-flex', alignItems: 'center' }}
                               title={`Direct link: ${s.meetingUrl}`}
+                              aria-label={`Open meeting link for ${s.title}`}
                             >
-                              <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                              <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                             </a>
                           )}
                         </div>
@@ -1577,24 +1654,26 @@ export default function AdminLiveSessionsPage() {
                               title={`View and manage ${s.recordings.length} recording${s.recordings.length !== 1 ? 's' : ''}`}
                               style={{ padding: '4px 8px', fontSize: '0.78rem', fontWeight: 700, borderRadius: '6px' }}
                             >
-                              <i className="fa-solid fa-film" style={{ marginRight: '4px', color: 'var(--accent-primary)' }}></i>
+                              <i className="fa-solid fa-film" aria-hidden="true" style={{ marginRight: '4px', color: 'var(--accent-primary)' }}></i>
                               {s.recordings.length} {s.recordings.length === 1 ? 'Video' : 'Videos'}
                             </button>
                             <button
                               className="btn btn-secondary btn-sm"
                               onClick={() => openOverviewModal(s, s.recordings[0])}
                               title="Edit recording overview & notes for students"
+                              aria-label={`Edit recording overview for ${s.title}`}
                               style={{ padding: '4px 7px', fontSize: '0.78rem', color: '#5A70D3', borderRadius: '6px' }}
                             >
-                              <i className="fa-regular fa-file-lines"></i>
+                              <i className="fa-regular fa-file-lines" aria-hidden="true"></i>
                             </button>
                             <button
                               className="btn btn-secondary btn-sm"
                               onClick={() => setResourceModalRecording({ recording: s.recordings[0], session: s })}
                               title={`Manage resources (${getRecordingResources(s.recordings[0]?.id, s.recordings[0]?.subtitleUrl, s.id).length} attached)`}
-                              style={{ padding: '4px 7px', fontSize: '0.78rem', color: '#475569', borderRadius: '6px' }}
+                              aria-label={`Manage recording resources for ${s.title} (${getRecordingResources(s.recordings[0]?.id, s.recordings[0]?.subtitleUrl, s.id).length} attached)`}
+                              style={{ padding: '4px 7px', fontSize: '0.78rem', color: '#475469', borderRadius: '6px' }}
                             >
-                              <i className="fa-solid fa-paperclip"></i>
+                              <i className="fa-solid fa-paperclip" aria-hidden="true"></i>
                               {getRecordingResources(s.recordings[0]?.id, s.recordings[0]?.subtitleUrl, s.id).length > 0 && (
                                 <span style={{ marginLeft: '3px', fontSize: '0.7rem', fontWeight: 700 }}>
                                   {getRecordingResources(s.recordings[0]?.id, s.recordings[0]?.subtitleUrl, s.id).length}
@@ -1605,9 +1684,10 @@ export default function AdminLiveSessionsPage() {
                               className="btn btn-secondary btn-sm"
                               onClick={() => openRecordingModal(s)}
                               title="Add another recording"
+                              aria-label={`Add another recording for ${s.title}`}
                               style={{ padding: '4px 7px', fontSize: '0.78rem', borderRadius: '6px' }}
                             >
-                              <i className="fa-solid fa-plus"></i>
+                              <i className="fa-solid fa-plus" aria-hidden="true"></i>
                             </button>
                             {/* Real ratings & reviews pill */}
                             {(() => {
@@ -1679,7 +1759,7 @@ export default function AdminLiveSessionsPage() {
                           </button>
                         )}
                       </td>
-                      <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                      <td style={{ padding: '10px 14px', textAlign: 'right', position: 'sticky', right: 0, background: 'var(--bg-card, #ffffff)', zIndex: 1 }}>
                         <div style={{ display: 'inline-flex', gap: '5px', alignItems: 'center', justifyContent: 'flex-end', whiteSpace: 'nowrap' }}>
                           <button
                             className="btn btn-secondary btn-sm"
@@ -1732,7 +1812,8 @@ export default function AdminLiveSessionsPage() {
               <button className="btn btn-secondary btn-sm" onClick={() => setShowCreateModal(false)}>✕</button>
             </div>
 
-            <form onSubmit={handleCreate}>
+            <form onSubmit={handleCreate} noValidate>
+              <AlertBanner type="error" message={createModalError} onClose={() => setCreateModalError('')} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div className="form-group">
                   <label className="form-label">Associated Course *</label>
@@ -1941,7 +2022,8 @@ export default function AdminLiveSessionsPage() {
               <button className="btn btn-secondary btn-sm" onClick={() => setShowEditModal(null)}>✕</button>
             </div>
 
-            <form onSubmit={handleUpdate}>
+            <form onSubmit={handleUpdate} noValidate>
+              <AlertBanner type="error" message={editModalError} onClose={() => setEditModalError('')} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div className="form-group">
                   <label className="form-label">Associated Course *</label>

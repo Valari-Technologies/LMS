@@ -47,6 +47,9 @@ public class LiveSession {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "recording_metadata", columnDefinition = "TEXT")
+    private String recordingMetadata;
+
     @Column(name = "scheduled_at", nullable = false)
     private Instant scheduledAt;
 
@@ -109,6 +112,8 @@ public class LiveSession {
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getRecordingMetadata() { return recordingMetadata; }
+    public void setRecordingMetadata(String recordingMetadata) { this.recordingMetadata = recordingMetadata; }
     public Instant getScheduledAt() { return scheduledAt; }
     public void setScheduledAt(Instant scheduledAt) { this.scheduledAt = scheduledAt; }
     public Instant getEndTime() { return endTime; }

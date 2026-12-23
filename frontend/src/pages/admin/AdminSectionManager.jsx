@@ -846,52 +846,54 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
       )}
 
       {/* Add New Section Form */}
-      <div style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-lg)',
-        padding: '18px 20px',
-        marginBottom: '24px',
-        boxShadow: 'var(--shadow-xs)'
-      }}>
-        <div style={{ fontWeight: '700', fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <i className="fa-solid fa-plus" style={{ fontSize: '0.9rem' }}></i> Add New Curriculum Section
-        </div>
-        <form onSubmit={handleAddSection} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <input
-              placeholder="Section Title (e.g. Chapter 1: Foundations & Architecture)"
-              value={newSectionTitle}
-              onChange={(e) => setNewSectionTitle(e.target.value)}
-              className="form-control"
-              style={{ flex: '1 1 300px' }}
-              required
-            />
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={creatingSection || !newSectionTitle.trim()}
-              style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              {creatingSection ? (
-                <>
-                  <i className="fa-solid fa-circle-notch fa-spin"></i>
-                  <span>Adding Section...</span>
-                </>
-              ) : (
-                '+ Add Section'
-              )}
-            </button>
+      {!isReadOnly && (
+        <div style={{
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-default)',
+          borderRadius: 'var(--radius-lg)',
+          padding: '18px 20px',
+          marginBottom: '24px',
+          boxShadow: 'var(--shadow-xs)'
+        }}>
+          <div style={{ fontWeight: '700', fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <i className="fa-solid fa-plus" style={{ fontSize: '0.9rem' }}></i> Add New Curriculum Section
           </div>
-          <input
-            placeholder="Optional Section Description or Overview"
-            value={newSectionDesc}
-            onChange={(e) => setNewSectionDesc(e.target.value)}
-            className="form-control"
-            style={{ fontSize: '0.88rem' }}
-          />
-        </form>
-      </div>
+          <form onSubmit={handleAddSection} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <input
+                placeholder="Section Title (e.g. Chapter 1: Foundations & Architecture)"
+                value={newSectionTitle}
+                onChange={(e) => setNewSectionTitle(e.target.value)}
+                className="form-control"
+                style={{ flex: '1 1 300px' }}
+                required
+              />
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={creatingSection || !newSectionTitle.trim()}
+                style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                {creatingSection ? (
+                  <>
+                    <i className="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>Adding Section...</span>
+                  </>
+                ) : (
+                  '+ Add Section'
+                )}
+              </button>
+            </div>
+            <input
+              placeholder="Optional Section Description or Overview"
+              value={newSectionDesc}
+              onChange={(e) => setNewSectionDesc(e.target.value)}
+              className="form-control"
+              style={{ fontSize: '0.88rem' }}
+            />
+          </form>
+        </div>
+      )}
 
       {/* Filter Tabs & Header */}
       <div style={{
@@ -1091,51 +1093,53 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                       </div>
 
                       {/* Right: Section Actions (Edit, Archive/Restore, Delete) */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        {/* Edit Section Button */}
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleStartEditSection(s)}
-                          title="Edit section title and description"
-                        >
-                          <i className="fa-solid fa-pencil" style={{ marginRight: '4px' }}></i> Edit
-                        </button>
-
-                        {/* Archive or Restore Button */}
-                        {isArchived ? (
+                      {!isReadOnly && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          {/* Edit Section Button */}
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            style={{ color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.4)' }}
-                            onClick={() => handleRestoreSection(s)}
-                            title="Restore section to active status"
+                            onClick={() => handleStartEditSection(s)}
+                            title="Edit section title and description"
                           >
-                            <i className="fa-solid fa-rotate-left" style={{ marginRight: '4px' }}></i> Restore
+                            <i className="fa-solid fa-pencil" style={{ marginRight: '4px' }}></i> Edit
                           </button>
-                        ) : (
+
+                          {/* Archive or Restore Button */}
+                          {isArchived ? (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              style={{ color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.4)' }}
+                              onClick={() => handleRestoreSection(s)}
+                              title="Restore section to active status"
+                            >
+                              <i className="fa-solid fa-rotate-left" style={{ marginRight: '4px' }}></i> Restore
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              style={{ color: '#d97706', borderColor: 'rgba(245, 158, 11, 0.4)' }}
+                              onClick={() => handleArchiveSection(s)}
+                              title="Archive section (hide from active view)"
+                            >
+                              <i className="fa-solid fa-box-archive" style={{ marginRight: '4px' }}></i> Archive
+                            </button>
+                          )}
+
+                          {/* Permanent Delete Button */}
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            style={{ color: '#d97706', borderColor: 'rgba(245, 158, 11, 0.4)' }}
-                            onClick={() => handleArchiveSection(s)}
-                            title="Archive section (hide from active view)"
+                            style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                            onClick={() => handleDeleteSectionPermanently(s)}
+                            title="Permanently remove this section and all contents"
                           >
-                            <i className="fa-solid fa-box-archive" style={{ marginRight: '4px' }}></i> Archive
+                            <i className="fa-solid fa-trash" style={{ marginRight: '4px' }}></i> Delete
                           </button>
-                        )}
-
-                        {/* Permanent Delete Button */}
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-                          onClick={() => handleDeleteSectionPermanently(s)}
-                          title="Permanently remove this section and all contents"
-                        >
-                          <i className="fa-solid fa-trash" style={{ marginRight: '4px' }}></i> Delete
-                        </button>
-                      </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1455,7 +1459,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               </button>
 
                               {/* Resource Button (only active lessons) */}
-                              {!isLessonArchived && (
+                              {!isReadOnly && !isLessonArchived && (
                                 <button
                                   type="button"
                                   className="btn btn-secondary btn-sm"
@@ -1468,7 +1472,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               )}
 
                               {/* Assessment Button (only active lessons) */}
-                              {!isLessonArchived && (
+                              {!isReadOnly && !isLessonArchived && (
                                 <button
                                   type="button"
                                   className="btn btn-secondary btn-sm"
@@ -1481,7 +1485,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               )}
 
                               {/* Schedule Live Class for this Lesson */}
-                              {!isLessonArchived && (
+                              {!isReadOnly && !isLessonArchived && (
                                 <Link
                                   to={`/admin/live-sessions?courseId=${courseId}&lessonTitle=${encodeURIComponent(c.title)}&openSchedule=true`}
                                   className="btn btn-secondary btn-sm"
@@ -1501,7 +1505,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               )}
 
                               {/* Generate Subtitles Button (only active video lessons) */}
-                              {!isLessonArchived && c.contentType !== 'NIL' && (c.contentType === 'VIDEO' || c.mediaReference?.includes('/media/files/')) && (
+                              {!isReadOnly && !isLessonArchived && c.contentType !== 'NIL' && (c.contentType === 'VIDEO' || c.mediaReference?.includes('/media/files/')) && (
                                 <button
                                   type="button"
                                   className="btn btn-secondary btn-sm"
@@ -1516,7 +1520,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               )}
 
                               {/* Archive or Restore */}
-                              {isLessonArchived ? (
+                              {!isReadOnly && (isLessonArchived ? (
                                 <button
                                   type="button"
                                   className="btn btn-secondary btn-sm"
@@ -1536,18 +1540,20 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                                 >
                                   <i className="fa-solid fa-box-archive" style={{ marginRight: '4px' }}></i> Archive
                                 </button>
-                              )}
+                              ))}
 
                               {/* Permanent Delete */}
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-sm"
-                                style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-                                onClick={() => handleDeleteContentPermanently(c)}
-                                title="Permanently delete this lesson"
-                              >
-                                <i className="fa-solid fa-trash" style={{ marginRight: '4px' }}></i> Delete
-                              </button>
+                              {!isReadOnly && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                                  onClick={() => handleDeleteContentPermanently(c)}
+                                  title="Permanently delete this lesson"
+                                >
+                                  <i className="fa-solid fa-trash" style={{ marginRight: '4px' }}></i> Delete
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
