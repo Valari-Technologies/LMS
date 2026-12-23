@@ -34,8 +34,8 @@ export default function PromoBannerSection({ banner, isPreview = false, previewM
     bgColor = '#5A70D3',
     textColor = '#ffffff',
     accentColor = '#E8EBFA',
-    imageUrl = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
-    secondaryImageUrl = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80',
+    imageUrl = '',
+    secondaryImageUrl = '',
     imageAlignment = 'right',
     ctaText = 'Subscribe now',
     ctaLink = '/student/courses',
@@ -47,6 +47,8 @@ export default function PromoBannerSection({ banner, isPreview = false, previewM
     featuresColumns = 2,
     featuresJson,
   } = banner;
+
+  const safeImageUrl = imageUrl && !imageUrl.includes('images.unsplash.com') ? imageUrl : '';
 
   let features = [];
   try {
@@ -319,7 +321,7 @@ export default function PromoBannerSection({ banner, isPreview = false, previewM
             position: 'relative',
           }}
         >
-          {imageUrl ? (
+          {safeImageUrl ? (
             <div
               style={{
                 width: '100%',
@@ -334,7 +336,7 @@ export default function PromoBannerSection({ banner, isPreview = false, previewM
               }}
             >
               <img
-                src={resolveMediaUrl(imageUrl)}
+                src={resolveMediaUrl(safeImageUrl)}
                 alt={title}
                 style={{
                   width: '100%',

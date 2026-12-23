@@ -78,21 +78,37 @@ public class UserService {
     // Mirrors the frontend's own nav/route gating (AdminLayout.jsx): with no
     // custom permissions map, only admin/super_admin/readonly_admin see the Staff
     // directory by default; with a custom map, the page must be an explicit key.
-    private boolean canAccessStaffDirectory(User actor) {
+    public boolean canAccessStaffDirectory(User actor) {
+        return hasStaffDirectoryAccess(actor, objectMapper);
+    }
+
+    public static boolean hasStaffDirectoryAccess(User actor, ObjectMapper mapper) {
         if (actor == null) {
             return false;
+        }
+        if (actor.getRole() == UserRole.super_admin) {
+            return true;
         }
         String permissions = actor.getPermissions();
         if (permissions != null && !permissions.isBlank()) {
             try {
-                Map<String, Object> permissionMap = objectMapper.readValue(permissions, new TypeReference<Map<String, Object>>() {});
-                return permissionMap.containsKey("/admin/admins");
+                Map<String, Object> permissionMap = mapper.readValue(permissions, new TypeReference<Map<String, Object>>() {});
+                Object entry = permissionMap.get("/admin/admins");
+                if (entry == null) {
+                    return false;
+                }
+                if (entry instanceof Boolean b) {
+                    return b;
+                }
+                String value = String.valueOf(entry).trim();
+                return !value.isEmpty()
+                        && !"false".equalsIgnoreCase(value)
+                        && !"none".equalsIgnoreCase(value);
             } catch (Exception e) {
                 return false;
             }
         }
-        return actor.getRole() == UserRole.super_admin
-                || actor.getRole() == UserRole.admin
+        return actor.getRole() == UserRole.admin
                 || actor.getRole() == UserRole.readonly_admin;
     }
 

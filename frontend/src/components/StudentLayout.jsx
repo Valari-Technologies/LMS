@@ -908,8 +908,8 @@ export default function StudentLayout() {
               <button
                 className="ud-avatar-btn"
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                aria-label="User account menu"
                 title={`${user?.name} - Profile & Account Menu`}
+                aria-expanded={showUserMenu}
               >
                 {user?.profileImage && !avatarImgError ? (
                   <img
@@ -922,6 +922,7 @@ export default function StudentLayout() {
                 ) : (
                   userInitials
                 )}
+                <span className="sr-only"> account menu</span>
               </button>
 
               {showUserMenu && (

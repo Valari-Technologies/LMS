@@ -934,11 +934,10 @@ export default function AdminLayout() {
                 className="admin-topbar-user"
                 onClick={() => setShowUserMenu(prev => !prev)}
                 title={`Logged in as ${userDisplayName}`}
-                aria-label={`${userDisplayName}, account menu`}
                 aria-expanded={showUserMenu}
                 style={{ cursor: 'pointer' }}
               >
-                <div className="avatar-circle small" aria-hidden="true">
+                <div className="avatar-circle small">
                   {user?.profileImage && !avatarImgError ? (
                     <img
                       src={user.profileImage}
@@ -951,6 +950,7 @@ export default function AdminLayout() {
                   )}
                 </div>
                 <span className="desktop-only admin-topbar-name">{userDisplayName}</span>
+                <span className="sr-only"> account menu</span>
                 <i
                   className="fa-solid fa-chevron-down desktop-only"
                   style={{

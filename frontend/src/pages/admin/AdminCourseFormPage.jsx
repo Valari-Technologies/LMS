@@ -373,7 +373,7 @@ export default function AdminCourseFormPage() {
           child regardless; the reservation has to sit on the element whose
           own content length changes. */}
       <div className="page-header" style={{ marginBottom: '16px' }}>
-        <div>
+        <div style={{ flex: '1 1 360px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem', color: 'var(--text-secondary, #64748b)', marginBottom: '6px' }}>
             <Link to="/admin/courses" style={{ color: 'var(--accent-primary, #5A70D3)', textDecoration: 'none', fontWeight: 600 }}>
               Courses
@@ -391,7 +391,7 @@ export default function AdminCourseFormPage() {
               </span>
             )}
           </h1>
-          <p className="page-subtitle">
+          <p className="page-subtitle" style={{ minHeight: isEdit ? '3em' : undefined }}>
             {isEdit
               ? `Managing settings, media, requirements, and curriculum for "${form.name || `Course #${id}`}".`
               : 'Fill in the course overview, metadata, and outcomes to launch a new course.'}
@@ -1515,10 +1515,11 @@ export default function AdminCourseFormPage() {
                 </div>
 
                 <div style={{ background: 'var(--bg-surface, #f8fafc)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-subtle, #e2e8f0)' }}>
-                  <label className="form-label" style={{ fontWeight: 700, fontSize: '0.85rem' }}>
+                  <label htmlFor="videoCompletionThreshold" className="form-label" style={{ fontWeight: 700, fontSize: '0.85rem' }}>
                     Completion Threshold (% of video)
                   </label>
                   <input
+                    id="videoCompletionThreshold"
                     type="number"
                     className="form-control"
                     name="videoCompletionThreshold"
@@ -1532,10 +1533,11 @@ export default function AdminCourseFormPage() {
                 </div>
 
                 <div style={{ background: 'var(--bg-surface, #f8fafc)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-subtle, #e2e8f0)' }}>
-                  <label className="form-label" style={{ fontWeight: 700, fontSize: '0.85rem' }}>
+                  <label htmlFor="progressSaveInterval" className="form-label" style={{ fontWeight: 700, fontSize: '0.85rem' }}>
                     Heartbeat Save Interval (Seconds)
                   </label>
                   <input
+                    id="progressSaveInterval"
                     type="number"
                     className="form-control"
                     name="progressSaveInterval"

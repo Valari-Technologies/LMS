@@ -445,4 +445,29 @@ class BatchServiceTest {
         assertThrows(BadRequestException.class, () ->
                 batchService.changeStudentBatch(501L, 77L, 501L, admin));
     }
+
+    @Test
+    void createBatch_endDateBeforeStartDate_throwsBadRequest() {
+        when(courseRepository.findById(100L)).thenReturn(Optional.of(course));
+        when(batchRepository.existsByCourseIdAndCode(100L, "JAVA-INV")).thenReturn(false);
+
+        LocalDate start = LocalDate.of(2027, 6, 15);
+        LocalDate end = LocalDate.of(2027, 6, 1);
+        CreateBatchRequest req = new CreateBatchRequest(100L, "Bad Batch", "JAVA-INV", 20, BatchStatus.active, start, end, null);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> batchService.create(req, admin));
+        assertEquals("INVALID_DATES", ex.getCode());
+    }
+
+    @Test
+    void updateBatch_endDateBeforeStartDate_throwsBadRequest() {
+        when(batchRepository.findById(501L)).thenReturn(Optional.of(batchA));
+
+        LocalDate start = LocalDate.of(2027, 6, 15);
+        LocalDate end = LocalDate.of(2027, 6, 1);
+        UpdateBatchRequest req = new UpdateBatchRequest("Batch A", "JAVA-B1", 30, BatchStatus.active, start, end, null);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> batchService.update(501L, req, admin));
+        assertEquals("INVALID_DATES", ex.getCode());
+    }
 }

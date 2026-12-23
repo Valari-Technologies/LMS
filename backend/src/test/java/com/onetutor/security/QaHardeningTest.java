@@ -188,4 +188,48 @@ class QaHardeningTest {
         verifyNoInteractions(emailOtpRepository);
         verifyNoInteractions(emailService);
     }
+
+    @Test
+    void staffDirectoryAccessDeniesAdminWithoutStaffPermission() {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        User restrictedAdmin = new User();
+        restrictedAdmin.setRole(UserRole.admin);
+        restrictedAdmin.setPermissions("{\"\\/admin\":\"EDITABLE\",\"\\/admin\\/courses\":\"EDITABLE\"}");
+        assertFalse(com.onetutor.users.service.UserService.hasStaffDirectoryAccess(restrictedAdmin, mapper));
+
+        User explicitDenied = new User();
+        explicitDenied.setRole(UserRole.admin);
+        explicitDenied.setPermissions("{\"/admin/admins\":\"none\"}");
+        assertFalse(com.onetutor.users.service.UserService.hasStaffDirectoryAccess(explicitDenied, mapper));
+
+        User grantedAdmin = new User();
+        grantedAdmin.setRole(UserRole.admin);
+        grantedAdmin.setPermissions("{\"/admin/admins\":\"EDITABLE\"}");
+        assertTrue(com.onetutor.users.service.UserService.hasStaffDirectoryAccess(grantedAdmin, mapper));
+
+        User superAdmin = new User();
+        superAdmin.setRole(UserRole.super_admin);
+        assertTrue(com.onetutor.users.service.UserService.hasStaffDirectoryAccess(superAdmin, mapper));
+
+        User creator = new User();
+        creator.setRole(UserRole.content_creator);
+        assertFalse(com.onetutor.users.service.UserService.hasStaffDirectoryAccess(creator, mapper));
+
+        User trainer = new User();
+        trainer.setRole(UserRole.trainer);
+        assertFalse(com.onetutor.users.service.UserService.hasStaffDirectoryAccess(trainer, mapper));
+    }
+
+    @Test
+    void auditLogControllerRestrictsAccessToAdminRolesOnly() {
+        var preAuth = com.onetutor.audit.controller.AuditLogController.class
+                .getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class);
+        assertNotNull(preAuth);
+        assertTrue(preAuth.value().contains("'ADMIN'"));
+        assertTrue(preAuth.value().contains("'SUPER_ADMIN'"));
+        assertTrue(preAuth.value().contains("'READONLY_ADMIN'"));
+        assertFalse(preAuth.value().contains("CONTENT_CREATOR"));
+        assertFalse(preAuth.value().contains("TRAINER"));
+    }
 }

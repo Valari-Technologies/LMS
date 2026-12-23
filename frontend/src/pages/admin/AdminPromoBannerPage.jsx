@@ -109,7 +109,7 @@ export default function AdminPromoBannerPage() {
     bgColor: '#5A70D3',
     textColor: '#ffffff',
     accentColor: '#E8EBFA',
-    imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '',
     secondaryImageUrl: '',
     imageAlignment: 'right', // 'left' or 'right'
     ctaText: 'Subscribe now',
@@ -193,7 +193,7 @@ export default function AdminPromoBannerPage() {
       bgColor: data.bgColor || '#1c1d29',
       textColor: data.textColor || '#ffffff',
       accentColor: data.accentColor || '#a855f7',
-      imageUrl: data.imageUrl || '',
+      imageUrl: data.imageUrl && !data.imageUrl.includes('images.unsplash.com') ? data.imageUrl : '',
       secondaryImageUrl: '',
       imageAlignment: data.imageAlignment || 'right',
       ctaText: data.ctaText || '',

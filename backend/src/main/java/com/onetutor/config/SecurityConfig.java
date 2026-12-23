@@ -1,10 +1,14 @@
 package com.onetutor.config;
 
 import com.onetutor.auth.service.JwtAuthenticationFilter;
+import com.onetutor.users.entity.User;
+import com.onetutor.users.entity.UserRole;
+import com.onetutor.users.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -145,6 +149,22 @@ public class SecurityConfig {
                 // Super Admin-only course publish / unpublish & administrative routes
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/publish").hasRole("SUPER_ADMIN")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/unpublish").hasRole("SUPER_ADMIN")
+                .requestMatchers("/api/v1/admin/audit-logs/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "READONLY_ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/admin/admins/**").access((authSupplier, ctx) -> {
+                    var authentication = authSupplier.get();
+                    Object principal = authentication != null ? authentication.getPrincipal() : null;
+                    boolean allowed = principal instanceof User actor && UserService.hasStaffDirectoryAccess(actor, objectMapper);
+                    return new AuthorizationDecision(allowed);
+                })
+                .requestMatchers("/api/v1/admin/admins/**", "/api/v1/admin/users/**").access((authSupplier, ctx) -> {
+                    var authentication = authSupplier.get();
+                    Object principal = authentication != null ? authentication.getPrincipal() : null;
+                    boolean allowed = principal instanceof User actor
+                            && actor.getRole() != UserRole.readonly_admin
+                            && UserService.hasStaffDirectoryAccess(actor, objectMapper);
+                    return new AuthorizationDecision(allowed);
+                })
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/admin/students/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR", "READONLY_ADMIN", "TRAINER")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/*/sections", "/api/v1/courses/*/sections/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR", "TRAINER")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/courses/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "CONTENT_CREATOR")

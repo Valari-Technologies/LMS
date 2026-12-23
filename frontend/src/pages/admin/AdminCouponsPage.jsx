@@ -881,8 +881,10 @@ export default function AdminCouponsPage() {
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSaveCoupon} style={{ padding: '24px' }}>
-              <AlertBanner type="error" message={modalError} onClose={() => setModalError('')} />
+            <form onSubmit={handleSaveCoupon} noValidate style={{ padding: '24px' }}>
+              <div style={modalError ? { position: 'sticky', top: 0, zIndex: 5 } : undefined}>
+                <AlertBanner type="error" message={modalError} onClose={() => setModalError('')} />
+              </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Code */}
