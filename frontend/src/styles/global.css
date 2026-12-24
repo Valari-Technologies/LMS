@@ -846,7 +846,7 @@ a:hover {
 }
 
 .btn-primary {
-  background: #5A70D3;
+  background: #5269D1; /* darkened from #5A70D3: white text on the original shade is 4.47:1, just under WCAG AA's 4.5:1 */
   color: #FFFFFF !important;
   border: none;
   border-radius: 10px;

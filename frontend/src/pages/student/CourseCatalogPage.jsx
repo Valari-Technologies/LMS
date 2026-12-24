@@ -427,7 +427,7 @@ export default function CourseCatalogPage() {
           {/* Results Main Area */}
           <main className="ot-catalog-main">
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '80px 20px', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '80px 20px', color: '#475569' }}>
                 <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#5A70D3', marginBottom: '14px' }}></i>
                 <div style={{ fontSize: '0.96rem', fontWeight: 600 }}>Loading available courses...</div>
               </div>
@@ -439,7 +439,7 @@ export default function CourseCatalogPage() {
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0b1f3a', margin: '0 0 8px 0' }}>
                   No courses found
                 </h3>
-                <p style={{ color: '#64748b', fontSize: '0.92rem', margin: '0 auto 20px auto', maxWidth: '440px', lineHeight: 1.5 }}>
+                <p style={{ color: '#475569', fontSize: '0.92rem', margin: '0 auto 20px auto', maxWidth: '440px', lineHeight: 1.5 }}>
                   We couldn't find any courses matching your filters. Try clearing your search or switching to another category.
                 </p>
                 <button

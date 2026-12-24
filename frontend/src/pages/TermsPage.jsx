@@ -35,7 +35,7 @@ export default function TermsPage() {
           <h1 style={{ fontSize: 'clamp(2rem, 3.8vw, 2.8rem)', fontWeight: 900, color: 'var(--ud-black)', marginBottom: '10px' }}>
             OneTutor Terms of Service
           </h1>
-          <p style={{ fontSize: '0.92rem', color: '#64748b', margin: 0 }}>
+          <p style={{ fontSize: '0.92rem', color: '#475569', margin: 0 }}>
             Effective Date: January 1, 2026 • Last Updated: September 2026
           </p>
         </div>

@@ -6,6 +6,7 @@ import {
   recordCourseSearch,
   getTopSearchedCourses
 } from '../utils/searchAnalytics';
+import { resolveMediaUrl } from '../utils/mediaUtils';
 
 /**
  * Helper component that renders text with exact matched query substring highlighted.
@@ -365,7 +366,7 @@ export default function SearchBox({
                       >
                         <div className="ud-suggestion-course-thumb" style={{ width: '36px', height: '36px', borderRadius: '6px', flexShrink: 0 }}>
                           {c.thumbnail ? (
-                            <img src={c.thumbnail} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
+                            <img src={resolveMediaUrl(c.thumbnail, { width: 120 })} alt={c.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
                           ) : (
                             <i className="fa-solid fa-graduation-cap" style={{ fontSize: '1rem', color: 'var(--ud-purple)' }}></i>
                           )}
@@ -474,7 +475,7 @@ export default function SearchBox({
                       >
                         <div className="ud-suggestion-course-thumb">
                           {c.thumbnail ? (
-                            <img src={c.thumbnail} alt={c.name} />
+                            <img src={resolveMediaUrl(c.thumbnail, { width: 160 })} alt={c.name} loading="lazy" />
                           ) : (
                             <i className="fa-solid fa-graduation-cap" style={{ fontSize: '1.2rem', color: 'var(--ud-purple)' }}></i>
                           )}
@@ -600,7 +601,7 @@ export default function SearchBox({
                       >
                         <div className="ud-suggestion-course-thumb" style={{ width: '36px', height: '36px', borderRadius: '6px', flexShrink: 0 }}>
                           {c.thumbnail ? (
-                            <img src={c.thumbnail} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
+                            <img src={resolveMediaUrl(c.thumbnail, { width: 120 })} alt={c.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
                           ) : (
                             <i className="fa-solid fa-graduation-cap" style={{ fontSize: '1rem', color: 'var(--ud-purple)' }}></i>
                           )}
@@ -708,7 +709,7 @@ export default function SearchBox({
                       >
                         <div className="ud-suggestion-course-thumb">
                           {c.thumbnail ? (
-                            <img src={c.thumbnail} alt={c.name} />
+                            <img src={resolveMediaUrl(c.thumbnail, { width: 160 })} alt={c.name} loading="lazy" />
                           ) : (
                             <i className="fa-solid fa-graduation-cap" style={{ fontSize: '1.2rem', color: 'var(--ud-purple)' }}></i>
                           )}

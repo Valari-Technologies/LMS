@@ -657,7 +657,7 @@ h6,
 
 .ud-subcourse-duration i {
   font-size: 0.72rem;
-  color: #64748b;
+  color: #475569;
 }
 
 .ud-subcourse-dot {
@@ -3799,7 +3799,7 @@ h6,
 .ud-player-tab-btn {
   background: transparent;
   border: none;
-  color: #64748b;
+  color: #475569;
   font-size: 0.92rem;
   font-weight: 700;
   padding: 14px 18px;
@@ -3868,7 +3868,7 @@ h6,
 
 .ud-videos-tab-sub {
   font-size: 0.88rem;
-  color: #64748b;
+  color: #475569;
   margin: 0;
 }
 
@@ -3928,7 +3928,7 @@ h6,
 
 .ud-accordion-chevron {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #475569;
   transition: transform 0.15s ease;
   flex-shrink: 0;
 }
@@ -3955,7 +3955,7 @@ h6,
 .ud-videos-section-count {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #64748b;
+  color: #475569;
   flex-shrink: 0;
 }
 
@@ -4003,7 +4003,7 @@ h6,
   justify-content: center;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #64748b;
+  color: #475569;
   flex-shrink: 0;
   background: #f8fafc;
   transition: all 0.15s ease;
@@ -4081,7 +4081,7 @@ h6,
   align-items: center;
   gap: 10px;
   font-size: 0.76rem;
-  color: #64748b;
+  color: #475569;
 }
 
 .ud-video-type-info {
@@ -4105,7 +4105,7 @@ h6,
 
 .ot-sidebar-lecture-duration {
   font-size: 0.73rem;
-  color: #64748b;
+  color: #475569;
   font-weight: 500;
 }
 
@@ -4166,7 +4166,7 @@ h6,
   flex-wrap: wrap;
   gap: 12px 20px;
   font-size: 0.88rem;
-  color: #64748b;
+  color: #475569;
   margin-bottom: 20px;
 }
 
@@ -4332,7 +4332,7 @@ h6,
   border: none;
   cursor: pointer;
   font-size: 1.1rem;
-  color: #64748b;
+  color: #475569;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -6102,7 +6102,7 @@ h6,
   border-radius: 9999px;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: #475569;
   font-weight: 700;
   font-size: 0.88rem;
   cursor: pointer;
@@ -6117,7 +6117,7 @@ h6,
 
 .ot-learning-filter-badge {
   background: #e2e8f0;
-  color: #64748b;
+  color: #475569;
   border-radius: 9999px;
   font-size: 0.74rem;
   font-weight: 800;
@@ -6260,7 +6260,7 @@ h6,
 
 .ot-card-academy {
   font-size: 0.82rem;
-  color: #64748b;
+  color: #475569;
   margin-bottom: 16px;
 }
 
@@ -6432,7 +6432,7 @@ h6,
     padding: 1px 6px;
     border-radius: 9999px;
     background: #eef2f6;
-    color: #64748b;
+    color: #475569;
   }
 
   .ot-learning-filter-pill-btn.active .ot-learning-filter-badge {
@@ -6809,7 +6809,7 @@ h6,
 .ot-hero-stat-lbl {
   font-size: 0.82rem;
   font-weight: 500;
-  color: #64748b;
+  color: #475569;
 }
 
 /* Right Media with Floating Badges & Handwriting Doodles */
@@ -7304,7 +7304,7 @@ h6,
 
 .ot-popular-subtitle {
   font-size: 0.92rem;
-  color: #64748b;
+  color: #475569;
   margin: 0;
 }
 
@@ -7843,7 +7843,7 @@ h6,
 
 .ot-course-v2-desc {
   font-size: 0.82rem;
-  color: #64748b;
+  color: #475569;
   line-height: 1.45;
   margin: 0 0 14px 0;
   display: -webkit-box;
@@ -7870,7 +7870,7 @@ h6,
 
 .ot-course-v2-lang {
   font-size: 0.78rem;
-  color: #64748b;
+  color: #475569;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -8017,14 +8017,7 @@ h6,
 }
 
 @media (max-width: 768px) {
-  .ot-banner-carousel-wrap {
-    height: auto;
-    min-height: unset;
-    aspect-ratio: auto;
-  }
-
   .ot-banner-hero-img {
-    height: auto;
     object-fit: contain;
   }
 
@@ -8094,10 +8087,7 @@ h6,
   }
 
   .ot-banner-carousel-wrap {
-    height: auto;
-    min-height: unset;
     border-radius: 0;
-    aspect-ratio: auto;
   }
 
   .ot-banner-arrow {
@@ -8519,7 +8509,7 @@ h6,
 }
 
 .ot-catalog-subtitle {
-  color: #64748b;
+  color: #475569;
   font-size: clamp(0.88rem, 1.6vw, 1.02rem);
   margin: 0;
   max-width: 680px;
@@ -9027,7 +9017,7 @@ h6,
 }
 
 .ot-live-subtitle {
-  color: #64748b;
+  color: #475569;
   font-size: clamp(0.88rem, 1.6vw, 1.02rem);
   margin: 0;
   max-width: 680px;
@@ -9385,11 +9375,11 @@ h6,
   gap: 6px;
   margin-bottom: 16px;
   font-size: 0.86rem;
-  color: #64748b;
+  color: #475569;
 }
 
 .ot-learn-breadcrumb-link {
-  color: #64748b;
+  color: #475569;
   text-decoration: none;
   font-weight: 500;
   transition: color 0.15s;
@@ -9401,12 +9391,12 @@ h6,
 
 .ot-learn-breadcrumb-arrow {
   font-size: 0.65rem;
-  color: #94a3b8;
+  color: #475569;
   margin: 0 3px;
 }
 
 .ot-learn-breadcrumb-text {
-  color: #64748b;
+  color: #475569;
   font-weight: 500;
 }
 
@@ -9641,7 +9631,7 @@ h6,
 
 .ot-learn-section-subtitle {
   font-size: 0.84rem;
-  color: #64748b;
+  color: #475569;
   margin-top: 4px;
 }
 
@@ -9799,7 +9789,7 @@ body:has(.ud-header) .ot-learn-tabs {
   padding: 12px 4px 14px 4px;
   font-size: 0.92rem;
   font-weight: 700;
-  color: #64748b;
+  color: #475569;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -9833,7 +9823,7 @@ body:has(.ud-header) .ot-learn-tabs {
   font-size: 0.72rem;
   font-weight: 800;
   background: #f1f5f9;
-  color: #64748b;
+  color: #475569;
   padding: 2px 7px;
   border-radius: 9999px;
 }
@@ -9984,7 +9974,7 @@ body:has(.ud-header) .ot-learn-tabs {
 
 .ot-curriculum-panel-subtitle {
   font-size: 0.86rem;
-  color: #64748b;
+  color: #475569;
   margin: 4px 0 0 0;
 }
 
@@ -10062,7 +10052,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
 
 .ot-sidebar-meta {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #475569;
   font-weight: 500;
   display: block;
   margin-top: 2px;
@@ -10165,7 +10155,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   height: 30px;
   border-radius: 50%;
   background: #f1f5f9;
-  color: #64748b;
+  color: #475569;
   font-weight: 700;
   font-size: 0.82rem;
   display: flex;
@@ -10191,12 +10181,12 @@ body:has(.ud-header) .ot-course-content-sidebar {
 
 .ot-sidebar-sec-subtitle {
   font-size: 0.74rem;
-  color: #64748b;
+  color: #475569;
   margin-top: 2px;
 }
 
 .ot-sidebar-chevron {
-  color: #94a3b8;
+  color: #475569;
   font-size: 0.8rem;
   transition: transform 0.2s ease;
   flex-shrink: 0;
@@ -10294,7 +10284,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   align-items: center;
   gap: 6px;
   font-size: 0.72rem;
-  color: #64748b;
+  color: #475569;
   margin-top: 2px;
 }
 
@@ -10302,7 +10292,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #94a3b8;
+  color: #475569;
   font-size: 0.95rem;
   padding: 4px 6px;
   border-radius: 6px;
@@ -10380,7 +10370,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   font-size: 0.85rem;
   width: 16px;
   text-align: center;
-  color: #64748b;
+  color: #475569;
 }
 
 .ot-sidebar-dropdown-item:hover i {
@@ -10442,7 +10432,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   align-items: center;
   justify-content: space-between;
   font-size: 0.74rem;
-  color: #64748b;
+  color: #475569;
   margin-top: 6px;
 }
 
@@ -11592,7 +11582,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
 
 .ot-contact-subtitle {
   font-size: clamp(0.92rem, 2vw, 1.05rem);
-  color: #64748b;
+  color: #475569;
   line-height: 1.55;
   margin: 0 auto;
   max-width: 680px;
@@ -11626,7 +11616,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   flex: 1;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: #475569;
   font-weight: 700;
   font-size: 0.88rem;
   padding: 9px 16px;
@@ -11968,7 +11958,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   font-size: 0.72rem;
   font-weight: 800;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #475569;
   letter-spacing: 0.06em;
   padding: 0 8px 4px 8px;
 }
@@ -12044,7 +12034,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   padding: 2px 7px;
   border-radius: 9999px;
   background: #f1f5f9;
-  color: #64748b;
+  color: #475569;
   flex-shrink: 0;
 }
 
@@ -12163,7 +12153,7 @@ body:has(.ud-header) .ot-course-content-sidebar {
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  color: #64748b !important;
+  color: #475569 !important;
   font-size: 0.72rem !important;
   z-index: 120 !important;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;

@@ -35,7 +35,7 @@ export default function PrivacyPolicyPage() {
           <h1 style={{ fontSize: 'clamp(2rem, 3.8vw, 2.8rem)', fontWeight: 900, color: 'var(--ud-black)', marginBottom: '10px' }}>
             OneTutor Privacy Policy
           </h1>
-          <p style={{ fontSize: '0.92rem', color: '#64748b', margin: 0 }}>
+          <p style={{ fontSize: '0.92rem', color: '#475569', margin: 0 }}>
             Effective Date: January 1, 2026 • Last Updated: September 2026
           </p>
         </div>
@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage() {
           </div>
 
           <div style={{ paddingTop: '20px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Have questions about our privacy policy?</span>
+            <span style={{ fontSize: '0.85rem', color: '#475569' }}>Have questions about our privacy policy?</span>
             <Link to="/contact" className="ud-btn-secondary" style={{ padding: '8px 18px', fontSize: '0.86rem' }}>
               Contact Privacy Officer
             </Link>

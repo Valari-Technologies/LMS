@@ -543,10 +543,88 @@ export default function CourseDetailsPage() {
   }
 
   if (!course) {
+    // Mirrors the real page's hero + two-column (content/sidebar) layout at
+    // roughly the same proportions, so swapping in the real content doesn't
+    // produce a large, unexpected layout shift (BUG-35).
     return (
-      <div className="ot-cd-loading-wrap">
-        <div className="ot-cd-spinner"></div>
-        <p>Loading course details and curriculum content...</p>
+      <div className="ot-cd-page">
+        <style>{`
+          .ot-cd-skel-hero {
+            background: linear-gradient(135deg, #07111a 0%, #0b1c2d 50%, #11263c 100%);
+            padding: 48px 0 60px 0;
+          }
+          .ot-cd-skel-hero-inner, .ot-cd-skel-main {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 0 24px;
+          }
+          .ot-cd-skel-main {
+            padding: 36px 24px 80px 24px;
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 48px;
+          }
+          @media (max-width: 1024px) {
+            .ot-cd-skel-main { grid-template-columns: 1fr; }
+          }
+          .ot-cd-skel-bar, .ot-cd-skel-light {
+            border-radius: 8px;
+            animation: otCdSkelShimmer 1.4s ease infinite;
+          }
+          .ot-cd-skel-bar { background: rgba(255, 255, 255, 0.08); }
+          .ot-cd-skel-light { background: #e2e8f0; }
+          .ot-cd-skel-card {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(11, 31, 58, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+          }
+          .ot-cd-skel-card-media { width: 100%; aspect-ratio: 16 / 9; background: #e2e8f0; }
+          @keyframes otCdSkelShimmer {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+          }
+        `}</style>
+
+        <section className="ot-cd-skel-hero" aria-hidden="true">
+          <div className="ot-cd-skel-hero-inner" style={{ maxWidth: '860px' }}>
+            <div className="ot-cd-skel-bar" style={{ width: '160px', height: '14px', marginBottom: '22px' }} />
+            <div className="ot-cd-skel-bar" style={{ width: '85%', height: '38px', marginBottom: '14px' }} />
+            <div className="ot-cd-skel-bar" style={{ width: '55%', height: '38px', marginBottom: '24px' }} />
+            <div className="ot-cd-skel-bar" style={{ width: '70%', height: '20px', marginBottom: '26px' }} />
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <div className="ot-cd-skel-bar" style={{ width: '90px', height: '30px', borderRadius: '9999px' }} />
+              <div className="ot-cd-skel-bar" style={{ width: '110px', height: '30px', borderRadius: '9999px' }} />
+              <div className="ot-cd-skel-bar" style={{ width: '100px', height: '30px', borderRadius: '9999px' }} />
+            </div>
+          </div>
+        </section>
+
+        <div className="ot-cd-skel-main" aria-hidden="true">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="ot-cd-skel-light" style={{ width: '38%', height: '26px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '100%', height: '14px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '96%', height: '14px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '88%', height: '14px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '30%', height: '26px', marginTop: '12px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '100%', height: '58px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '100%', height: '58px' }} />
+            <div className="ot-cd-skel-light" style={{ width: '100%', height: '58px' }} />
+          </div>
+          <div>
+            <div className="ot-cd-skel-card">
+              <div className="ot-cd-skel-card-media" />
+              <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div className="ot-cd-skel-light" style={{ width: '40%', height: '30px' }} />
+                <div className="ot-cd-skel-light" style={{ width: '100%', height: '46px', borderRadius: '9999px' }} />
+                <div className="ot-cd-skel-light" style={{ width: '100%', height: '46px', borderRadius: '9999px' }} />
+                <div className="ot-cd-skel-light" style={{ width: '70%', height: '14px' }} />
+                <div className="ot-cd-skel-light" style={{ width: '70%', height: '14px' }} />
+                <div className="ot-cd-skel-light" style={{ width: '70%', height: '14px' }} />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -1868,7 +1946,7 @@ export default function CourseDetailsPage() {
                   <i className="fa-solid fa-layer-group" style={{ color: '#5A70D3' }}></i>
                   <span>Course Curriculum</span>
                 </h2>
-                <span style={{ fontSize: '0.88rem', color: '#64748b', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.88rem', color: '#475569', fontWeight: 600 }}>
                   {sections.length} modules • {totalLectures} lessons {course.duration ? `• ${course.duration} total duration` : ''}
                 </span>
               </div>
@@ -1880,7 +1958,7 @@ export default function CourseDetailsPage() {
             </div>
 
             {sections.length === 0 ? (
-              <div style={{ padding: '24px', background: '#f8fafc', borderRadius: '12px', color: '#64748b', textAlign: 'center' }}>
+              <div style={{ padding: '24px', background: '#f8fafc', borderRadius: '12px', color: '#475569', textAlign: 'center' }}>
                 Curriculum syllabus is currently being finalized by the instructor.
               </div>
             ) : (
@@ -1901,17 +1979,17 @@ export default function CourseDetailsPage() {
                           <span>{sec.title}</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <span style={{ fontSize: '0.84rem', color: '#64748b', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 600 }}>
                             {lectures.length} {lectures.length === 1 ? 'lesson' : 'lessons'}
                           </span>
-                          <i className={`fa-solid fa-chevron-${isExpanded ? 'up' : 'down'}`} style={{ fontSize: '0.8rem', color: '#64748b' }}></i>
+                          <i className={`fa-solid fa-chevron-${isExpanded ? 'up' : 'down'}`} style={{ fontSize: '0.8rem', color: '#475569' }}></i>
                         </div>
                       </button>
 
                       {isExpanded && (
                         <div>
                           {sec.description && (
-                            <div style={{ padding: '12px 20px', background: '#f8fafc', color: '#64748b', fontSize: '0.88rem', fontStyle: 'italic', borderTop: '1px solid #f1f5f9' }}>
+                            <div style={{ padding: '12px 20px', background: '#f8fafc', color: '#475569', fontSize: '0.88rem', fontStyle: 'italic', borderTop: '1px solid #f1f5f9' }}>
                               {sec.description}
                             </div>
                           )}
@@ -2003,7 +2081,7 @@ export default function CourseDetailsPage() {
                 <p style={{ margin: 0, color: '#5A70D3', fontWeight: 700, fontSize: '0.88rem' }}>
                   Industry Experts & Senior Staff Mentors
                 </p>
-                <p style={{ color: '#64748b', fontSize: '0.9rem', marginTop: '6px', lineHeight: 1.6 }}>
+                <p style={{ color: '#475569', fontSize: '0.9rem', marginTop: '6px', lineHeight: 1.6 }}>
                   Our course tracks are created by certified software architects and lead engineers with real-world industry expertise.
                 </p>
               </div>
@@ -2028,7 +2106,7 @@ export default function CourseDetailsPage() {
                 </div>
                 <div>
                   <h2 className="ot-cd-reviews-title">Course Feedback &amp; Rating</h2>
-                  <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: '0.84rem' }}>
+                  <p style={{ margin: '2px 0 0', color: '#475569', fontSize: '0.84rem' }}>
                     Share your rating and comments directly with the OneTutor team
                   </p>
                 </div>
@@ -2056,7 +2134,7 @@ export default function CourseDetailsPage() {
                   <h3 style={{ margin: '0 0 4px', fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
                     Have you taken this course?
                   </h3>
-                  <p style={{ margin: '0 0 12px', color: '#64748b', fontSize: '0.84rem', maxWidth: '380px', marginInline: 'auto' }}>
+                  <p style={{ margin: '0 0 12px', color: '#475569', fontSize: '0.84rem', maxWidth: '380px', marginInline: 'auto' }}>
                     Log in and enroll in this course to share your rating and review with fellow learners.
                   </p>
                   <Link
@@ -2095,7 +2173,7 @@ export default function CourseDetailsPage() {
                   <h3 style={{ margin: '0 0 4px', fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
                     Enrolled Students Only
                   </h3>
-                  <p style={{ margin: '0 0 12px', color: '#64748b', fontSize: '0.84rem', maxWidth: '380px', marginInline: 'auto' }}>
+                  <p style={{ margin: '0 0 12px', color: '#475569', fontSize: '0.84rem', maxWidth: '380px', marginInline: 'auto' }}>
                     Only enrolled learners who have taken this course can leave a rating and review.
                   </p>
                   <button
@@ -2140,7 +2218,7 @@ export default function CourseDetailsPage() {
                         <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>
                           Thank you! Your feedback has been submitted.
                         </div>
-                        <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.82rem', color: '#475569' }}>
                           You can update or remove your submitted rating and comment anytime.
                         </div>
                       </div>
@@ -2177,7 +2255,7 @@ export default function CourseDetailsPage() {
                       <button
                         type="button"
                         onClick={() => setIsEditingReview(false)}
-                        style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600 }}
+                        style={{ border: 'none', background: 'transparent', color: '#475569', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600 }}
                       >
                         Cancel
                       </button>
@@ -2317,7 +2395,7 @@ export default function CourseDetailsPage() {
                             </span>
                           )}
                           {isRecurringSubscription && (
-                            <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
+                            <span style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 600 }}>
                               /{course.subscriptionPeriod === 'yearly' ? 'year' : 'month'}
                             </span>
                           )}
@@ -2369,7 +2447,7 @@ export default function CourseDetailsPage() {
                         <i className="fa-solid fa-layer-group" style={{ color: '#5A70D3' }}></i>
                         <span>{isEnrolled ? 'Course Pricing & Access Tiers' : 'Choose Access Option'}</span>
                       </label>
-                      <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 600 }}>
                         {availablePlans.length} plans available
                       </span>
                     </div>
@@ -2484,7 +2562,7 @@ export default function CourseDetailsPage() {
                                         padding: '2px 7px',
                                         borderRadius: '9999px',
                                         background: '#f1f5f9',
-                                        color: '#64748b',
+                                        color: '#475569',
                                         border: '1px solid #e2e8f0',
                                         textTransform: 'uppercase'
                                       }}>

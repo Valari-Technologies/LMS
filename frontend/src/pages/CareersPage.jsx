@@ -253,11 +253,11 @@ export default function CareersPage() {
                   <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '2px 8px', borderRadius: '6px', background: 'rgba(164, 53, 240, 0.1)', color: 'var(--ud-purple)' }}>
                     {job.department}
                   </span>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  <span style={{ fontSize: '0.8rem', color: '#475569' }}>
                     <i className="fa-solid fa-location-dot" style={{ marginRight: '4px' }}></i>
                     {job.location}
                   </span>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  <span style={{ fontSize: '0.8rem', color: '#475569' }}>
                     <i className="fa-regular fa-clock" style={{ marginRight: '4px' }}></i>
                     {job.type}
                   </span>

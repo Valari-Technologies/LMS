@@ -312,6 +312,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
 
   const handleAddContent = async (sectionId, e) => {
     e.preventDefault();
+    if (isReadOnly) return;
     const form = contentForm(sectionId);
     if (!form.title.trim()) return;
 
@@ -349,6 +350,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
   };
 
   const handleStartEditContent = (content) => {
+    if (isReadOnly) return;
     setEditingContentId(content.id);
     setEditingContentTitle(content.title);
     setEditingContentType(content.contentType || 'VIDEO');
@@ -384,6 +386,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
   };
 
   const handleSaveEditContent = async (contentId) => {
+    if (isReadOnly) return;
     if (!editingContentTitle.trim()) {
       toast.warning('Lesson title is required');
       return;
@@ -473,6 +476,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
 
   // Media Picker
   const openMediaPicker = async (sectionId, isEdit = false) => {
+    if (isReadOnly) return;
     setActiveMediaPickerSection(sectionId);
     setIsMediaPickerForEdit(isEdit);
     setMediaLoading(true);
@@ -527,6 +531,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
   };
 
   const handleDirectUploadContent = async (sectionId, e, isEdit = false) => {
+    if (isReadOnly) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -1449,14 +1454,16 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                               )}
 
                               {/* Edit Lesson */}
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-sm"
-                                onClick={() => handleStartEditContent(c)}
-                                title="Edit lesson title and media"
-                              >
-                                <i className="fa-solid fa-pencil" style={{ marginRight: '4px' }}></i> Edit
-                              </button>
+                              {!isReadOnly && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => handleStartEditContent(c)}
+                                  title="Edit lesson title and media"
+                                >
+                                  <i className="fa-solid fa-pencil" style={{ marginRight: '4px' }}></i> Edit
+                                </button>
+                              )}
 
                               {/* Resource Button (only active lessons) */}
                               {!isReadOnly && !isLessonArchived && (
@@ -1562,6 +1569,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                   </div>
 
                   {/* Inline Add Content Form */}
+                  {!isReadOnly && (
                   <form
                     onSubmit={(e) => handleAddContent(s.id, e)}
                     style={{
@@ -1680,6 +1688,7 @@ export default function AdminSectionManager({ courseId, isReadOnly: propIsReadOn
                       {submittingContentSection === s.id ? 'Adding…' : '+ Add Lesson'}
                     </button>
                   </form>
+                  )}
                 </div>
               </div>
             );

@@ -162,7 +162,7 @@ export default function ContactPage() {
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0b1f3a', margin: '0 0 4px 0' }}>
                   Your Support Tickets & Official Replies
                 </h3>
-                <p style={{ color: '#64748b', fontSize: '0.88rem', margin: 0 }}>
+                <p style={{ color: '#475569', fontSize: '0.88rem', margin: 0 }}>
                   Review all inquiries submitted from your account and read official responses from administrators.
                 </p>
               </div>
@@ -177,12 +177,12 @@ export default function ContactPage() {
             </div>
 
             {loadingHistory ? (
-              <div style={{ textAlign: 'center', padding: '50px 0', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '50px 0', color: '#475569' }}>
                 <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '1.8rem', color: '#5A70D3', marginBottom: '12px' }}></i>
                 <div>Loading your inquiries...</div>
               </div>
             ) : myInquiries.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '50px 0', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '50px 0', color: '#475569' }}>
                 <i className="fa-regular fa-comments" style={{ fontSize: '2.5rem', color: '#cbd5e1', marginBottom: '12px' }}></i>
                 <p>You have not submitted any inquiries yet.</p>
               </div>
@@ -257,7 +257,7 @@ export default function ContactPage() {
                         </div>
                       </div>
                     ) : (
-                      <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#64748b', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#475569', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <i className="fa-solid fa-hourglass-half" style={{ color: '#d97706', fontSize: '0.75rem' }}></i>
                         <span>An administrator will review your message and reply via email to {inq.email}.</span>
                       </div>
@@ -303,7 +303,7 @@ export default function ContactPage() {
                   }}>
                     Ticket Ref: #{submittedData.id}
                   </div>
-                  <p style={{ color: '#64748b', fontSize: '0.92rem', lineHeight: 1.55, maxWidth: '440px', margin: '0 auto 20px auto' }}>
+                  <p style={{ color: '#475569', fontSize: '0.92rem', lineHeight: 1.55, maxWidth: '440px', margin: '0 auto 20px auto' }}>
                     Thank you, <strong>{submittedData.name}</strong>. A support specialist has received your message regarding <em>"{submittedData.subject}"</em> and will reply to <strong>{submittedData.email}</strong>.
                   </p>
 
@@ -338,7 +338,7 @@ export default function ContactPage() {
                     <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--ud-black)', margin: 0 }}>
                       Send Us a Message
                     </h3>
-                    <span style={{ fontSize: '0.76rem', color: '#64748b' }}>* All fields required</span>
+                    <span style={{ fontSize: '0.76rem', color: '#475569' }}>* All fields required</span>
                   </div>
 
                   {errorMessage && (
@@ -530,7 +530,7 @@ export default function ContactPage() {
                       <a href="mailto:support@onetutor.com" style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', textDecoration: 'none', display: 'inline-block', marginTop: '1px' }}>
                         support@onetutor.com
                       </a>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>Response time: within 2 hours</div>
+                      <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>Response time: within 2 hours</div>
                     </div>
                   </div>
 
@@ -544,7 +544,7 @@ export default function ContactPage() {
                       <a href="tel:+18005556638" style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', textDecoration: 'none', display: 'inline-block', marginTop: '1px' }}>
                         +1 (800) 555-ONETUTOR
                       </a>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>Mon – Fri, 9am – 6pm EST</div>
+                      <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>Mon – Fri, 9am – 6pm EST</div>
                     </div>
                   </div>
 
@@ -556,7 +556,7 @@ export default function ContactPage() {
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ud-gray)', textTransform: 'uppercase' }}>Global Headquarters</div>
                       <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', marginTop: '1px' }}>OneTutor Technology Tower</div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px', lineHeight: 1.4 }}>500 Innovation Way, Suite 1200<br />San Francisco, CA 94105</div>
+                      <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '2px', lineHeight: 1.4 }}>500 Innovation Way, Suite 1200<br />San Francisco, CA 94105</div>
                     </div>
                   </div>
                 </div>

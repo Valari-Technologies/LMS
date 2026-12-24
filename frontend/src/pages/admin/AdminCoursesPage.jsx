@@ -360,8 +360,9 @@ export default function AdminCoursesPage() {
                         }}>
                           {c.thumbnail ? (
                             <img
-                              src={c.thumbnail}
+                              src={resolveMediaUrl(c.thumbnail, { width: 120 })}
                               alt=""
+                              loading="lazy"
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                               onError={(e) => {
                                 e.target.style.display = 'none';

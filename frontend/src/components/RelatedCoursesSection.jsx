@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { browseCourses } from '../api/courses';
 import CourseCard from './CourseCard';
+import { resolveMediaUrl } from '../utils/mediaUtils';
 
 /**
  * RelatedCoursesSection
@@ -300,7 +301,7 @@ export default function RelatedCoursesSection({ currentCourseId, categoryId, cat
                 >
                   <div className="ud-related-card-thumb">
                     {c.thumbnail ? (
-                      <img src={c.thumbnail} alt={c.name} />
+                      <img src={resolveMediaUrl(c.thumbnail, { width: 320 })} alt={c.name} loading="lazy" />
                     ) : (
                       <div className="ud-related-thumb-placeholder">
                         <i className="fa-solid fa-graduation-cap"></i>
