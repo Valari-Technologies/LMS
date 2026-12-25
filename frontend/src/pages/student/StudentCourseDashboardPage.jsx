@@ -2798,7 +2798,7 @@ export default function StudentCourseDashboardPage() {
                   }
                   @media (max-width: 960px) {
                     .ot-attendance-top-split {
-                      grid-template-columns: 1fr;
+                      grid-template-columns: minmax(0, 1fr);
                     }
                   }
                   @media (max-width: 640px) {
