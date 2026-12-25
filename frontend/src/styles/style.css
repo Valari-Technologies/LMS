@@ -8022,7 +8022,12 @@ h6,
   }
 
   /* A dedicated mobile-shaped banner asset is meant to fill the box
-     edge-to-edge, not letterbox inside the desktop aspect ratio. */
+     edge-to-edge without letterboxing or cropping: reshape the box to
+     match the admin upload's recommended 4:3 ratio (see AdminBannersPage's
+     "750 x 560px" guidance) instead of the desktop's wide 1024:409 ratio. */
+  .ot-banner-carousel-wrap--mobile-asset {
+    aspect-ratio: 4 / 3;
+  }
   .ot-banner-hero-img--mobile-asset {
     object-fit: cover;
   }

@@ -348,7 +348,7 @@ export default function StudentDashboard() {
       ) : banners.length > 0 ? (
         <section className="ot-hero-dynamic-section" aria-label="Featured platform promotions">
           <div
-            className="ot-banner-carousel-wrap"
+            className={`ot-banner-carousel-wrap${isMobileScreen && banners[currentBannerIndex % banners.length]?.mobileImageUrl ? ' ot-banner-carousel-wrap--mobile-asset' : ''}`}
             onMouseEnter={() => setIsBannerHovered(true)}
             onMouseLeave={() => setIsBannerHovered(false)}
           >
