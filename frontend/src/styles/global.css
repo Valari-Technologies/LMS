@@ -1478,6 +1478,18 @@ a:hover {
   to { transform: rotate(360deg); }
 }
 
+.page-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+  color: #5A70D3;
+}
+.page-loading .ot-spinner {
+  font-size: 2rem;
+}
+
 .status-badge.archived,
 .status-badge.disabled,
 .status-badge.cancelled {

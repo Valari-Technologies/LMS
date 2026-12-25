@@ -66,7 +66,7 @@ const LiveClassroomPage = lazy(() => import('../pages/LiveClassroomPage'));
 
 function RootRoute() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="page-loading">Loading…</div>;
+  if (loading) return <div className="page-loading"><span className="ot-spinner" aria-hidden="true"></span></div>;
   if (user) {
     const isStaff = user.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user.role.toLowerCase()) : false;
     if (isStaff) {
@@ -333,7 +333,7 @@ export default function App() {
           <AuthModalStateBridge />
           <NotificationProvider>
             <ErrorBoundary>
-              <Suspense fallback={<div className="page-loading">Loading…</div>}>
+              <Suspense fallback={<div className="page-loading"><span className="ot-spinner" aria-hidden="true"></span></div>}>
                 <Routes>
             {/* Public & Student browsing routes within StudentLayout */}
             <Route element={<StudentLayout />}>
