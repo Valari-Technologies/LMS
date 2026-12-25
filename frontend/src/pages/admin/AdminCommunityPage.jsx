@@ -1738,9 +1738,19 @@ export default function AdminCommunityPage() {
   }
 
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 80px)', overflow: 'hidden', background: 'var(--bg-page)' }}>
+    <div className={`cc-admin-split${selectedCourse ? ' has-selection' : ''}`} style={{ display: 'flex', height: 'calc(100vh - 80px)', overflow: 'hidden', background: 'var(--bg-page)' }}>
+      <style>{`
+        .cc-admin-back-btn { display: none; }
+        @media (max-width: 768px) {
+          .cc-admin-split .cc-admin-sidebar { width: 100% !important; border-right: none !important; }
+          .cc-admin-split .cc-admin-chat-area { display: none !important; }
+          .cc-admin-split.has-selection .cc-admin-sidebar { display: none !important; }
+          .cc-admin-split.has-selection .cc-admin-chat-area { display: flex !important; width: 100% !important; }
+          .cc-admin-back-btn { display: flex !important; }
+        }
+      `}</style>
       {/* Sidebar */}
-      <div style={{
+      <div className="cc-admin-sidebar" style={{
         width: '280px', flexShrink: 0, borderRight: '1px solid var(--border-default)',
         background: 'var(--bg-surface)', display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
@@ -1881,7 +1891,7 @@ export default function AdminCommunityPage() {
       </div>
 
       {/* Chat area */}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div className="cc-admin-chat-area" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {selectedCourse ? (
           <>
             {/* Chat header (Click title or avatar for WhatsApp Group Info) */}
@@ -1891,6 +1901,19 @@ export default function AdminCommunityPage() {
               display: 'flex', alignItems: 'center', gap: '12px',
               boxShadow: 'var(--shadow-sm)', flexShrink: 0,
             }}>
+              <button
+                type="button"
+                className="cc-admin-back-btn"
+                onClick={() => setSelectedCourse(null)}
+                aria-label="Back to courses"
+                style={{
+                  background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer',
+                  fontSize: '18px', padding: '4px', flexShrink: 0, alignItems: 'center', justifyContent: 'center'
+                }}
+              >
+                <i className="fa-solid fa-arrow-left" />
+              </button>
+
               <div
                 onClick={() => setShowMembersModal(true)}
                 title="Click to view & manage group members"
