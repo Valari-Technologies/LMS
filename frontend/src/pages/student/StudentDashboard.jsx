@@ -373,7 +373,7 @@ export default function StudentDashboard() {
                   <img
                     src={resolveMediaUrl(isMobileScreen && banner.mobileImageUrl ? banner.mobileImageUrl : banner.imageUrl, { width: 1440 })}
                     alt="OneTutor promotional banner"
-                    className="ot-banner-hero-img"
+                    className={`ot-banner-hero-img${isMobileScreen && banner.mobileImageUrl ? ' ot-banner-hero-img--mobile-asset' : ''}`}
                     decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null;

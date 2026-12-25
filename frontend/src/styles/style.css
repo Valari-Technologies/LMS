@@ -8021,6 +8021,12 @@ h6,
     object-fit: contain;
   }
 
+  /* A dedicated mobile-shaped banner asset is meant to fill the box
+     edge-to-edge, not letterbox inside the desktop aspect ratio. */
+  .ot-banner-hero-img--mobile-asset {
+    object-fit: cover;
+  }
+
   .ot-hero-content-container {
     padding: 0 16px;
   }
