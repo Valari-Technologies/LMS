@@ -1484,10 +1484,15 @@ a:hover {
   justify-content: center;
   min-height: 100vh;
   width: 100%;
-  color: #5A70D3;
 }
-.page-loading .ot-spinner {
-  font-size: 2rem;
+.ot-logo-loading {
+  width: 88px;
+  height: auto;
+  animation: ot-logo-pulse 1.1s ease-in-out infinite;
+}
+@keyframes ot-logo-pulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
 }
 
 .status-badge.archived,

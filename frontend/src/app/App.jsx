@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { toRouterPath } from '../utils/pipManager';
+import oneTutorBrandImg from '../assets/images/oneTutorBrand.png';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { NotificationProvider } from '../context/NotificationContext';
@@ -66,7 +67,7 @@ const LiveClassroomPage = lazy(() => import('../pages/LiveClassroomPage'));
 
 function RootRoute() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="page-loading"><span className="ot-spinner" aria-hidden="true"></span></div>;
+  if (loading) return <div className="page-loading"><img src={oneTutorBrandImg} alt="" className="ot-logo-loading" aria-hidden="true" /></div>;
   if (user) {
     const isStaff = user.role ? ['admin', 'super_admin', 'superadmin', 'content_creator', 'creator', 'readonly_admin', 'read_only_admin', 'trainer'].includes(user.role.toLowerCase()) : false;
     if (isStaff) {
@@ -333,7 +334,7 @@ export default function App() {
           <AuthModalStateBridge />
           <NotificationProvider>
             <ErrorBoundary>
-              <Suspense fallback={<div className="page-loading"><span className="ot-spinner" aria-hidden="true"></span></div>}>
+              <Suspense fallback={<div className="page-loading"><img src={oneTutorBrandImg} alt="" className="ot-logo-loading" aria-hidden="true" /></div>}>
                 <Routes>
             {/* Public & Student browsing routes within StudentLayout */}
             <Route element={<StudentLayout />}>
