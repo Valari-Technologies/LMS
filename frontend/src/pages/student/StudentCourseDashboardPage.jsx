@@ -226,10 +226,12 @@ export default function StudentCourseDashboardPage() {
     if (!courseId) return;
     setLoadingAssessments(true);
     try {
-      // 1. Try course-level endpoint first
+      // 1. Try course-level endpoint first. An empty array is a legitimate
+      // "this course has no assessments" answer, not a reason to fall back to
+      // the expensive per-lesson check below (which 404s once per lesson).
       try {
         const direct = await getCourseAssessments(courseId);
-        if (Array.isArray(direct) && direct.length > 0) {
+        if (Array.isArray(direct)) {
           setCourseAssessments(direct);
           return;
         }
@@ -237,7 +239,7 @@ export default function StudentCourseDashboardPage() {
         console.warn('Course assessment endpoint direct query:', directErr);
       }
 
-      // 2. Fallback: inspect syllabus contents via listSections and listContents
+      // 2. Fallback (only when the direct endpoint itself failed): inspect syllabus contents via listSections and listContents
       let sections = [];
       try {
         sections = await listSections(courseId, true);
