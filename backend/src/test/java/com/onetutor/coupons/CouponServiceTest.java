@@ -68,7 +68,7 @@ class CouponServiceTest {
         });
 
         CouponRequest req = new CouponRequest("save10", DiscountType.PERCENTAGE, BigDecimal.TEN,
-                CouponScope.ALL_COURSES, null, null, null, null, null, null, null, null, null, null, true, "desc");
+                CouponScope.ALL_COURSES, null, null, null, null, null, null, null, null, null, null, true, true, "desc");
 
         couponService.createCoupon(req, admin);
 
