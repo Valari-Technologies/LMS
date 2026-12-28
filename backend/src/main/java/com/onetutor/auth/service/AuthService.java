@@ -13,7 +13,6 @@ import com.onetutor.common.email.EmailDeliverabilityChecker;
 import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ConflictException;
-import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.common.exceptions.UnauthorizedException;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
@@ -501,9 +500,15 @@ public class AuthService {
     @Transactional
     public OtpResponse sendPasswordResetOtp(String email) {
         String normalizedEmail = email.toLowerCase().trim();
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND",
-                        "This email doesn't exist. Please check your email address or sign up."));
+        // Answer the same way whether or not this email has an account, so the endpoint
+        // can't be used to enumerate registered addresses (BUG-S12) — only actually send
+        // a code when an account exists.
+        String genericMessage = "If an account exists for this email, we've sent a password reset code.";
+        var userOpt = userRepository.findByEmail(normalizedEmail);
+        if (userOpt.isEmpty()) {
+            return new OtpResponse(genericMessage, null);
+        }
+        User user = userOpt.get();
 
         if (user.getStatus() == UserStatus.disabled) {
             throw new UnauthorizedException("ACCOUNT_DISABLED", "This account has been disabled. Please contact support.");
@@ -535,7 +540,7 @@ public class AuthService {
                     "Email delivery is currently unavailable on this server. Please contact support or sign in with Google.");
         }
         String devResetOtp = emailService.isMailConfigured() ? null : otp;
-        return new OtpResponse("Password reset code sent to your email", devResetOtp);
+        return new OtpResponse(genericMessage, devResetOtp);
     }
 
     @Transactional

@@ -1,7 +1,7 @@
 package com.onetutor.users.dto;
 
+import com.onetutor.common.validation.ValidDateOfBirth;
 import com.onetutor.common.validation.ValidPhoneNumber;
-import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -19,7 +19,7 @@ public record UpdateProfileRequest(
         String newPassword,
         @ValidPhoneNumber(allowBlank = true)
         String phoneNumber,
-        @Past(message = "Date of birth must be in the past")
+        @ValidDateOfBirth(allowNull = true)
         LocalDate dateOfBirth
 ) {
     public UpdateProfileRequest(String name, String profileImage, String currentPassword, String newPassword) {

@@ -179,7 +179,7 @@ export default function CourseCommunityWhatsAppView({
               <span style={{
                 fontSize: '0.72rem',
                 fontWeight: 800,
-                color: '#5A70D3',
+                color: '#4f62b9',
                 background: 'rgba(90, 112, 211, 0.1)',
                 padding: '2px 8px',
                 borderRadius: '9999px'
@@ -244,7 +244,7 @@ export default function CourseCommunityWhatsAppView({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: isActive ? '#ffffff' : '#5A70D3',
+                  color: isActive ? '#ffffff' : '#4f62b9',
                   fontSize: '18px'
                 }}>
                   {c.courseThumbnail
@@ -256,7 +256,7 @@ export default function CourseCommunityWhatsAppView({
                   <div style={{
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: isActive ? '#5A70D3' : '#0f172a',
+                    color: isActive ? '#4f62b9' : '#0f172a',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -362,7 +362,7 @@ export default function CourseCommunityWhatsAppView({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#5A70D3',
+                color: '#4f62b9',
                 fontSize: '17px',
                 flexShrink: 0
               }}>
@@ -407,7 +407,7 @@ export default function CourseCommunityWhatsAppView({
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '0.9rem',
-                  color: isChatMuted(selectedCourse.courseId) ? '#64748b' : '#5A70D3',
+                  color: isChatMuted(selectedCourse.courseId) ? '#64748b' : '#4f62b9',
                   transition: 'all 0.15s ease'
                 }}
               >

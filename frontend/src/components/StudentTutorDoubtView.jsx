@@ -511,7 +511,7 @@ export default function StudentTutorDoubtView({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#5A70D3',
+                color: '#4f62b9',
                 fontSize: '18px',
                 flexShrink: 0
               }}>
@@ -653,7 +653,7 @@ export default function StudentTutorDoubtView({
                             <div style={{
                               fontSize: '11px',
                               fontWeight: 700,
-                              color: '#5A70D3',
+                              color: '#4f62b9',
                               marginBottom: '2px',
                               paddingLeft: '2px',
                               display: 'flex',
@@ -760,7 +760,7 @@ export default function StudentTutorDoubtView({
                               {formatTime(msg.createdAt)}
                             </span>
                             {isStudent && (
-                              <i className="fa-solid fa-check-double" style={{ fontSize: '10px', color: '#5A70D3' }} />
+                              <i className="fa-solid fa-check-double" style={{ fontSize: '10px', color: '#4f62b9' }} />
                             )}
                           </div>
                         </div>
@@ -784,7 +784,7 @@ export default function StudentTutorDoubtView({
                 gap: '10px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                  <i className="fa-solid fa-paperclip" style={{ color: '#5A70D3', fontSize: '14px' }} />
+                  <i className="fa-solid fa-paperclip" style={{ color: '#4f62b9', fontSize: '14px' }} />
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {selectedFile.name}
                   </span>
@@ -842,7 +842,7 @@ export default function StudentTutorDoubtView({
                   fontSize: '15px',
                   transition: 'all 0.15s ease'
                 }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#5A70D3'; e.currentTarget.style.borderColor = '#5A70D3'; }}
+                onMouseEnter={e => { e.currentTarget.style.color = '#4f62b9'; e.currentTarget.style.borderColor = '#5A70D3'; }}
                 onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
               >
                 <i className="fa-solid fa-paperclip" />

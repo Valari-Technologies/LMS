@@ -27,7 +27,7 @@ function getLiveEffectiveStatus(session) {
 }
 
 const CATEGORY_PALETTES = [
-  { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' },
+  { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9' },
   { icon: 'fa-solid fa-chart-column', bg: '#e0f2fe', color: '#0284c7' },
   { icon: 'fa-solid fa-cloud', bg: '#e0f7fa', color: '#0288d1' },
   { icon: 'fa-solid fa-bullhorn', bg: '#E8EBFA', color: '#16a34a' },
@@ -41,7 +41,7 @@ const CATEGORY_PALETTES = [
 function getCategoryStyle(cat, index) {
   const name = (typeof cat === 'string' ? cat : (cat?.name || '')).toLowerCase();
   if (name === 'all') {
-    return { icon: 'fa-solid fa-border-all', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' };
+    return { icon: 'fa-solid fa-border-all', bg: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9' };
   }
   if (name.includes('devops') || name.includes('cloud') || name.includes('infra')) {
     return { icon: 'fa-solid fa-cloud', bg: '#e0f7fa', color: '#0288d1' };
@@ -50,7 +50,7 @@ function getCategoryStyle(cat, index) {
     return { icon: 'fa-solid fa-bullhorn', bg: '#E8EBFA', color: '#16a34a' };
   }
   if (name.includes('web') || name.includes('dev') || name.includes('code') || name.includes('program')) {
-    return { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' };
+    return { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9' };
   }
   if (name.includes('data') || name.includes('analytic') || name.includes('bi')) {
     return { icon: 'fa-solid fa-chart-column', bg: '#e0f2fe', color: '#0284c7' };

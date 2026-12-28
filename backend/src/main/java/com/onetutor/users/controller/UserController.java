@@ -29,7 +29,8 @@ public class UserController {
         }
         UserSummary summary = new UserSummary(
                 user.getId(), displayName, user.getEmail(),
-                user.getRole().name(), user.isEmailVerified(), user.getProfileImage(), user.getPermissions());
+                user.getRole().name(), user.isEmailVerified(), user.getProfileImage(), user.getPermissions(),
+                user.getPhoneNumber(), user.getDateOfBirth());
         return ApiResponse.ok(summary);
     }
 
@@ -53,7 +54,8 @@ public class UserController {
                 }
                 UserSummary summary = new UserSummary(
                         refreshed.getId(), displayName, refreshed.getEmail(),
-                        refreshed.getRole().name(), refreshed.isEmailVerified(), refreshed.getProfileImage(), refreshed.getPermissions());
+                        refreshed.getRole().name(), refreshed.isEmailVerified(), refreshed.getProfileImage(), refreshed.getPermissions(),
+                        refreshed.getPhoneNumber(), refreshed.getDateOfBirth());
                 return ApiResponse.ok(summary);
             }
         }

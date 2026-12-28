@@ -47,6 +47,8 @@ public record CouponRequest(
 
         Boolean active,
 
+        Boolean visibleToStudents,
+
         String description
 ) {
 }

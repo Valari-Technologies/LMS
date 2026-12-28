@@ -806,7 +806,7 @@ export default function RecordingVideoPlayer({
             </span>
           )}
           {courseName && (
-            <span style={{ fontSize: '0.72rem', color: '#5A70D3', fontWeight: 700, background: 'rgba(90, 112, 211, 0.15)', padding: '2px 8px', borderRadius: '9999px', marginLeft: '6px' }}>
+            <span style={{ fontSize: '0.72rem', color: '#4f62b9', fontWeight: 700, background: 'rgba(90, 112, 211, 0.15)', padding: '2px 8px', borderRadius: '9999px', marginLeft: '6px' }}>
               {courseName}
             </span>
           )}

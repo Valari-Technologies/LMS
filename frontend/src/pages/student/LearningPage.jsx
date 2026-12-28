@@ -713,8 +713,16 @@ export default function LearningPage() {
   });
 
   const refreshCourseProgress = useCallback(() => {
-    getCourseProgress(courseId).then(setCourseProgress).catch(() => {});
-  }, [courseId]);
+    getCourseProgress(courseId).then(setCourseProgress).catch((err) => {
+      const code = err?.response?.data?.errorCode || '';
+      if (code === 'ENROLLMENT_REMOVED') {
+        navigate('/student/my-courses', {
+          replace: true,
+          state: { accessError: 'Your access to this course has been removed by an administrator.' }
+        });
+      }
+    });
+  }, [courseId, navigate]);
 
   // Find all lectures flattened across active sections
   const allLectures = useMemo(() => {
@@ -1245,6 +1253,28 @@ export default function LearningPage() {
   useEffect(() => {
     async function load() {
       try {
+        // Section/content listing endpoints return a stripped (media-free) syllabus even to
+        // non-enrolled students, so they alone can't be used to gate this page. Use the one
+        // endpoint that actually enforces active enrollment server-side, up front, so a
+        // non-enrolled student is redirected before the lesson player renders at all.
+        try {
+          await getCourseProgress(courseId);
+        } catch (enrollErr) {
+          const code = enrollErr?.response?.data?.errorCode || '';
+          const enrollStatus = enrollErr?.response?.status;
+          if (code === 'ENROLLMENT_REMOVED' || code === 'NOT_ENROLLED' || code === 'ENROLLMENT_REQUIRED' || enrollStatus === 403) {
+            navigate('/student/my-courses', {
+              replace: true,
+              state: {
+                accessError: code === 'ENROLLMENT_REMOVED'
+                  ? 'Your access to this course has been removed by an administrator.'
+                  : 'You are not enrolled in this course.'
+              }
+            });
+            return;
+          }
+        }
+
         const [courseData, sectionData] = await Promise.all([
           getCourse(courseId),
           listSections(courseId),
@@ -1985,7 +2015,26 @@ export default function LearningPage() {
     }
   };
 
-  const progressPercent = overallProgressPercent;  return (
+  const progressPercent = overallProgressPercent;
+
+  // Only VIDEO/YouTube/direct-video and PDF/IMAGE content actually fill the fixed
+  // 16:9 player box; DOWNLOAD/RESOURCE/EXTERNAL_LINK/LINK/NIL render free-flowing text
+  // and a button instead, which can be taller than the box on narrow phones — those
+  // need the box to grow with their content rather than clip it (BUG-S17).
+  const activeContentTypeUpper = activeContent ? String(activeContent.contentType).toUpperCase() : '';
+  const isActiveContentPlayableVideo = Boolean(
+    activeContent && (
+      activeContentTypeUpper === 'VIDEO' ||
+      getYouTubeEmbedUrl(activeContent.mediaReference) ||
+      isDirectVideoUrl(activeContent.mediaReference)
+    )
+  );
+  const isActiveContentFreeFlowCard = Boolean(
+    activeContent && !isActiveContentPlayableVideo &&
+    activeContentTypeUpper !== 'PDF' && activeContentTypeUpper !== 'IMAGE'
+  );
+
+  return (
     <div className="ot-learn-page">
       <div className="ot-learn-container">
         {/* 2-Column Grid Layout */}
@@ -1996,7 +2045,7 @@ export default function LearningPage() {
           <main className="ot-learn-main">
             {/* Video Viewport Card */}
             <div
-              className={`ot-video-card ${!showControls && isVideoPlaying ? 'controls-hidden' : ''}`}
+              className={`ot-video-card ${!showControls && isVideoPlaying ? 'controls-hidden' : ''} ${isActiveContentFreeFlowCard ? 'free-flow-content' : ''}`}
               onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
               onMouseMove={showVideoControls}
               onMouseEnter={showVideoControls}
@@ -2593,7 +2642,7 @@ export default function LearningPage() {
                 <div className="ot-learn-section-subtitle">
                   Lecture {currentLectureIndex + 1} of {allLectures.length}
                   {contentProgress?.completed && (
-                    <span style={{ marginLeft: '10px', color: '#5A70D3', fontWeight: 700 }}>
+                    <span style={{ marginLeft: '10px', color: '#4f62b9', fontWeight: 700 }}>
                       <i className="fa-solid fa-circle-check" style={{ marginRight: '4px' }}></i>Completed
                     </span>
                   )}
@@ -2987,7 +3036,7 @@ export default function LearningPage() {
                         style={{
                           fontSize: '0.82rem',
                           fontWeight: 700,
-                          color: '#5A70D3',
+                          color: '#4f62b9',
                           background: 'rgba(90, 112, 211, 0.08)',
                           border: '1px solid rgba(90, 112, 211, 0.25)',
                           borderRadius: '8px',
@@ -3023,7 +3072,7 @@ export default function LearningPage() {
                           }}
                         >
                           <span className="ud-player-resource-name" style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 600, color: '#1e293b', fontSize: '0.92rem' }}>
-                            <i className="fa-solid fa-paperclip" style={{ color: '#5A70D3' }}></i>
+                            <i className="fa-solid fa-paperclip" style={{ color: '#4f62b9' }}></i>
                             <span>{r.name}</span>
                           </span>
                           <button
@@ -3070,7 +3119,7 @@ export default function LearningPage() {
                       </p>
                     </div>
                     {notesList.length > 0 && (
-                      <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#5A70D3', background: 'rgba(90, 112, 211, 0.08)', padding: '4px 12px', borderRadius: '9999px', border: '1px solid rgba(90, 112, 211, 0.2)' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#4f62b9', background: 'rgba(90, 112, 211, 0.08)', padding: '4px 12px', borderRadius: '9999px', border: '1px solid rgba(90, 112, 211, 0.2)' }}>
                         {notesList.length} note{notesList.length !== 1 ? 's' : ''} saved
                       </span>
                     )}
@@ -3141,7 +3190,7 @@ export default function LearningPage() {
                               type="button"
                               onClick={() => noteImageInputRef.current?.click()}
                               title="Add more photos"
-                              style={{ width: '52px', height: '52px', borderRadius: '10px', border: '1px dashed #5A70D3', background: 'rgba(90, 112, 211, 0.05)', color: '#5A70D3', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', fontSize: '0.75rem', fontWeight: 700 }}
+                              style={{ width: '52px', height: '52px', borderRadius: '10px', border: '1px dashed #5A70D3', background: 'rgba(90, 112, 211, 0.05)', color: '#4f62b9', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', fontSize: '0.75rem', fontWeight: 700 }}
                             >
                               <i className="fa-solid fa-plus" style={{ fontSize: '0.9rem' }} />
                               <span>Add</span>
@@ -3254,7 +3303,7 @@ export default function LearningPage() {
                               justifyContent: 'center',
                               transition: 'all 0.15s ease'
                             }}
-                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(90, 112, 211, 0.08)'; e.currentTarget.style.color = '#5A70D3'; }}
+                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(90, 112, 211, 0.08)'; e.currentTarget.style.color = '#4f62b9'; }}
                             onMouseLeave={e => { e.currentTarget.style.background = selectedNoteDocFiles.length > 0 ? 'rgba(37, 99, 235, 0.1)' : 'transparent'; e.currentTarget.style.color = selectedNoteDocFiles.length > 0 ? '#2563eb' : '#64748b'; }}
                           >
                             <i className="fa-solid fa-paperclip" />
@@ -3272,7 +3321,7 @@ export default function LearningPage() {
                               borderRadius: '8px',
                               background: noteImagePreviewUrls.length > 0 ? 'rgba(90, 112, 211, 0.1)' : 'transparent',
                               border: 'none',
-                              color: noteImagePreviewUrls.length > 0 ? '#5A70D3' : '#64748b',
+                              color: noteImagePreviewUrls.length > 0 ? '#4f62b9' : '#64748b',
                               fontSize: '1.05rem',
                               cursor: 'pointer',
                               display: 'inline-flex',
@@ -3280,8 +3329,8 @@ export default function LearningPage() {
                               justifyContent: 'center',
                               transition: 'all 0.15s ease'
                             }}
-                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(90, 112, 211, 0.08)'; e.currentTarget.style.color = '#5A70D3'; }}
-                            onMouseLeave={e => { e.currentTarget.style.background = noteImagePreviewUrls.length > 0 ? 'rgba(90, 112, 211, 0.1)' : 'transparent'; e.currentTarget.style.color = noteImagePreviewUrls.length > 0 ? '#5A70D3' : '#64748b'; }}
+                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(90, 112, 211, 0.08)'; e.currentTarget.style.color = '#4f62b9'; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = noteImagePreviewUrls.length > 0 ? 'rgba(90, 112, 211, 0.1)' : 'transparent'; e.currentTarget.style.color = noteImagePreviewUrls.length > 0 ? '#4f62b9' : '#64748b'; }}
                           >
                             <i className="fa-solid fa-camera" />
                           </button>
@@ -3309,7 +3358,7 @@ export default function LearningPage() {
                               justifyContent: 'center',
                               transition: 'all 0.15s ease'
                             }}
-                            onMouseEnter={e => { e.currentTarget.style.background = isRecordingNote ? 'rgba(220, 38, 38, 0.15)' : 'rgba(90, 112, 211, 0.08)'; e.currentTarget.style.color = isRecordingNote ? '#dc2626' : '#5A70D3'; }}
+                            onMouseEnter={e => { e.currentTarget.style.background = isRecordingNote ? 'rgba(220, 38, 38, 0.15)' : 'rgba(90, 112, 211, 0.08)'; e.currentTarget.style.color = isRecordingNote ? '#dc2626' : '#4f62b9'; }}
                             onMouseLeave={e => { e.currentTarget.style.background = isRecordingNote ? 'rgba(220, 38, 38, 0.1)' : 'transparent'; e.currentTarget.style.color = isRecordingNote ? '#dc2626' : '#64748b'; }}
                           >
                             <i className={`fa-solid ${isRecordingNote ? 'fa-square' : 'fa-microphone'}`} />
@@ -3357,7 +3406,7 @@ export default function LearningPage() {
                   {/* Notes List */}
                   {notesLoading ? (
                     <div style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
-                      <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: '#5A70D3' }} />
+                      <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: '#4f62b9' }} />
                       <span>Loading notes from database...</span>
                     </div>
                   ) : notesList.length === 0 ? (
@@ -3469,7 +3518,7 @@ export default function LearningPage() {
                                   </span>
                                 )}
 
-                                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#5A70D3' }}>
+                                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#4f62b9' }}>
                                   {n.lectureTitle || activeContent?.title || 'Lecture'}
                                 </span>
 
@@ -3493,7 +3542,7 @@ export default function LearningPage() {
                                         padding: '4px 6px',
                                         borderRadius: '4px',
                                       }}
-                                      onMouseEnter={e => e.currentTarget.style.color = '#5A70D3'}
+                                      onMouseEnter={e => e.currentTarget.style.color = '#4f62b9'}
                                       onMouseLeave={e => e.currentTarget.style.color = '#64748b'}
                                     >
                                       <i className="fa-solid fa-pen-to-square" />
@@ -3523,7 +3572,7 @@ export default function LearningPage() {
                               {n.audioUrl && (
                                 <div style={{ marginTop: '10px', background: '#f8fafc', padding: '10px 14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <i className="fa-solid fa-volume-high" style={{ color: '#5A70D3' }} />
+                                    <i className="fa-solid fa-volume-high" style={{ color: '#4f62b9' }} />
                                     <span>Voice Recording</span>
                                   </div>
                                   <audio controls src={resolveMediaUrl(n.audioUrl)} style={{ width: '100%', height: '36px', outline: 'none' }} />
@@ -3607,7 +3656,7 @@ export default function LearningPage() {
                                             ))}
                                           </div>
                                           <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '6px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                            <i className="fa-solid fa-images" style={{ color: '#5A70D3' }} />
+                                            <i className="fa-solid fa-images" style={{ color: '#4f62b9' }} />
                                             <span>{noteImages.length} photos attached • Click to view gallery</span>
                                           </div>
                                         </div>
@@ -3637,7 +3686,7 @@ export default function LearningPage() {
                                             }}
                                             style={{
                                               background: '#ffffff',
-                                              color: '#5A70D3',
+                                              color: '#4f62b9',
                                               border: '1.5px solid #5A70D3',
                                               padding: '5px 12px',
                                               borderRadius: '8px',
@@ -3847,7 +3896,7 @@ export default function LearningPage() {
                     <div style={{
                       width: '42px', height: '42px', borderRadius: '12px', overflow: 'hidden',
                       background: 'rgba(90, 112, 211, 0.08)', display: 'flex', alignItems: 'center',
-                      justifyContent: 'center', color: '#5A70D3', fontSize: '18px', flexShrink: 0,
+                      justifyContent: 'center', color: '#4f62b9', fontSize: '18px', flexShrink: 0,
                     }}>
                       {(course?.thumbnail || course?.thumbnailUrl || course?.imageUrl)
                         ? <img
@@ -3861,7 +3910,7 @@ export default function LearningPage() {
                       <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#0b1f3a' }}>
                         {course?.name || 'Course Community'}
                       </h3>
-                      <span style={{ fontSize: '0.74rem', color: '#5A70D3', fontWeight: 600 }}>Community Channel</span>
+                      <span style={{ fontSize: '0.74rem', color: '#4f62b9', fontWeight: 600 }}>Community Channel</span>
                     </div>
                   </div>
                   <div style={{ height: '540px' }}>
@@ -3969,7 +4018,7 @@ export default function LearningPage() {
                                   <div className="ot-sidebar-lecture-name">{content.title}</div>
                                   {String(content.contentType || '').toUpperCase() !== 'NIL' && (content.mediaReference || String(content.contentType || '').toUpperCase() === 'VIDEO') && (
                                     <div className="ot-sidebar-lecture-meta">
-                                      <i className="fa-solid fa-play" style={{ fontSize: '9px', color: isActive ? '#5A70D3' : '#94a3b8' }}></i>
+                                      <i className="fa-solid fa-play" style={{ fontSize: '9px', color: isActive ? '#4f62b9' : '#94a3b8' }}></i>
                                       <span>{content.contentType || 'VIDEO'}</span>
                                       {(() => {
                                         const durSec = (isActive && videoDuration > 0)

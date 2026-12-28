@@ -1,0 +1,2 @@
+ALTER TABLE coupons
+    ADD COLUMN visible_to_students BOOLEAN NOT NULL DEFAULT TRUE;

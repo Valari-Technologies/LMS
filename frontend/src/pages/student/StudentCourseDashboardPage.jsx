@@ -708,10 +708,10 @@ export default function StudentCourseDashboardPage() {
   const totalHeldSessions = attendance?.totalSessions ?? 0;
   const attendancePercentage = attendance?.attendancePercentage ?? 0;
 
-  // Calculate syllabus stats
-  const totalLessons = (course?.sections || []).reduce((acc, sec) => acc + (sec.contents?.length || 0), 0);
-  const completedLessons = (progress?.completedContentIds || []).length;
-  const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : (enrollment?.percentCompleted || 0);
+  // Calculate syllabus stats — sourced from the live-computed progress response, not re-derived here
+  const totalLessons = progress?.totalContents ?? (course?.sections || []).reduce((acc, sec) => acc + (sec.contents?.length || 0), 0);
+  const completedLessons = progress?.completedContents ?? (progress?.completedContentIds || []).length;
+  const progressPercent = Math.round(progress?.progressPercent ?? 0);
 
   // Find next up lesson to resume
   let nextLesson = null;
@@ -935,7 +935,7 @@ export default function StudentCourseDashboardPage() {
                 background: 'rgba(90, 112, 211, 0.06)',
                 borderRadius: '8px',
                 fontSize: '0.78rem',
-                color: '#5A70D3',
+                color: '#4f62b9',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
@@ -1243,7 +1243,7 @@ export default function StudentCourseDashboardPage() {
                       style={{
                         background: 'rgba(90, 112, 211, 0.08)',
                         borderColor: 'rgba(90, 112, 211, 0.25)',
-                        color: '#5A70D3',
+                        color: '#4f62b9',
                         fontWeight: 700,
                         fontSize: '0.82rem',
                         display: 'inline-flex',
@@ -1312,7 +1312,7 @@ export default function StudentCourseDashboardPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', fontSize: '0.84rem', color: '#64748b', marginBottom: '14px' }}>
                         <span>Instructor: <strong style={{ color: '#0f172a' }}>OneTutor Academy</strong></span>
                         <span>Course: <strong style={{ color: '#0f172a' }}>{course?.name || course?.title || 'Interactive Live Track'}</strong></span>
-                        <span>Batch: <strong style={{ color: '#5A70D3' }}>{selectedRecording.batchName || batchLabel}</strong></span>
+                        <span>Batch: <strong style={{ color: '#4f62b9' }}>{selectedRecording.batchName || batchLabel}</strong></span>
                       </div>
                       <div style={{
                         color: '#334155',
@@ -1330,7 +1330,7 @@ export default function StudentCourseDashboardPage() {
 
                     <div className="ot-recording-overview-meta-grid">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <i className="fa-regular fa-calendar" style={{ color: '#5A70D3', fontSize: '1.1rem' }}></i>
+                        <i className="fa-regular fa-calendar" style={{ color: '#4f62b9', fontSize: '1.1rem' }}></i>
                         <div>
                           <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Date Held</div>
                           <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
@@ -1340,7 +1340,7 @@ export default function StudentCourseDashboardPage() {
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <i className="fa-solid fa-users" style={{ color: '#5A70D3', fontSize: '1.1rem' }}></i>
+                        <i className="fa-solid fa-users" style={{ color: '#4f62b9', fontSize: '1.1rem' }}></i>
                         <div>
                           <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Batch</div>
                           <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
@@ -1350,7 +1350,7 @@ export default function StudentCourseDashboardPage() {
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <i className="fa-solid fa-download" style={{ color: '#5A70D3', fontSize: '1.1rem' }}></i>
+                        <i className="fa-solid fa-download" style={{ color: '#4f62b9', fontSize: '1.1rem' }}></i>
                         <div>
                           <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Resources</div>
                           <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
@@ -1450,7 +1450,7 @@ export default function StudentCourseDashboardPage() {
                   <div className="ot-curriculum-panel-card" style={{ padding: 0, overflow: 'hidden', height: '520px', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ padding: '12px 18px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <i className="fa-solid fa-comments" style={{ color: '#5A70D3' }}></i>
+                        <i className="fa-solid fa-comments" style={{ color: '#4f62b9' }}></i>
                         <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
                           Course Discussion Channel
                         </span>
@@ -1475,7 +1475,7 @@ export default function StudentCourseDashboardPage() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                       <div>
                         <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <i className="fa-solid fa-download" style={{ color: '#5A70D3' }}></i>
+                          <i className="fa-solid fa-download" style={{ color: '#4f62b9' }}></i>
                           <span>Downloadable Class Resources & Materials</span>
                         </h3>
                         <p style={{ margin: '3px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
@@ -1496,7 +1496,7 @@ export default function StudentCourseDashboardPage() {
                           style={{
                             fontSize: '0.82rem',
                             fontWeight: 700,
-                            color: '#5A70D3',
+                            color: '#4f62b9',
                             background: 'rgba(90, 112, 211, 0.08)',
                             border: '1px solid rgba(90, 112, 211, 0.25)',
                             borderRadius: '8px',
@@ -2038,7 +2038,7 @@ export default function StudentCourseDashboardPage() {
                   fontSize: '0.68rem',
                   fontWeight: 800,
                   background: 'rgba(90, 112, 211, 0.12)',
-                  color: '#5A70D3',
+                  color: '#4f62b9',
                   padding: '3px 8px',
                   borderRadius: '9999px',
                   letterSpacing: '0.5px'
@@ -2477,7 +2477,7 @@ export default function StudentCourseDashboardPage() {
                         {user.email}
                       </div>
                       <div style={{ marginTop: '6px' }}>
-                        <span style={{ fontSize: '0.66rem', fontWeight: 800, background: 'rgba(90, 112, 211, 0.12)', color: '#5A70D3', padding: '2px 8px', borderRadius: '9999px', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: '0.66rem', fontWeight: 800, background: 'rgba(90, 112, 211, 0.12)', color: '#4f62b9', padding: '2px 8px', borderRadius: '9999px', textTransform: 'uppercase' }}>
                           {user.role || 'STUDENT'}
                         </span>
                       </div>
@@ -2499,7 +2499,7 @@ export default function StudentCourseDashboardPage() {
                       onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
-                      <i className="fa-solid fa-user-circle" style={{ color: '#5A70D3', width: '16px' }}></i>
+                      <i className="fa-solid fa-user-circle" style={{ color: '#4f62b9', width: '16px' }}></i>
                       <span>Account Profile</span>
                     </Link>
 
@@ -2519,7 +2519,7 @@ export default function StudentCourseDashboardPage() {
                       onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
-                      <i className="fa-solid fa-graduation-cap" style={{ color: '#5A70D3', width: '16px' }}></i>
+                      <i className="fa-solid fa-graduation-cap" style={{ color: '#4f62b9', width: '16px' }}></i>
                       <span>My Learning</span>
                     </Link>
 
@@ -2562,7 +2562,7 @@ export default function StudentCourseDashboardPage() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      color: '#5A70D3',
+                      color: '#4f62b9',
                       textDecoration: 'none',
                       fontSize: '0.86rem',
                       fontWeight: 700
@@ -2741,7 +2741,7 @@ export default function StudentCourseDashboardPage() {
                     <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       Total Live Sessions
                     </span>
-                    <span style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'rgba(90, 112, 211, 0.1)', color: '#5A70D3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'rgba(90, 112, 211, 0.1)', color: '#4f62b9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <i className="fa-solid fa-layer-group" style={{ fontSize: '0.84rem' }}></i>
                     </span>
                   </div>
@@ -2750,7 +2750,7 @@ export default function StudentCourseDashboardPage() {
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#64748b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>{totalHeldSessions} held • {upcomingLiveCount} upcoming</span>
-                    <span style={{ color: '#5A70D3', fontWeight: 700 }}>Total</span>
+                    <span style={{ color: '#4f62b9', fontWeight: 700 }}>Total</span>
                   </div>
                 </div>
 
@@ -2843,7 +2843,7 @@ export default function StudentCourseDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('attendance')}
-                        style={{ background: 'none', border: 'none', color: '#5A70D3', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, padding: '2px 0' }}
+                        style={{ background: 'none', border: 'none', color: '#4f62b9', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, padding: '2px 0' }}
                       >
                         Full Details →
                       </button>
@@ -2932,7 +2932,7 @@ export default function StudentCourseDashboardPage() {
                                 {isUpcoming ? (
                                   <Link
                                     to={`/student/live-classroom/${s.sessionId}`}
-                                    style={{ fontSize: '0.78rem', color: '#5A70D3', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                                    style={{ fontSize: '0.78rem', color: '#4f62b9', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
                                   >
                                     Join →
                                   </Link>
@@ -2983,7 +2983,7 @@ export default function StudentCourseDashboardPage() {
                                       }
                                       setSelectedRecording(matchingRec);
                                     }}
-                                    style={{ background: 'none', border: 'none', fontSize: '0.78rem', color: '#5A70D3', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', padding: '2px 0' }}
+                                    style={{ background: 'none', border: 'none', fontSize: '0.78rem', color: '#4f62b9', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', padding: '2px 0' }}
                                   >
                                     Replay →
                                   </button>
@@ -3014,7 +3014,7 @@ export default function StudentCourseDashboardPage() {
                         padding: '3px 9px',
                         borderRadius: '9999px',
                         background: 'rgba(90, 112, 211, 0.1)',
-                        color: '#5A70D3',
+                        color: '#4f62b9',
                         whiteSpace: 'nowrap',
                         flexShrink: 0
                       }}>
@@ -3036,7 +3036,7 @@ export default function StudentCourseDashboardPage() {
                             2: { bg: 'rgba(100, 116, 139, 0.14)', color: '#475569' },
                             3: { bg: 'rgba(180, 83, 9, 0.12)', color: '#b45309' },
                           };
-                          const rc = rankColors[rankNum] || { bg: 'rgba(90, 112, 211, 0.1)', color: '#5A70D3' };
+                          const rc = rankColors[rankNum] || { bg: 'rgba(90, 112, 211, 0.1)', color: '#4f62b9' };
                           const hasMarks = Number(st.assessmentTotalMarks || 0) > 0;
                           const hasAtt = Number(st.totalHeldSessions || 0) > 0;
 
@@ -3157,7 +3157,7 @@ export default function StudentCourseDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('recordings')}
-                          style={{ background: 'none', border: 'none', color: '#5A70D3', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                          style={{ background: 'none', border: 'none', color: '#4f62b9', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
                         >
                           Watch &amp; Rate ({recordingSessions.length}) →
                         </button>
@@ -3494,7 +3494,7 @@ export default function StudentCourseDashboardPage() {
                       return (
                         <Link
                           to={`/student/live-classroom/${s.sessionId}`}
-                          style={{ color: '#5A70D3', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                          style={{ color: '#4f62b9', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
                         >
                           Join Class
                         </Link>
@@ -3541,7 +3541,7 @@ export default function StudentCourseDashboardPage() {
                             }
                             setSelectedRecording(matchingRec);
                           }}
-                          style={{ background: 'none', border: 'none', color: '#5A70D3', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', padding: 0 }}
+                          style={{ background: 'none', border: 'none', color: '#4f62b9', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', padding: 0 }}
                         >
                           Watch Recording →
                         </button>
@@ -3620,7 +3620,7 @@ export default function StudentCourseDashboardPage() {
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', color: '#64748b' }}>
                               <div>
-                                <i className="fa-regular fa-calendar" style={{ marginRight: '6px', color: '#5A70D3' }}></i>
+                                <i className="fa-regular fa-calendar" style={{ marginRight: '6px', color: '#4f62b9' }}></i>
                                 {s.scheduledAt ? new Date(s.scheduledAt).toLocaleString() : '—'}
                               </div>
                               {s.attendedAt && (
@@ -3774,7 +3774,7 @@ export default function StudentCourseDashboardPage() {
                                 <i className="fa-solid fa-bolt"></i> LIVE NOW
                               </span>
                             ) : (
-                              <span style={{ background: '#E8EBFA', color: '#5A70D3', padding: '4px 12px', borderRadius: '9999px', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ background: '#E8EBFA', color: '#4f62b9', padding: '4px 12px', borderRadius: '9999px', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                                 <i className="fa-regular fa-clock"></i> Upcoming Class
                               </span>
                             )}
@@ -3798,12 +3798,12 @@ export default function StudentCourseDashboardPage() {
 
                           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px', marginBottom: '20px', fontSize: '0.84rem', color: '#334155' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <i className="fa-regular fa-calendar" style={{ color: '#5A70D3' }}></i>
+                              <i className="fa-regular fa-calendar" style={{ color: '#4f62b9' }}></i>
                               <span><strong>Scheduled:</strong> {new Date(s.scheduledAt).toLocaleString()}</span>
                             </div>
                             {s.endTime && (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                                <i className="fa-regular fa-clock" style={{ color: '#5A70D3' }}></i>
+                                <i className="fa-regular fa-clock" style={{ color: '#4f62b9' }}></i>
                                 <span><strong>Ends:</strong> {new Date(s.endTime).toLocaleTimeString()}</span>
                               </div>
                             )}
@@ -3944,7 +3944,7 @@ export default function StudentCourseDashboardPage() {
                     fontSize: '0.78rem',
                     fontWeight: 800,
                     background: '#E8EBFA',
-                    color: '#5A70D3',
+                    color: '#4f62b9',
                     padding: '4px 12px',
                     borderRadius: '9999px',
                     display: 'inline-flex',
@@ -4145,7 +4145,7 @@ export default function StudentCourseDashboardPage() {
                                     gap: '4px'
                                   }}
                                 >
-                                  <i className="fa-solid fa-play" style={{ fontSize: '0.55rem', color: '#5A70D3' }}></i>
+                                  <i className="fa-solid fa-play" style={{ fontSize: '0.55rem', color: '#4f62b9' }}></i>
                                   <span>Part {rIdx + 1}</span>
                                 </button>
                               ))}
@@ -4309,7 +4309,7 @@ export default function StudentCourseDashboardPage() {
                               </h3>
 
                               <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px' }}>
-                                <span><i className="fa-solid fa-list-check" style={{ marginRight: '5px', color: '#5A70D3' }} />{ass.totalQuestions} Questions</span>
+                                <span><i className="fa-solid fa-list-check" style={{ marginRight: '5px', color: '#4f62b9' }} />{ass.totalQuestions} Questions</span>
                                 <span><i className="fa-solid fa-bullseye" style={{ marginRight: '5px', color: '#10b981' }} />Pass Target: {ass.passPercentage}%</span>
                                 {ass.timerEnabled && (
                                   <span><i className="fa-regular fa-clock" style={{ marginRight: '5px', color: '#64748b' }} />{ass.timerDurationMinutes} mins</span>

@@ -123,9 +123,8 @@ public class UserService {
         if (req.profileImage() != null) {
             existing.setProfileImage(req.profileImage().trim());
         }
-        if (req.phoneNumber() != null) {
-            String trimmedPhone = req.phoneNumber().trim();
-            existing.setPhoneNumber(trimmedPhone.isEmpty() ? null : trimmedPhone);
+        if (req.phoneNumber() != null && !req.phoneNumber().trim().isEmpty()) {
+            existing.setPhoneNumber(req.phoneNumber().trim());
         }
         if (req.dateOfBirth() != null) {
             existing.setDateOfBirth(req.dateOfBirth());
@@ -134,8 +133,8 @@ public class UserService {
             if (req.currentPassword() == null || !passwordEncoder.matches(req.currentPassword(), existing.getPasswordHash())) {
                 throw new BadRequestException("INVALID_PASSWORD", "Current password does not match");
             }
-            if (req.newPassword().length() < 8) {
-                throw new BadRequestException("PASSWORD_TOO_SHORT", "New password must be at least 8 characters");
+            if (!com.onetutor.common.validation.PasswordValidator.isStrong(req.newPassword())) {
+                throw new BadRequestException("WEAK_PASSWORD", "Password must be at least 8 characters, include a letter and a number, and not be a commonly used password");
             }
             existing.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         }

@@ -26,7 +26,7 @@ export default function CourseDetailsPage() {
   const navigate = useNavigate();
 
   const [course, setCourse] = useState(null);
-  const [sections, setSections] = useState([]);
+  const [sections, setSections] = useState(null);
   const [contentsBySection, setContentsBySection] = useState({});
   const [expandedSections, setExpandedSections] = useState({});
   const [batches, setBatches] = useState([]);
@@ -373,7 +373,7 @@ export default function CourseDetailsPage() {
         }
         setContentsBySection(map);
       })
-      .catch(() => {});
+      .catch(() => setSections([]));
   }, [id]);
 
   useEffect(() => {
@@ -542,10 +542,13 @@ export default function CourseDetailsPage() {
     );
   }
 
-  if (!course) {
+  if (!course || sections === null) {
     // Mirrors the real page's hero + two-column (content/sidebar) layout at
     // roughly the same proportions, so swapping in the real content doesn't
-    // produce a large, unexpected layout shift (BUG-35).
+    // produce a large, unexpected layout shift (BUG-35). Also waits for the
+    // syllabus (sections) fetch, not just the course fetch, since the syllabus
+    // accordion's real height is the single biggest post-paint size change on
+    // this page once it swaps in.
     return (
       <div className="ot-cd-page">
         <style>{`
@@ -941,7 +944,7 @@ export default function CourseDetailsPage() {
           font-weight: 600;
         }
         .ot-cd-feature-item i {
-          color: #5A70D3;
+          color: #4f62b9;
           font-size: 0.95rem;
           width: 20px;
           text-align: center;
@@ -954,7 +957,7 @@ export default function CourseDetailsPage() {
           border: 1.5px dashed #cbd5e1;
           border-radius: 10px;
           background: transparent;
-          color: #5A70D3;
+          color: #4f62b9;
           font-weight: 700;
           font-size: 0.88rem;
           cursor: pointer;
@@ -1154,7 +1157,7 @@ export default function CourseDetailsPage() {
           height: 22px;
           border-radius: 50%;
           background: rgba(90, 112, 211, 0.08);
-          color: #5A70D3;
+          color: #4f62b9;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -1361,7 +1364,7 @@ export default function CourseDetailsPage() {
           gap: 4px;
           font-size: 0.72rem;
           font-weight: 800;
-          color: #5A70D3;
+          color: #4f62b9;
           background: #EEF2FF;
           padding: 2px 7px;
           border-radius: 10px;
@@ -1478,7 +1481,7 @@ export default function CourseDetailsPage() {
           padding: 4px 9px;
           font-size: 0.76rem;
           font-weight: 600;
-          color: #5A70D3;
+          color: #4f62b9;
           background: #F1F3FD;
           border: 1px solid rgba(90, 112, 211, 0.25);
           border-radius: 6px;
@@ -1546,7 +1549,7 @@ export default function CourseDetailsPage() {
         .ot-cd-rating-desc-pill {
           font-size: 0.78rem;
           font-weight: 700;
-          color: #5A70D3;
+          color: #4f62b9;
           background: #F1F3FD;
           padding: 3px 10px;
           border-radius: 14px;
@@ -1654,7 +1657,7 @@ export default function CourseDetailsPage() {
           height: 26px;
           border-radius: 50%;
           background: #F1F5F9;
-          color: #5A70D3;
+          color: #4f62b9;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -1707,12 +1710,12 @@ export default function CourseDetailsPage() {
         }
         .ot-cd-helpful-pill-btn:hover {
           background: #EEF2FF;
-          color: #5A70D3;
+          color: #4f62b9;
           border-color: rgba(90, 112, 211, 0.3);
         }
         .ot-cd-helpful-pill-btn.active {
           background: #EEF2FF;
-          color: #5A70D3;
+          color: #4f62b9;
           border-color: #5A70D3;
         }
 
@@ -1951,7 +1954,7 @@ export default function CourseDetailsPage() {
                 </span>
               </div>
               {sections.length > 0 && (
-                <button type="button" onClick={toggleAllSections} style={{ background: 'rgba(90, 112, 211, 0.08)', border: 'none', color: '#5A70D3', fontWeight: 700, fontSize: '0.88rem', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer' }}>
+                <button type="button" onClick={toggleAllSections} style={{ background: 'rgba(90, 112, 211, 0.08)', border: 'none', color: '#4f62b9', fontWeight: 700, fontSize: '0.88rem', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                   {sections.every(s => expandedSections[s.id]) ? 'Collapse All' : 'Expand All'}
                 </button>
               )}
@@ -2005,9 +2008,9 @@ export default function CourseDetailsPage() {
                               return (
                                 <div key={lec.id} className="ot-cd-lecture-row">
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                    <span style={{ width: '28px', height: '28px', borderRadius: '6px', background: isNil ? '#f8fafc' : '#f1f5f9', color: '#5A70D3', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
+                                    <span style={{ width: '28px', height: '28px', borderRadius: '6px', background: isNil ? '#f8fafc' : '#f1f5f9', color: '#4f62b9', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
                                       {isNil ? (
-                                        <i className="fa-solid fa-circle-dot" style={{ color: '#5A70D3', fontSize: '0.72rem' }}></i>
+                                        <i className="fa-solid fa-circle-dot" style={{ color: '#4f62b9', fontSize: '0.72rem' }}></i>
                                       ) : typeUpper === 'VIDEO' ? (
                                         <i className="fa-solid fa-play"></i>
                                       ) : typeUpper === 'PDF' ? (
@@ -2078,7 +2081,7 @@ export default function CourseDetailsPage() {
                 <h3 style={{ margin: '0 0 4px 0', fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
                   OneTutor Academy Instructors
                 </h3>
-                <p style={{ margin: 0, color: '#5A70D3', fontWeight: 700, fontSize: '0.88rem' }}>
+                <p style={{ margin: 0, color: '#4f62b9', fontWeight: 700, fontSize: '0.88rem' }}>
                   Industry Experts & Senior Staff Mentors
                 </p>
                 <p style={{ color: '#475569', fontSize: '0.9rem', marginTop: '6px', lineHeight: 1.6 }}>
@@ -2122,7 +2125,7 @@ export default function CourseDetailsPage() {
                     height: '38px',
                     borderRadius: '50%',
                     background: '#E8EBFA',
-                    color: '#5A70D3',
+                    color: '#4f62b9',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2248,7 +2251,7 @@ export default function CourseDetailsPage() {
                 <form onSubmit={handleSubmitReview} className="ot-cd-review-form-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
                     <h3 className="ot-cd-form-title">
-                      <i className="fa-solid fa-pen-nib" style={{ color: '#5A70D3' }}></i>
+                      <i className="fa-solid fa-pen-nib" style={{ color: '#4f62b9' }}></i>
                       {myReview ? 'Edit Your Review' : 'Rate & Review This Course'}
                     </h3>
                     {isEditingReview && (
@@ -2444,7 +2447,7 @@ export default function CourseDetailsPage() {
                         alignItems: 'center',
                         gap: '6px'
                       }}>
-                        <i className="fa-solid fa-layer-group" style={{ color: '#5A70D3' }}></i>
+                        <i className="fa-solid fa-layer-group" style={{ color: '#4f62b9' }}></i>
                         <span>{isEnrolled ? 'Course Pricing & Access Tiers' : 'Choose Access Option'}</span>
                       </label>
                       <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 600 }}>
@@ -2843,7 +2846,7 @@ export default function CourseDetailsPage() {
                           gap: '8px'
                         }}
                       >
-                        <i className="fa-solid fa-play" style={{ fontSize: '0.78rem', color: '#5A70D3' }}></i>
+                        <i className="fa-solid fa-play" style={{ fontSize: '0.78rem', color: '#4f62b9' }}></i>
                         <span>Go to Course</span>
                       </button>
                     </div>

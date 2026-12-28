@@ -96,6 +96,10 @@ public class Coupon {
     @Builder.Default
     private boolean active = true;
 
+    @Column(name = "visible_to_students", nullable = false)
+    @Builder.Default
+    private boolean visibleToStudents = true;
+
     @Column(length = 255)
     private String description;
 

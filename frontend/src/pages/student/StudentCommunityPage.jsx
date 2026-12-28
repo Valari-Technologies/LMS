@@ -194,7 +194,7 @@ export default function StudentCommunityPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '0.88rem',
-                color: notificationsEnabled ? '#5A70D3' : '#64748b',
+                color: notificationsEnabled ? '#4f62b9' : '#64748b',
                 transition: 'all 0.18s ease',
               }}
             >
@@ -247,7 +247,7 @@ export default function StudentCommunityPage() {
                 <div style={{
                   width: '42px', height: '42px', borderRadius: '10px', flexShrink: 0, overflow: 'hidden',
                   background: isActive ? '#5A70D3' : 'rgba(90, 112, 211, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: isActive ? '#ffffff' : '#5A70D3', fontSize: '18px',
+                  color: isActive ? '#ffffff' : '#4f62b9', fontSize: '18px',
                 }}>
                   {c.courseThumbnail
                     ? <img src={resolveMediaUrl(c.courseThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -256,7 +256,7 @@ export default function StudentCommunityPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{
                     fontSize: '0.88rem', fontWeight: 700,
-                    color: isActive ? '#5A70D3' : '#0b1f3a',
+                    color: isActive ? '#4f62b9' : '#0b1f3a',
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                     display: 'flex', alignItems: 'center', gap: '4px',
                   }}>
@@ -335,7 +335,7 @@ export default function StudentCommunityPage() {
                 <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#0b1f3a' }}>
                   {selectedCourse.courseName}
                 </h3>
-                <span style={{ fontSize: '0.74rem', color: '#5A70D3', fontWeight: 600 }}>Community Channel</span>
+                <span style={{ fontSize: '0.74rem', color: '#4f62b9', fontWeight: 600 }}>Community Channel</span>
               </div>
               <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {/* Per-chat Mute Toggle (Icon only) */}
@@ -356,7 +356,7 @@ export default function StudentCommunityPage() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '0.95rem',
-                    color: isChatMuted(selectedCourse.courseId) ? '#64748b' : '#5A70D3',
+                    color: isChatMuted(selectedCourse.courseId) ? '#64748b' : '#4f62b9',
                     boxShadow: isChatMuted(selectedCourse.courseId) ? 'none' : '0 2px 8px rgba(90, 112, 211, 0.12)',
                     transition: 'all 0.18s ease',
                   }}

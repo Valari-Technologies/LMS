@@ -576,7 +576,7 @@ a:hover {
 }
 
 .navbar-links a.active {
-  color: #5A70D3 !important;
+  color: #4f62b9 !important;
   background: #E8EBFA !important;
   border-radius: var(--radius-md) !important;
   font-weight: 600 !important;

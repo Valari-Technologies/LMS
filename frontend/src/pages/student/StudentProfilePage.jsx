@@ -569,7 +569,7 @@ export default function StudentProfilePage() {
                       to="/forgot-password"
                       state={{ email: user?.email }}
                       style={{
-                        color: 'var(--accent-primary, #5A70D3)',
+                        color: 'var(--accent-primary, #4f62b9)',
                         fontWeight: 700,
                         fontSize: '0.84rem',
                         textDecoration: 'none',

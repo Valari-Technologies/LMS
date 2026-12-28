@@ -186,6 +186,15 @@ public class LiveSessionService {
     }
 
     /** Trainer ownership check covering single-batch, trainer-restricted, and course-wide sessions. */
+    private boolean isStaffRole(User actor) {
+        if (actor == null) return false;
+        return actor.getRole() == UserRole.admin
+                || actor.getRole() == UserRole.super_admin
+                || actor.getRole() == UserRole.content_creator
+                || actor.getRole() == UserRole.readonly_admin
+                || trainerScopeService.isTrainer(actor);
+    }
+
     private void assertOwnsSession(User actor, LiveSession session) {
         if (!trainerScopeService.isTrainer(actor)) {
             return;
@@ -911,7 +920,10 @@ public class LiveSessionService {
     }
 
     @Transactional
-    public LiveSessionResponse getSession(Long id) {
+    public LiveSessionResponse getSession(Long id, User actor) {
+        if (actor == null) {
+            throw new UnauthorizedException("UNAUTHORIZED", "Authentication required");
+        }
         try {
             Instant now = Instant.now();
             liveSessionRepository.markCompletedSessions(now, startOfToday());
@@ -921,7 +933,23 @@ public class LiveSessionService {
 
         LiveSession session = liveSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
-        return LiveSessionResponse.from(session, zoomMeetingService.getJoinUrlForSession(session));
+
+        boolean isStaff = isStaffRole(actor);
+        boolean enrolled = isStaff || (session.getCourse() != null && enrollmentRepository.findByStudentIdAndCourseIdAndStatus(
+                actor.getId(), session.getCourse().getId(), EnrollmentStatus.active).isPresent());
+        if (!enrolled) {
+            throw new ForbiddenException("ENROLLMENT_REQUIRED", "You must be enrolled in " + session.getCourse().getName() + " to view this live session.");
+        }
+
+        // Students must use /join-info to get a join link; this endpoint never hands out the
+        // raw meeting URL/passcode, even to an enrolled student.
+        String joinUrl = isStaff ? zoomMeetingService.getJoinUrlForSession(session) : null;
+        LiveSessionResponse base = LiveSessionResponse.from(session, joinUrl, true);
+        return isStaff ? base : new LiveSessionResponse(
+                base.id(), base.courseId(), base.courseName(), base.batchId(), base.batchName(), base.batchCode(),
+                base.sectionId(), base.sectionTitle(), base.title(), base.description(), base.recordingMetadata(),
+                base.scheduledAt(), base.endTime(), null, base.status(), base.recordings(), base.createdAt(), base.enrolled()
+        );
     }
 
     @Transactional
@@ -1082,14 +1110,19 @@ public class LiveSessionService {
     }
 
     @Transactional(readOnly = true)
-    public List<SessionRecordingRatingResponse> getRecordingRatings(Long recordingId) {
-        return getRecordingRatings(recordingId, null);
-    }
-
-    @Transactional(readOnly = true)
     public List<SessionRecordingRatingResponse> getRecordingRatings(Long recordingId, User currentActor) {
-        boolean isAdmin = currentActor != null && currentActor.getRole() != null &&
-                (currentActor.getRole().name().contains("ADMIN") || currentActor.getRole().name().contains("CONTENT_CREATOR"));
+        boolean isAdmin = isStaffRole(currentActor);
+        if (!isAdmin) {
+            SessionRecording recording = sessionRecordingRepository.findById(recordingId)
+                    .orElseThrow(() -> new NotFoundException("RECORDING_NOT_FOUND", "Recording not found with ID: " + recordingId));
+            LiveSession recSession = recording.getSession();
+            boolean enrolled = currentActor != null && recSession != null && recSession.getCourse() != null
+                    && enrollmentRepository.findByStudentIdAndCourseIdAndStatus(
+                            currentActor.getId(), recSession.getCourse().getId(), EnrollmentStatus.active).isPresent();
+            if (!enrolled) {
+                throw new ForbiddenException("ENROLLMENT_REQUIRED", "You must be enrolled in this course to view these reviews");
+            }
+        }
         Long currentUserId = currentActor != null ? currentActor.getId() : null;
 
         return sessionRecordingRatingRepository.findByRecordingIdWithStudent(recordingId).stream()
@@ -1224,9 +1257,12 @@ public class LiveSessionService {
         Long batchId = (enrollment != null && enrollment.getBatch() != null) ? enrollment.getBatch().getId() : null;
         String batchName = (enrollment != null && enrollment.getBatch() != null) ? enrollment.getBatch().getName() : null;
 
+        Instant enrolledAt = enrollment != null ? enrollment.getEnrolledAt() : null;
+
         List<LiveSession> allSessions = liveSessionRepository.findAllForStudent().stream()
                 .filter(s -> s.getCourse().getId().equals(courseId))
                 .filter(s -> batchMatchesSession(s, batchId))
+                .filter(s -> enrolledAt == null || s.getScheduledAt() == null || !s.getScheduledAt().isBefore(enrolledAt))
                 .sorted(Comparator.comparing(LiveSession::getScheduledAt).reversed())
                 .toList();
 
@@ -1421,12 +1457,10 @@ public class LiveSessionService {
     }
 
     @Transactional(readOnly = true)
-    public com.onetutor.live.dto.SessionAttendanceSheetResponse getSessionAttendanceSheet(Long sessionId) {
-        return getSessionAttendanceSheet(sessionId, null);
-    }
-
-    @Transactional(readOnly = true)
     public com.onetutor.live.dto.SessionAttendanceSheetResponse getSessionAttendanceSheet(Long sessionId, User actor) {
+        if (!isStaffRole(actor)) {
+            throw new ForbiddenException("STAFF_ONLY", "Attendance records are only available to tutors and admins");
+        }
         LiveSession session = liveSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("SESSION_NOT_FOUND", "Live session not found"));
         assertOwnsSession(actor, session);

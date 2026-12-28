@@ -55,6 +55,7 @@ export default function AdminCouponsPage() {
   const [formUsageLimit, setFormUsageLimit] = useState('');
   const [formPerUserLimit, setFormPerUserLimit] = useState('1');
   const [formActive, setFormActive] = useState(true);
+  const [formVisibleToStudents, setFormVisibleToStudents] = useState(true);
   const [formDescription, setFormDescription] = useState('');
 
   // Copy feedback state
@@ -152,6 +153,7 @@ export default function AdminCouponsPage() {
     setFormUsageLimit('');
     setFormPerUserLimit('1');
     setFormActive(true);
+    setFormVisibleToStudents(true);
     setFormDescription('');
     setModalError('');
     setShowModal(true);
@@ -183,6 +185,7 @@ export default function AdminCouponsPage() {
     setFormUsageLimit(coupon.usageLimit != null ? String(coupon.usageLimit) : '');
     setFormPerUserLimit(coupon.perUserLimit != null ? String(coupon.perUserLimit) : '1');
     setFormActive(Boolean(coupon.active));
+    setFormVisibleToStudents(coupon.visibleToStudents !== false);
     setFormDescription(coupon.description || '');
     setModalError('');
     setShowModal(true);
@@ -250,6 +253,7 @@ export default function AdminCouponsPage() {
       usageLimit: formUsageLimit ? parseInt(formUsageLimit, 10) : null,
       perUserLimit: formPerUserLimit ? parseInt(formPerUserLimit, 10) : 1,
       active: formActive,
+      visibleToStudents: formVisibleToStudents,
       description: formDescription.trim() || null
     };
 
@@ -1477,6 +1481,20 @@ export default function AdminCouponsPage() {
                   />
                   <label htmlFor="coupon-active-toggle" style={{ fontSize: '0.9rem', fontWeight: '600', color: 'var(--text-primary)', cursor: 'pointer' }}>
                     Active (immediate eligibility on student checkout)
+                  </label>
+                </div>
+
+                {/* Visible to Students Toggle */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingTop: '4px' }}>
+                  <input
+                    type="checkbox"
+                    id="coupon-visible-toggle"
+                    checked={formVisibleToStudents}
+                    onChange={(e) => setFormVisibleToStudents(e.target.checked)}
+                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                  />
+                  <label htmlFor="coupon-visible-toggle" style={{ fontSize: '0.9rem', fontWeight: '600', color: 'var(--text-primary)', cursor: 'pointer' }}>
+                    Show in "Apply Coupon Code" on checkout (uncheck for a private/influencer code shared out of band)
                   </label>
                 </div>
               </div>

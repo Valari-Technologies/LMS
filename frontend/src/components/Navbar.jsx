@@ -25,6 +25,15 @@ export default function Navbar() {
   }, [user?.profileImage]);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function handleEscape(e) {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    }
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     if (!user) return;
     loadUnread();
     const interval = setInterval(loadUnread, 15000);

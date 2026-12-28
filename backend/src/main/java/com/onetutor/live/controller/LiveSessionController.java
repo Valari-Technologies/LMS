@@ -29,8 +29,8 @@ public class LiveSessionController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<LiveSessionResponse> get(@PathVariable Long id) {
-        return ApiResponse.ok(liveSessionService.getSession(id));
+    public ApiResponse<LiveSessionResponse> get(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        return ApiResponse.ok(liveSessionService.getSession(id, user));
     }
 
     @GetMapping("/{id}/join-info")
@@ -78,8 +78,9 @@ public class LiveSessionController {
 
     @GetMapping("/{id}/attendance")
     public ApiResponse<com.onetutor.live.dto.SessionAttendanceSheetResponse> getSessionAttendance(
-            @PathVariable Long id) {
-        return ApiResponse.ok(liveSessionService.getSessionAttendanceSheet(id));
+            @PathVariable Long id,
+            @AuthenticationPrincipal User actor) {
+        return ApiResponse.ok(liveSessionService.getSessionAttendanceSheet(id, actor));
     }
 }
 

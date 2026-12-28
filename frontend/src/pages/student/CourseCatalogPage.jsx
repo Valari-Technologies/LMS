@@ -6,9 +6,10 @@ import { useCategories } from '../../hooks/usePublicCatalog';
 import { myCourses } from '../../api/enrollment';
 import { subscribeSyncEvents, SYNC_EVENTS } from '../../utils/syncEvents';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
+import { getAvailablePlanList } from '../../utils/courseSellingPlans';
 
 const CATEGORY_PALETTES = [
-  { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' },
+  { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9' },
   { icon: 'fa-solid fa-chart-column', bg: '#e0f2fe', color: '#0284c7' },
   { icon: 'fa-solid fa-cloud', bg: '#e0f7fa', color: '#0288d1' },
   { icon: 'fa-solid fa-bullhorn', bg: '#E8EBFA', color: '#16a34a' },
@@ -22,7 +23,7 @@ const CATEGORY_PALETTES = [
 function getCategoryStyle(cat, index) {
   const name = (typeof cat === 'string' ? cat : (cat?.name || '')).toLowerCase();
   if (name === 'all') {
-    return { icon: 'fa-solid fa-border-all', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' };
+    return { icon: 'fa-solid fa-border-all', bg: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9' };
   }
   if (name.includes('devops') || name.includes('cloud') || name.includes('infra')) {
     return { icon: 'fa-solid fa-cloud', bg: '#e0f7fa', color: '#0288d1' };
@@ -31,7 +32,7 @@ function getCategoryStyle(cat, index) {
     return { icon: 'fa-solid fa-bullhorn', bg: '#E8EBFA', color: '#16a34a' };
   }
   if (name.includes('web') || name.includes('dev') || name.includes('code') || name.includes('program')) {
-    return { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3' };
+    return { icon: 'fa-solid fa-code', bg: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9' };
   }
   if (name.includes('data') || name.includes('analytic') || name.includes('bi')) {
     return { icon: 'fa-solid fa-chart-column', bg: '#e0f2fe', color: '#0284c7' };
@@ -227,7 +228,7 @@ export default function CourseCatalogPage() {
       {/* Category Filter */}
       <div className="ot-catalog-sidebar-group">
         <div className="ot-catalog-sidebar-title">
-          <i className="fa-solid fa-layer-group" style={{ color: '#5A70D3', fontSize: '0.9rem' }}></i>
+          <i className="fa-solid fa-layer-group" style={{ color: '#4f62b9', fontSize: '0.9rem' }}></i>
           <span>Category</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -269,7 +270,7 @@ export default function CourseCatalogPage() {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#5A70D3',
+                color: '#4f62b9',
                 fontSize: '0.84rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -295,7 +296,7 @@ export default function CourseCatalogPage() {
       {/* Level Filter */}
       <div className="ot-catalog-sidebar-group">
         <div className="ot-catalog-sidebar-title">
-          <i className="fa-solid fa-signal" style={{ color: '#5A70D3', fontSize: '0.9rem' }}></i>
+          <i className="fa-solid fa-signal" style={{ color: '#4f62b9', fontSize: '0.9rem' }}></i>
           <span>Skill Level</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -373,7 +374,7 @@ export default function CourseCatalogPage() {
                 }
               }}
             >
-              <i className="fa-solid fa-sliders" style={{ color: '#5A70D3' }}></i>
+              <i className="fa-solid fa-sliders" style={{ color: '#4f62b9' }}></i>
               <span>{showDesktopFilters ? 'Hide Filters' : 'Show Filters'}</span>
             </button>
 
@@ -455,6 +456,13 @@ export default function CourseCatalogPage() {
                 {filteredCourses.map(course => {
                   const isEnrolled = enrolledIds.has(String(course.id));
                   const thumb = resolveMediaUrl(course.thumbnail || course.thumbnailUrl || course.imageUrl);
+                  const availablePlans = getAvailablePlanList(course);
+                  const hasMultiplePlans = availablePlans && availablePlans.length > 1;
+                  const isPaid = (course.pricingType === 'subscription' || course.pricingType === 'paid') && Number(course.price) > 0;
+                  const minPrice = hasMultiplePlans
+                    ? Math.min(...availablePlans.map(p => Number(p.price) || 0))
+                    : Number(course.price || 0);
+                  const currencySymbol = course.currency === 'USD' ? '$' : course.currency === 'EUR' ? '€' : course.currency === 'GBP' ? '£' : '₹';
 
                   return (
                     <Link
@@ -541,8 +549,13 @@ export default function CourseCatalogPage() {
                         )}
 
                         <div className="ot-course-v2-footer">
-                          <span className="ot-course-v2-tag">
-                            {isEnrolled ? 'Enrolled' : 'Free'}
+                          <span
+                            className="ot-course-v2-tag"
+                            style={isPaid && !isEnrolled ? { color: '#4f46e5', background: '#eef2ff' } : undefined}
+                          >
+                            {isEnrolled ? 'Enrolled' : isPaid ? (
+                              `${hasMultiplePlans ? 'From ' : ''}${currencySymbol}${Number.isInteger(minPrice) ? minPrice.toLocaleString() : minPrice.toFixed(2)}`
+                            ) : 'Free'}
                           </span>
                           {course.language && (
                             <span className="ot-course-v2-lang">
@@ -568,7 +581,7 @@ export default function CourseCatalogPage() {
         <div className={`ud-mobile-filter-drawer ${mobileDrawerOpen ? 'open' : ''}`}>
           <div className="ud-drawer-header">
             <div className="ud-drawer-title">
-              <i className="fa-solid fa-sliders" style={{ color: '#5A70D3' }}></i>
+              <i className="fa-solid fa-sliders" style={{ color: '#4f62b9' }}></i>
               <span>Filters</span>
               {activeCount > 0 && (
                 <span

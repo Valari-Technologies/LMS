@@ -259,7 +259,7 @@ export default function LoginPage() {
                   borderRadius: '8px',
                   background: 'rgba(90, 112, 211, 0.08)',
                   border: '1px solid rgba(90, 112, 211, 0.22)',
-                  color: '#5A70D3',
+                  color: '#4f62b9',
                   fontSize: '0.82rem',
                   fontWeight: 600,
                   display: 'flex',

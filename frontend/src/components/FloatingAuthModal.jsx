@@ -339,6 +339,7 @@ export default function FloatingAuthModal() {
       password: regPassword,
     });
     if (validationError) {
+      setError(validationError);
       return;
     }
     setError('');
@@ -680,7 +681,7 @@ export default function FloatingAuthModal() {
                   borderRadius: '8px',
                   background: 'rgba(90, 112, 211, 0.08)',
                   border: '1px solid rgba(90, 112, 211, 0.22)',
-                  color: '#5A70D3',
+                  color: '#4f62b9',
                   fontSize: '0.82rem',
                   fontWeight: 600,
                   display: 'flex',
@@ -732,8 +733,9 @@ export default function FloatingAuthModal() {
 
                 <form onSubmit={handleRegisterSendOtp} noValidate>
                   <div className="ot-auth-form-group">
-                    <label className="ot-auth-label">Full Name</label>
+                    <label className="ot-auth-label" htmlFor="register-name">Full Name</label>
                     <input
+                      id="register-name"
                       type="text"
                       className={`ot-auth-input${touched.regName && getNameError(regName) ? ' input-invalid' : ''}`}
                       placeholder="Surya"
@@ -751,8 +753,9 @@ export default function FloatingAuthModal() {
                   </div>
 
                   <div className="ot-auth-form-group">
-                    <label className="ot-auth-label">Email Address</label>
+                    <label className="ot-auth-label" htmlFor="register-email">Email Address</label>
                     <input
+                      id="register-email"
                       type="email"
                       inputMode="email"
                       autoComplete="email"
@@ -772,8 +775,9 @@ export default function FloatingAuthModal() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
                     <div className="ot-auth-form-group">
-                      <label className="ot-auth-label">Date of Birth</label>
+                      <label className="ot-auth-label" htmlFor="register-dob">Date of Birth</label>
                       <input
+                        id="register-dob"
                         type="date"
                         className={`ot-auth-input${touched.regDob && getDobError(regDob) ? ' input-invalid' : ''}`}
                         value={regDob}
@@ -791,8 +795,9 @@ export default function FloatingAuthModal() {
                     </div>
 
                     <div className="ot-auth-form-group">
-                      <label className="ot-auth-label">Phone Number</label>
+                      <label className="ot-auth-label" htmlFor="register-phone">Phone Number</label>
                       <input
+                        id="register-phone"
                         type="tel"
                         inputMode="numeric"
                         className={`ot-auth-input${touched.regPhone && getPhoneError(regPhone) ? ' input-invalid' : ''}`}
@@ -812,9 +817,10 @@ export default function FloatingAuthModal() {
                   </div>
 
                   <div className="ot-auth-form-group">
-                    <label className="ot-auth-label">Password (min. 8 characters, with a letter and a number)</label>
+                    <label className="ot-auth-label" htmlFor="register-password">Password (min. 8 characters, with a letter and a number)</label>
                     <div className="ot-auth-input-wrap">
                       <input
+                        id="register-password"
                         type={showRegPassword ? 'text' : 'password'}
                         className={`ot-auth-input${touched.regPassword && getPasswordError(regPassword) ? ' input-invalid' : ''}`}
                         placeholder="••••••••"
@@ -851,7 +857,7 @@ export default function FloatingAuthModal() {
                       borderRadius: '8px',
                       background: 'rgba(90, 112, 211, 0.08)',
                       border: '1px solid rgba(90, 112, 211, 0.22)',
-                      color: '#5A70D3',
+                      color: '#4f62b9',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       display: 'flex',

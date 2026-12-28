@@ -143,6 +143,7 @@ public class CouponService {
                 .usageLimit(req.usageLimit())
                 .perUserLimit(req.perUserLimit() != null && req.perUserLimit() > 0 ? req.perUserLimit() : 1)
                 .active(req.active() != null ? req.active() : true)
+                .visibleToStudents(req.visibleToStudents() != null ? req.visibleToStudents() : true)
                 .description(req.description())
                 .createdBy(creator)
                 .usedCount(0)
@@ -225,6 +226,9 @@ public class CouponService {
         }
         if (req.active() != null) {
             coupon.setActive(req.active());
+        }
+        if (req.visibleToStudents() != null) {
+            coupon.setVisibleToStudents(req.visibleToStudents());
         }
         coupon.setDescription(req.description());
 

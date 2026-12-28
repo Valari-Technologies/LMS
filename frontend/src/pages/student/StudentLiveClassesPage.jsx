@@ -211,7 +211,7 @@ export default function StudentLiveClassesPage() {
                               </span>
                             )}
                             {s.enrolled ? (
-                              <span style={{ fontSize: '0.74rem', color: '#5A70D3', background: 'rgba(90, 112, 211, 0.08)', padding: '3px 8px', borderRadius: '9999px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <span style={{ fontSize: '0.74rem', color: '#4f62b9', background: 'rgba(90, 112, 211, 0.08)', padding: '3px 8px', borderRadius: '9999px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                 <i className="fa-solid fa-circle-check"></i> Enrolled
                               </span>
                             ) : (
@@ -246,12 +246,12 @@ export default function StudentLiveClassesPage() {
 
                         <div style={{ fontSize: '0.85rem', color: '#334155', background: '#f8fafc', border: '1px solid #edf2f7', padding: '12px 16px', borderRadius: '12px', marginBottom: '20px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <i className="fa-regular fa-calendar" style={{ color: '#5A70D3' }}></i>
+                            <i className="fa-regular fa-calendar" style={{ color: '#4f62b9' }}></i>
                             <span><strong>Scheduled:</strong> {new Date(s.scheduledAt).toLocaleString()}</span>
                           </div>
                           {s.endTime && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                              <i className="fa-regular fa-clock" style={{ color: '#5A70D3' }}></i>
+                              <i className="fa-regular fa-clock" style={{ color: '#4f62b9' }}></i>
                               <span><strong>Ends:</strong> {new Date(s.endTime).toLocaleTimeString()}</span>
                             </div>
                           )}

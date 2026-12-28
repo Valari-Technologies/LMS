@@ -48,6 +48,15 @@ export default function StudentLayout() {
   const prevUnreadCountRef = useRef(null);
 
   useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    function handleEscape(e) {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    }
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [mobileDrawerOpen]);
+
+  useEffect(() => {
     if (!user) return;
     loadUnread();
     const interval = setInterval(() => {
@@ -698,7 +707,7 @@ export default function StudentLayout() {
                         padding: '2px 8px',
                         borderRadius: '12px',
                         background: 'rgba(90, 112, 211, 0.15)',
-                        color: 'var(--accent-primary, #5A70D3)'
+                        color: 'var(--accent-primary, #4f62b9)'
                       }}>
                         {unreadCount} new
                       </span>
@@ -711,7 +720,7 @@ export default function StudentLayout() {
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--accent-primary, #5A70D3)',
+                        color: 'var(--accent-primary, #4f62b9)',
                         fontSize: '0.78rem',
                         fontWeight: 700,
                         cursor: 'pointer',

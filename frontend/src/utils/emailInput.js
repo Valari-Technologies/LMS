@@ -1,13 +1,11 @@
 /**
- * Appends the default domain to a bare username (letters, digits, underscores only,
- * no "@" or "." or hyphens/spaces), leaving any full address or clearly invalid
- * string (e.g. "not-an-email", "name.example.com") untouched so client validation
- * can reject malformed values cleanly.
+ * Trims a typed email address. This used to silently append "@gmail.com" to a
+ * bare username (e.g. "abc" -> "abc@gmail.com") so a mistyped address would
+ * still "work" — but that meant a verification code could be silently sent to
+ * an address the user never actually typed. A malformed address should be
+ * refused by validation instead, not guessed at (BUG-S14).
  */
-export function withDefaultEmailDomain(value, domain = 'gmail.com') {
+export function withDefaultEmailDomain(value) {
   if (!value) return value;
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.includes('@')) return trimmed;
-  if (!/^[A-Za-z0-9_]+$/.test(trimmed)) return trimmed;
-  return `${trimmed}@${domain}`;
+  return value.trim();
 }

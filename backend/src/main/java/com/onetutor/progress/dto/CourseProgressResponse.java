@@ -13,10 +13,15 @@ public record CourseProgressResponse(
         int completedContents,
         double progressPercent,
         List<SectionProgress> sections,
-        Instant lastAccessedAt
+        Instant lastAccessedAt,
+        List<Long> completedContentIds
 ) {
     public CourseProgressResponse(Long courseId, int totalContents, int completedContents, double progressPercent, List<SectionProgress> sections) {
-        this(courseId, totalContents, completedContents, progressPercent, sections, null);
+        this(courseId, totalContents, completedContents, progressPercent, sections, null, List.of());
+    }
+
+    public CourseProgressResponse(Long courseId, int totalContents, int completedContents, double progressPercent, List<SectionProgress> sections, Instant lastAccessedAt) {
+        this(courseId, totalContents, completedContents, progressPercent, sections, lastAccessedAt, List.of());
     }
 
     public record SectionProgress(

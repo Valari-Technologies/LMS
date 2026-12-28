@@ -74,6 +74,7 @@ export default function RegisterPage() {
       password: form.password
     });
     if (validationError) {
+      setError(validationError);
       return;
     }
     setError('');
@@ -230,8 +231,9 @@ export default function RegisterPage() {
 
                 <form onSubmit={handleSendOtp} className="auth-form">
                   <div className="form-group">
-                    <label className="form-label">Full Name</label>
+                    <label className="form-label" htmlFor="register-page-name">Full Name</label>
                     <input
+                      id="register-page-name"
                       name="name"
                       className={`form-control${touched.name && getNameError(form.name) ? ' input-invalid' : ''}`}
                       placeholder="Jane Doe"
@@ -248,8 +250,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Email Address</label>
+                    <label className="form-label" htmlFor="register-page-email">Email Address</label>
                     <input
+                      id="register-page-email"
                       type="text"
                       inputMode="email"
                       autoComplete="email"
@@ -270,8 +273,9 @@ export default function RegisterPage() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px' }}>
                     <div className="form-group">
-                      <label className="form-label">Date of Birth</label>
+                      <label className="form-label" htmlFor="register-page-dob">Date of Birth</label>
                       <input
+                        id="register-page-dob"
                         type="date"
                         name="dateOfBirth"
                         className={`form-control${touched.dateOfBirth && getDobError(form.dateOfBirth) ? ' input-invalid' : ''}`}
@@ -290,8 +294,9 @@ export default function RegisterPage() {
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label">Phone Number</label>
+                      <label className="form-label" htmlFor="register-page-phone">Phone Number</label>
                       <input
+                        id="register-page-phone"
                         type="tel"
                         inputMode="numeric"
                         name="phoneNumber"
@@ -312,9 +317,10 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Password (min 8 characters, with a letter and a number)</label>
+                    <label className="form-label" htmlFor="register-page-password">Password (min 8 characters, with a letter and a number)</label>
                     <div className="password-input-wrap">
                       <input
+                        id="register-page-password"
                         type={showPassword ? 'text' : 'password'}
                         name="password"
                         className={`form-control${touched.password && getPasswordError(form.password) ? ' input-invalid' : ''}`}

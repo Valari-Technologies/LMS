@@ -55,7 +55,7 @@ public record SessionRecordingRatingResponse(
                 course != null ? course.getName() : null,
                 u != null ? u.getId() : null,
                 u != null ? u.getName() : "Student",
-                u != null ? u.getEmail() : null,
+                isAdmin && u != null ? u.getEmail() : null,
                 u != null ? u.getProfileImage() : null,
                 r.getRating(),
                 commentText,

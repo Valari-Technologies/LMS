@@ -15,12 +15,15 @@ export default function MyCoursesPage() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeMenuCourseId, setActiveMenuCourseId] = useState(null);
   const [accessError, setAccessError] = useState('');
+  const [loadError, setLoadError] = useState(false);
   const searchContainerRef = useRef(null);
   const menuContainerRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
 
-  useEffect(() => {
+  const loadCourses = () => {
+    setLoading(true);
+    setLoadError(false);
     myCourses({ size: 100 })
       .then(async (data) => {
         const list = data?.content || [];
@@ -54,7 +57,12 @@ export default function MyCoursesPage() {
       .catch(() => {
         setCourses([]);
         setLoading(false);
+        setLoadError(true);
       });
+  };
+
+  useEffect(() => {
+    loadCourses();
   }, []);
 
   // Show access error banner if redirected from LearningPage due to removed enrollment
@@ -373,7 +381,7 @@ export default function MyCoursesPage() {
                           height: '36px',
                           borderRadius: '8px',
                           background: '#E8EBFA',
-                          color: '#5A70D3',
+                          color: '#4f62b9',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -477,6 +485,62 @@ export default function MyCoursesPage() {
           <div style={{ textAlign: 'center', padding: '80px 20px', color: '#64748b' }}>
             <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#5A70D3', marginBottom: '14px' }}></i>
             <div style={{ fontSize: '1rem', fontWeight: 600 }}>Loading your enrolled courses...</div>
+          </div>
+        ) : loadError ? (
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '70px 24px',
+              background: '#ffffff',
+              borderRadius: '20px',
+              border: '1px dashed #f3c2c2',
+              boxShadow: '0 4px 16px rgba(11, 31, 58, 0.03)',
+            }}
+          >
+            <div
+              style={{
+                width: '68px',
+                height: '68px',
+                borderRadius: '50%',
+                background: '#FDEAEA',
+                color: '#C0392B',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.8rem',
+                marginBottom: '16px',
+              }}
+            >
+              <i className="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0b1f3a', margin: '0 0 8px 0' }}>
+              We couldn't load your courses.
+            </h3>
+            <p style={{ color: '#64748b', fontSize: '0.94rem', margin: '0 0 24px 0', maxWidth: '440px', display: 'inline-block' }}>
+              Something went wrong on our end. Please try again.
+            </p>
+            <div>
+              <button
+                onClick={loadCourses}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: '#5A70D3',
+                  color: '#FFFFFF',
+                  padding: '11px 26px',
+                  borderRadius: '9999px',
+                  fontWeight: 700,
+                  fontSize: '0.92rem',
+                  border: 'none',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(90, 112, 211, 0.22)',
+                }}
+              >
+                <span>Retry</span>
+                <i className="fa-solid fa-rotate-right"></i>
+              </button>
+            </div>
           </div>
         ) : filteredCourses.length === 0 ? (
           <div
@@ -753,7 +817,7 @@ export default function MyCoursesPage() {
                           title="View course details"
                           aria-label="Course details"
                         >
-                          <i className="fa-solid fa-circle-info" style={{ fontSize: '1rem', color: '#5A70D3' }}></i>
+                          <i className="fa-solid fa-circle-info" style={{ fontSize: '1rem', color: '#4f62b9' }}></i>
                         </button>
                       </div>
 
@@ -774,7 +838,7 @@ export default function MyCoursesPage() {
                           padding: '6px 12px',
                           borderRadius: '9999px',
                           background: 'rgba(90, 112, 211, 0.09)',
-                          color: '#5A70D3',
+                          color: '#4f62b9',
                           fontSize: '0.8rem',
                           fontWeight: 700,
                         }}
@@ -822,7 +886,7 @@ export default function MyCoursesPage() {
                           {isCompleted ? (
                             <span
                               style={{
-                                color: '#5A70D3',
+                                color: '#4f62b9',
                                 fontWeight: 700,
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -837,7 +901,7 @@ export default function MyCoursesPage() {
                               Not Started
                             </span>
                           ) : (
-                            <span style={{ color: '#5A70D3', fontWeight: 700 }}>
+                            <span style={{ color: '#4f62b9', fontWeight: 700 }}>
                               In Progress
                             </span>
                           )}
@@ -864,7 +928,7 @@ export default function MyCoursesPage() {
                           cursor: 'pointer',
                           transition: 'all 0.18s ease',
                           background: isCompleted ? '#E8EBFA' : '#5A70D3',
-                          color: isCompleted ? '#5A70D3' : '#ffffff',
+                          color: isCompleted ? '#4f62b9' : '#ffffff',
                           border: isCompleted ? '1px solid rgba(90, 112, 211, 0.28)' : 'none',
                         }}
                         onMouseEnter={(e) => {
@@ -908,7 +972,7 @@ export default function MyCoursesPage() {
                         title="View course details"
                         aria-label="Course details"
                       >
-                        <i className="fa-solid fa-circle-info" style={{ fontSize: '1.05rem', color: '#5A70D3' }}></i>
+                        <i className="fa-solid fa-circle-info" style={{ fontSize: '1.05rem', color: '#4f62b9' }}></i>
                       </button>
                     </div>
                   </div>

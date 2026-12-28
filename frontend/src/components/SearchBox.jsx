@@ -380,7 +380,7 @@ export default function SearchBox({
                             {c.pricingType === 'free' || Number(c.price) === 0 ? (
                               <span style={{ marginLeft: '8px', color: '#10b981', fontWeight: 700 }}>Free</span>
                             ) : (
-                              <span style={{ marginLeft: '8px', color: '#5A70D3', fontWeight: 700 }}>From ₹{Number(c.price).toLocaleString()}</span>
+                              <span style={{ marginLeft: '8px', color: '#4f62b9', fontWeight: 700 }}>From ₹{Number(c.price).toLocaleString()}</span>
                             )}
                           </div>
                         </div>
@@ -615,7 +615,7 @@ export default function SearchBox({
                             {c.pricingType === 'free' || Number(c.price) === 0 ? (
                               <span style={{ marginLeft: '8px', color: '#10b981', fontWeight: 700 }}>Free</span>
                             ) : (
-                              <span style={{ marginLeft: '8px', color: '#5A70D3', fontWeight: 700 }}>From ₹{Number(c.price).toLocaleString()}</span>
+                              <span style={{ marginLeft: '8px', color: '#4f62b9', fontWeight: 700 }}>From ₹{Number(c.price).toLocaleString()}</span>
                             )}
                           </div>
                         </div>

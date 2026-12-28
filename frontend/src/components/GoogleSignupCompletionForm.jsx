@@ -90,11 +90,14 @@ export function sanitizePhoneInput(value) {
   return value.replace(/[^0-9]/g, '').slice(0, 10);
 }
 
-// Strips whitespace and any character that can't appear in an email address,
-// as the user types (an email never contains a space, for instance).
+// Strips characters that can never appear in an email address, as the user
+// types. A space is deliberately left alone rather than silently removed —
+// stripping it turns "a b@c.com" into "ab@c.com", a different address the
+// user never typed, and validation would never catch it (BUG-S14). Leaving
+// the space in place means the "valid email" check below correctly rejects it.
 export function sanitizeEmailInput(value) {
   if (!value) return value;
-  return value.replace(/\s/g, '').replace(/[^A-Za-z0-9@._%+\-]/g, '');
+  return value.replace(/[^A-Za-z0-9@._%+\- ]/g, '');
 }
 
 export function isValidPhone(value) {
@@ -227,6 +230,7 @@ export default function GoogleSignupCompletionForm({
     setTouched((t) => ({ ...t, name: true, dateOfBirth: true, phoneNumber: true }));
     const validationError = validateStudentDetails({ name, dateOfBirth, phoneNumber });
     if (validationError) {
+      if (onError) onError(validationError);
       return;
     }
     if (onError) onError('');
@@ -288,10 +292,11 @@ export default function GoogleSignupCompletionForm({
       </div>
 
       <div className={groupClass}>
-        <label className={labelClass}>
+        <label className={labelClass} htmlFor="google-signup-email">
           Email Address (from Google)
         </label>
         <input
+          id="google-signup-email"
           type="email"
           className={inputClass}
           value={pendingGoogle?.email || ''}
@@ -307,8 +312,9 @@ export default function GoogleSignupCompletionForm({
       </div>
 
       <div className={groupClass}>
-        <label className={labelClass}>Full Name</label>
+        <label className={labelClass} htmlFor="google-signup-name">Full Name</label>
         <input
+          id="google-signup-name"
           type="text"
           className={`${inputClass}${touched.name && getNameError(name) ? ' input-invalid' : ''}`}
           placeholder="Enter your full name"
@@ -328,8 +334,9 @@ export default function GoogleSignupCompletionForm({
       </div>
 
       <div className={groupClass}>
-        <label className={labelClass}>Date of Birth</label>
+        <label className={labelClass} htmlFor="google-signup-dob">Date of Birth</label>
         <input
+          id="google-signup-dob"
           type="date"
           className={`${inputClass}${touched.dateOfBirth && getDobError(dateOfBirth) ? ' input-invalid' : ''}`}
           value={dateOfBirth}
@@ -347,8 +354,9 @@ export default function GoogleSignupCompletionForm({
       </div>
 
       <div className={groupClass}>
-        <label className={labelClass}>Phone Number</label>
+        <label className={labelClass} htmlFor="google-signup-phone">Phone Number</label>
         <input
+          id="google-signup-phone"
           type="tel"
           inputMode="numeric"
           className={`${inputClass}${touched.phoneNumber && getPhoneError(phoneNumber) ? ' input-invalid' : ''}`}

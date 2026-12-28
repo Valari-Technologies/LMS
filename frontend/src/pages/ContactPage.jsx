@@ -527,36 +527,10 @@ export default function ContactPage() {
                     </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ud-gray)', textTransform: 'uppercase' }}>Email Support</div>
-                      <a href="mailto:support@onetutor.com" style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', textDecoration: 'none', display: 'inline-block', marginTop: '1px' }}>
-                        support@onetutor.com
+                      <a href="mailto:support@onetutor.tech" style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', textDecoration: 'none', display: 'inline-block', marginTop: '1px' }}>
+                        support@onetutor.tech
                       </a>
                       <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>Response time: within 2 hours</div>
-                    </div>
-                  </div>
-
-                  {/* Phone */}
-                  <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.05rem', flexShrink: 0 }}>
-                      <i className="fa-solid fa-phone"></i>
-                    </div>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ud-gray)', textTransform: 'uppercase' }}>Call Support</div>
-                      <a href="tel:+18005556638" style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', textDecoration: 'none', display: 'inline-block', marginTop: '1px' }}>
-                        +1 (800) 555-ONETUTOR
-                      </a>
-                      <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>Mon – Fri, 9am – 6pm EST</div>
-                    </div>
-                  </div>
-
-                  {/* Headquarters */}
-                  <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.05rem', flexShrink: 0 }}>
-                      <i className="fa-solid fa-location-dot"></i>
-                    </div>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ud-gray)', textTransform: 'uppercase' }}>Global Headquarters</div>
-                      <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ud-black)', marginTop: '1px' }}>OneTutor Technology Tower</div>
-                      <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '2px', lineHeight: 1.4 }}>500 Innovation Way, Suite 1200<br />San Francisco, CA 94105</div>
                     </div>
                   </div>
                 </div>

@@ -33,7 +33,7 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
            "ORDER BY c.createdAt DESC")
     Page<Coupon> searchByActiveAndText(@Param("active") boolean active, @Param("search") String search, Pageable pageable);
 
-    @Query("SELECT c FROM Coupon c WHERE c.active = true AND " +
+    @Query("SELECT c FROM Coupon c WHERE c.active = true AND c.visibleToStudents = true AND " +
            "(c.startDate IS NULL OR c.startDate <= :now) AND " +
            "(c.expiryDate IS NULL OR c.expiryDate > :now) AND " +
            "(c.usageLimit IS NULL OR c.usedCount < c.usageLimit) " +

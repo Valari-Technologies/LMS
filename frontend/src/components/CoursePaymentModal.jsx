@@ -585,7 +585,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
               {/* LEFT COLUMN: Order Summary */}
               <div className="ot-cpm-summary-col">
                 <div>
-                  <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', fontWeight: 800, color: 'var(--accent-primary, #5A70D3)', marginBottom: '8px' }}>
+                  <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', fontWeight: 800, color: 'var(--accent-primary, #4f62b9)', marginBottom: '8px' }}>
                     Order Summary
                   </div>
 
@@ -625,7 +625,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                               padding: '1px 6px',
                               borderRadius: '6px',
                               background: activePlan.bgColor || 'rgba(90, 112, 211, 0.1)',
-                              color: activePlan.color || '#5A70D3',
+                              color: activePlan.color || '#4f62b9',
                               border: `1px solid ${activePlan.borderColor || '#5A70D3'}`
                             }}>
                               <i className={activePlan.icon || 'fa-solid fa-layer-group'} style={{ marginRight: '3px' }}></i>
@@ -645,7 +645,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                       <div style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--accent-primary, #5A70D3)' }}>
                         {currencySymbol}{formatPrice(finalPrice)}
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--accent-primary, #5A70D3)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px', justifyContent: 'flex-end' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--accent-primary, #4f62b9)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px', justifyContent: 'flex-end' }}>
                         <span>{showMobileDetails ? 'Hide details' : 'Coupons & Info'}</span>
                         <i className={`fa-solid ${showMobileDetails ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ fontSize: '0.62rem' }}></i>
                       </div>
@@ -687,7 +687,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                           gap: '6px',
                           background: activePlan.bgColor || 'rgba(90, 112, 211, 0.1)',
                           border: `1px solid ${activePlan.borderColor || '#5A70D3'}`,
-                          color: activePlan.color || '#5A70D3',
+                          color: activePlan.color || '#4f62b9',
                           padding: '3px 8px',
                           borderRadius: '8px',
                           fontSize: '0.72rem',
@@ -707,7 +707,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                   <div style={{ marginBottom: '18px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <i className="fa-solid fa-tag" style={{ color: 'var(--accent-primary, #5A70D3)', fontSize: '0.8rem' }}></i>
+                        <i className="fa-solid fa-tag" style={{ color: 'var(--accent-primary, #4f62b9)', fontSize: '0.8rem' }}></i>
                         <span>Apply Coupon Code</span>
                       </span>
                       {appliedCoupon && (
@@ -807,7 +807,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
                                 padding: '3px 8px',
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
-                                color: 'var(--accent-primary, #5A70D3)',
+                                color: 'var(--accent-primary, #4f62b9)',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -942,7 +942,7 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
 
               {/* RIGHT COLUMN: Payment */}
               <div className="ot-cpm-payment-col">
-                <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', fontWeight: 800, color: 'var(--accent-primary, #5A70D3)', marginBottom: '12px' }}>
+                <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', fontWeight: 800, color: 'var(--accent-primary, #4f62b9)', marginBottom: '12px' }}>
                   Payment
                 </div>
 

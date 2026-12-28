@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -312,11 +313,12 @@ public class ProgressService {
                 .collect(Collectors.toMap(p -> p.getContent().getId(), p -> p, (p1, p2) -> p1));
 
         long totalCompleted = 0;
+        List<Long> completedContentIds = new ArrayList<>();
         for (Content c : allContents) {
             Progress p = progressMap.get(c.getId());
             boolean hasAssessment = assessmentRepository.findByContentId(c.getId()).isPresent();
             boolean hasPassed = hasAssessment && !attemptRepository.findPassedAttempts(studentId, c.getId()).isEmpty();
-            
+
             boolean isCompleted = false;
             if (hasAssessment) {
                 isCompleted = hasPassed;
@@ -325,6 +327,7 @@ public class ProgressService {
             }
 
             if (isCompleted) {
+                completedContentIds.add(c.getId());
                 totalCompleted++;
                 if (p != null && (!p.isCompleted() || p.getProgressPercentInt() < 100)) {
                     p.setCompleted(true);
@@ -401,7 +404,7 @@ public class ProgressService {
                 .orElse(null);
 
         return new CourseProgressResponse(courseId, allContentIds.size(), (int) totalCompleted,
-                round1(overallPct), sectionProgress, maxLastAccessedAt);
+                round1(overallPct), sectionProgress, maxLastAccessedAt, completedContentIds);
     }
 
     /**
