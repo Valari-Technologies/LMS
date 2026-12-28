@@ -736,7 +736,7 @@ export default function FloatingAuthModal() {
                     <input
                       type="text"
                       className={`ot-auth-input${touched.regName && getNameError(regName) ? ' input-invalid' : ''}`}
-                      placeholder="Surya Prakash"
+                      placeholder="Surya"
                       value={regName}
                       onChange={(e) => setRegName(sanitizeNameInput(e.target.value))}
                       onBlur={() => markTouched('regName')}
