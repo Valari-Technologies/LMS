@@ -53,4 +53,21 @@ class PhoneNumberValidatorTest {
         assertFalse(PhoneNumberValidator.isValidPhoneNumber("++14155552671"));
         assertFalse(PhoneNumberValidator.isValidPhoneNumber(""));
     }
+
+    @Test
+    @DisplayName("BUG-S18: tolerates spaces/hyphens in an already-stored number instead of rejecting it on an unrelated profile save")
+    void toleratesSpacesAndHyphensInStoredNumber() {
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("+1 555 010 4477"));
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("+1-555-010-4477"));
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("98765 01234"));
+    }
+
+    @Test
+    @DisplayName("BUG-S18: normalize() strips spaces/hyphens so a saved number is stored clean going forward")
+    void normalizeStripsSpacesAndHyphens() {
+        assertEquals("+15550104477", PhoneNumberValidator.normalize("+1 555 010 4477"));
+        assertEquals("+15550104477", PhoneNumberValidator.normalize("+1-555-010-4477"));
+        assertEquals("9876501234", PhoneNumberValidator.normalize("98765 01234"));
+        assertNull(PhoneNumberValidator.normalize(null));
+    }
 }

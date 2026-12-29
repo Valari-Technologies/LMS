@@ -133,7 +133,7 @@ public class AuthService {
         user.setName(NameSanitizer.sanitize(req.name().trim()));
         user.setEmail(req.email().toLowerCase().trim());
         user.setPasswordHash(passwordEncoder.encode(req.password()));
-        user.setPhoneNumber(req.phoneNumber().trim());
+        user.setPhoneNumber(com.onetutor.common.validation.PhoneNumberValidator.normalize(req.phoneNumber()));
         user.setDateOfBirth(req.dateOfBirth());
         user.setRole(UserRole.student);
         user.setStatus(UserStatus.active);
@@ -359,7 +359,7 @@ public class AuthService {
             }
             if ((user.getPhoneNumber() == null || user.getPhoneNumber().isBlank())
                     && req.phoneNumber() != null && !req.phoneNumber().isBlank()) {
-                user.setPhoneNumber(req.phoneNumber().trim());
+                user.setPhoneNumber(com.onetutor.common.validation.PhoneNumberValidator.normalize(req.phoneNumber()));
             }
             if (user.getDateOfBirth() == null && req.dateOfBirth() != null) {
                 user.setDateOfBirth(req.dateOfBirth());
@@ -384,7 +384,7 @@ public class AuthService {
         newUser.setName(finalName != null && !finalName.isBlank() ? finalName : "Student");
         newUser.setEmail(profile.email());
         newUser.setPasswordHash(passwordEncoder.encode(randomToken())); // Secure random password
-        newUser.setPhoneNumber(cleanedPhone);
+        newUser.setPhoneNumber(com.onetutor.common.validation.PhoneNumberValidator.normalize(cleanedPhone));
         newUser.setDateOfBirth(req.dateOfBirth());
         newUser.setRole(UserRole.student);
         newUser.setStatus(UserStatus.active);
@@ -478,7 +478,7 @@ public class AuthService {
             }
             user.setName(NameSanitizer.sanitize(req.name().trim()));
             user.setPasswordHash(passwordEncoder.encode(req.password()));
-            user.setPhoneNumber(req.phoneNumber().trim());
+            user.setPhoneNumber(com.onetutor.common.validation.PhoneNumberValidator.normalize(req.phoneNumber()));
             user.setDateOfBirth(req.dateOfBirth());
             user.setEmailVerified(true);
             user.setStatus(UserStatus.active);
@@ -488,7 +488,7 @@ public class AuthService {
             user.setName(NameSanitizer.sanitize(req.name().trim()));
             user.setEmail(normalizedEmail);
             user.setPasswordHash(passwordEncoder.encode(req.password()));
-            user.setPhoneNumber(req.phoneNumber().trim());
+            user.setPhoneNumber(com.onetutor.common.validation.PhoneNumberValidator.normalize(req.phoneNumber()));
             user.setDateOfBirth(req.dateOfBirth());
             user.setRole(UserRole.student);
             user.setStatus(UserStatus.active);

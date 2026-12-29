@@ -114,18 +114,19 @@ export default function MyCoursesPage() {
     return (b.progressPercent || 0) - (a.progressPercent || 0);
   });
 
-  const inProgressList = sortedCourses.filter(c => isVideoCourse(c) && (c.progressPercent || 0) > 0 && (c.progressPercent || 0) < 100);
-  const completedList = sortedCourses.filter(c => isVideoCourse(c) && (c.progressPercent || 0) >= 100);
+  // BUG-S22: counted by progressPercent regardless of course type — a live/cohort
+  // course that has reached 100% must count as completed too, not just video courses.
+  const inProgressList = sortedCourses.filter(c => (c.progressPercent || 0) > 0 && (c.progressPercent || 0) < 100);
+  const completedList = sortedCourses.filter(c => (c.progressPercent || 0) >= 100);
 
   const matchingCourses = sortedCourses.filter(c =>
     searchTerm && c.courseName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredCourses = sortedCourses.filter(c => {
-    const isVideo = isVideoCourse(c);
     const pct = c.progressPercent || 0;
-    if (filter === 'IN_PROGRESS' && (!isVideo || pct === 0 || pct >= 100)) return false;
-    if (filter === 'COMPLETED' && (!isVideo || pct < 100)) return false;
+    if (filter === 'IN_PROGRESS' && (pct === 0 || pct >= 100)) return false;
+    if (filter === 'COMPLETED' && pct < 100) return false;
     if (searchTerm && !c.courseName?.toLowerCase().includes(searchTerm.toLowerCase())) return false;
     return true;
   });
@@ -603,8 +604,10 @@ export default function MyCoursesPage() {
           <div className="ot-learning-cards-container">
             {filteredCourses.map((c) => {
               const isVideo = isVideoCourse(c);
-              const pct = isVideo ? Math.round(c.progressPercent || 0) : 0;
-              const isCompleted = isVideo && pct >= 100;
+              // BUG-S22: completion must reflect progressPercent for every course
+              // type, including live ones, so the "Completed" badge/filter is accurate.
+              const pct = Math.round(c.progressPercent || 0);
+              const isCompleted = pct >= 100;
               const isNotStarted = isVideo && pct === 0;
               const isInProgress = isVideo && pct > 0 && pct < 100;
               const hasVideos = isVideo && ((c.totalContents ?? c.totalLessons ?? null) !== null

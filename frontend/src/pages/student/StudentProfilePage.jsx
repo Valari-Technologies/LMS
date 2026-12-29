@@ -30,10 +30,18 @@ export default function StudentProfilePage() {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
+  // BUG-S18: a stored phone number may be in an older format (e.g. with spaces)
+  // than current validation expects. Track it so an unedited phone field is
+  // never re-validated on save — only a phone the student actually changed is.
+  const initialPhoneRef = useRef(user?.phoneNumber || '');
+
   useEffect(() => {
     if (user) {
       if (user.name) setName(user.name);
-      if (user.phoneNumber !== undefined) setPhoneNumber(user.phoneNumber || '');
+      if (user.phoneNumber !== undefined) {
+        setPhoneNumber(user.phoneNumber || '');
+        initialPhoneRef.current = user.phoneNumber || '';
+      }
       if (user.dateOfBirth !== undefined) setDateOfBirth(user.dateOfBirth || '');
       if (user.profileImage !== undefined) {
         setProfileImage(user.profileImage || '');
@@ -141,7 +149,7 @@ export default function StudentProfilePage() {
         toast.error(err);
         return;
       }
-      if (phoneNumber && !isValidPhone(phoneNumber)) {
+      if (phoneNumber && phoneNumber !== initialPhoneRef.current && !isValidPhone(phoneNumber)) {
         const err = getPhoneError(phoneNumber) || 'Please enter a valid 10-digit mobile number.';
         setError(err);
         toast.error(err);

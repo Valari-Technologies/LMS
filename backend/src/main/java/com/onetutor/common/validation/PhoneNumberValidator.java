@@ -42,11 +42,21 @@ public class PhoneNumberValidator implements ConstraintValidator<ValidPhoneNumbe
         if (value == null) {
             return false;
         }
-        String trimmed = value.trim();
-        if (trimmed.startsWith("+")) {
-            return E164_REGEX.matcher(trimmed).matches();
+        String normalized = normalize(value);
+        if (normalized.startsWith("+")) {
+            return E164_REGEX.matcher(normalized).matches();
         }
-        return isValidIndianMobile(trimmed);
+        return isValidIndianMobile(normalized);
+    }
+
+    /**
+     * Strips spaces/hyphens (BUG-S18) — a number already stored with them (e.g. a
+     * format accepted before this check tightened) must still validate on a
+     * profile save that didn't touch the phone field, and going forward a saved
+     * number is stored in this clean form rather than re-persisting the spaces.
+     */
+    public static String normalize(String value) {
+        return value == null ? null : value.trim().replaceAll("[\\s-]", "");
     }
 
     public static boolean isValidIndianMobile(String digits) {

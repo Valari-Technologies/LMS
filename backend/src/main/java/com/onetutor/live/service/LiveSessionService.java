@@ -1333,6 +1333,14 @@ public class LiveSessionService {
                 .findByStudentIdAndCourseIdAndStatus(currentUser.getId(), courseId, EnrollmentStatus.active)
                 .orElse(null);
 
+        // BUG-S21: this endpoint was missed when the others (session view, join,
+        // recording reviews) got their enrolment check — without it, any signed-in
+        // student could read enrolled students' names, ids and scores for a course
+        // they never joined.
+        if (myEnrollment == null && !isStaffRole(currentUser)) {
+            throw new ForbiddenException("ENROLLMENT_REQUIRED", "You must be enrolled in this course to view top performers");
+        }
+
         Long batchId = (myEnrollment != null && myEnrollment.getBatch() != null) ? myEnrollment.getBatch().getId() : null;
         List<Enrollment> cohortEnrollments = (batchId != null)
                 ? enrollmentRepository.findActiveEnrollmentsWithStudentByBatchId(batchId)

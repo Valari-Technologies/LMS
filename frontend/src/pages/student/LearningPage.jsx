@@ -1973,13 +1973,43 @@ export default function LearningPage() {
   };
 
   if (loading) {
+    // Mirrors the real page's two-column layout (video stage + curriculum
+    // sidebar) at the same proportions, instead of a small centered spinner,
+    // so swapping in the real content doesn't produce a large, unexpected
+    // layout shift (BUG-35).
     return (
-      <div className="ud-player-shell ud-player-centered">
-        <div style={{ textAlign: 'center', color: '#0b1f3a', padding: '24px' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '16px', color: '#5A70D3' }}>
-            <i className="fa-solid fa-spinner fa-spin"></i>
+      <div className="ot-learn-page">
+        <style>{`
+          .ot-lp-skel-bar, .ot-lp-skel-light {
+            border-radius: 8px;
+            animation: otLpSkelShimmer 1.4s ease infinite;
+          }
+          .ot-lp-skel-bar { background: rgba(255, 255, 255, 0.14); }
+          .ot-lp-skel-light { background: #e2e8f0; }
+          @keyframes otLpSkelShimmer {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+          }
+        `}</style>
+        <div className="ot-learn-container" style={{ paddingTop: '24px' }}>
+          <div className="ot-learn-layout" aria-hidden="true">
+            <div>
+              <div className="ot-video-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="ot-lp-skel-bar" style={{ width: '64px', height: '64px', borderRadius: '50%' }} />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '20px' }}>
+                <div className="ot-lp-skel-light" style={{ width: '60%', height: '26px' }} />
+                <div className="ot-lp-skel-light" style={{ width: '100%', height: '14px' }} />
+                <div className="ot-lp-skel-light" style={{ width: '90%', height: '14px' }} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="ot-lp-skel-light" style={{ width: '100%', height: '44px', borderRadius: '12px' }} />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="ot-lp-skel-light" style={{ width: '100%', height: '52px', borderRadius: '10px' }} />
+              ))}
+            </div>
           </div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0b1f3a' }}>Loading course player...</h2>
         </div>
       </div>
     );

@@ -55,6 +55,15 @@ class UpdateProfileRequestValidationTest {
     }
 
     @Test
+    @DisplayName("BUG-S18: profile save with an already-stored phone number containing spaces still passes validation")
+    void internationalPhoneNumberWithSpacesPassesValidation() {
+        UpdateProfileRequest req = new UpdateProfileRequest(
+                "Meera Student", null, null, null, "+1 555 010 4477", null);
+        Set<ConstraintViolation<UpdateProfileRequest>> violations = validator.validate(req);
+        assertTrue(violations.isEmpty(), "Expected no violations, got: " + violations);
+    }
+
+    @Test
     @DisplayName("Profile save with a malformed phone number is still rejected")
     void malformedPhoneNumberIsRejected() {
         UpdateProfileRequest req = new UpdateProfileRequest(

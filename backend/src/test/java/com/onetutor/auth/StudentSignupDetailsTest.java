@@ -118,13 +118,14 @@ class StudentSignupDetailsTest {
         AuthResponse response = authService.verifyRegistrationOtp(req);
 
         assertEquals("Asha Nair", response.user().name());
-        assertEquals("+91 98765 43210", response.user().phoneNumber());
+        // BUG-S18: numbers are now normalized (spaces stripped) on save.
+        assertEquals("+919876543210", response.user().phoneNumber());
         assertEquals(dob, response.user().dateOfBirth());
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository, atLeastOnce()).save(userCaptor.capture());
         User saved = userCaptor.getValue();
-        assertEquals("+91 98765 43210", saved.getPhoneNumber());
+        assertEquals("+919876543210", saved.getPhoneNumber());
         assertEquals(dob, saved.getDateOfBirth());
         assertEquals(UserRole.student, saved.getRole());
     }
@@ -182,7 +183,8 @@ class StudentSignupDetailsTest {
 
         assertEquals("Edited Student Name", response.user().name());
         assertEquals("newlearner@gmail.com", response.user().email());
-        assertEquals("+91 91234 56789", response.user().phoneNumber());
+        // BUG-S18: numbers are now normalized (spaces stripped) on save.
+        assertEquals("+919123456789", response.user().phoneNumber());
         assertEquals(dob, response.user().dateOfBirth());
     }
 

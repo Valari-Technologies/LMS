@@ -1900,7 +1900,12 @@ export default function CourseDetailsPage() {
               )}
 
               {/* Pricing Pill */}
-              {isPaidCourse ? (
+              {!isEnrolled && !isEnrollable ? (
+                <div className="ot-cd-badge-pill" style={{ background: 'rgba(148, 163, 184, 0.25)', color: '#e2e8f0', border: '1px solid rgba(203, 213, 225, 0.4)', fontWeight: 800 }}>
+                  <i className="fa-solid fa-clock"></i>
+                  <span>Coming Soon</span>
+                </div>
+              ) : isPaidCourse ? (
                 <div className="ot-cd-badge-pill" style={{ background: 'rgba(99, 102, 241, 0.25)', color: '#c7d2fe', border: '1px solid rgba(165, 180, 252, 0.4)', fontWeight: 800 }}>
                   <i className="fa-solid fa-gem" style={{ color: '#818cf8' }}></i>
                   <span>

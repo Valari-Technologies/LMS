@@ -125,7 +125,7 @@ public class UserService {
             existing.setProfileImage(req.profileImage().trim());
         }
         if (req.phoneNumber() != null && !req.phoneNumber().trim().isEmpty()) {
-            existing.setPhoneNumber(req.phoneNumber().trim());
+            existing.setPhoneNumber(com.onetutor.common.validation.PhoneNumberValidator.normalize(req.phoneNumber()));
         }
         if (req.dateOfBirth() != null) {
             existing.setDateOfBirth(req.dateOfBirth());

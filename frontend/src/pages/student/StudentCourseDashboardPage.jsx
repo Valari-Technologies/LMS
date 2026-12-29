@@ -477,6 +477,23 @@ export default function StudentCourseDashboardPage() {
 
       if (progressRes.status === 'fulfilled') {
         setProgress(progressRes.value);
+      } else {
+        // BUG-S07: a non-enrolled student previously saw the full dashboard (and
+        // other students' Top Performers) because this 403 was silently ignored.
+        // Redirect the same way the lesson player already does.
+        const code = progressRes.reason?.response?.data?.errorCode || '';
+        const status = progressRes.reason?.response?.status;
+        if (code === 'ENROLLMENT_REMOVED' || code === 'NOT_ENROLLED' || code === 'ENROLLMENT_REQUIRED' || status === 403) {
+          navigate('/student/my-courses', {
+            replace: true,
+            state: {
+              accessError: code === 'ENROLLMENT_REMOVED'
+                ? 'Your access to this course has been removed by an administrator.'
+                : 'You are not enrolled in this course.'
+            }
+          });
+          return;
+        }
       }
 
       if (liveRes.status === 'fulfilled') {

@@ -108,21 +108,27 @@ export function sanitizeEmailInput(value) {
   return value.replace(/[^A-Za-z0-9@._%+\- ]/g, '');
 }
 
+// Strips spaces/hyphens before checking format (BUG-S18) — a number already
+// stored with them (e.g. "+1 555 010 4477", a format later tightened) must
+// still validate, since the student didn't type those characters themselves.
+function normalizePhoneForCheck(value) {
+  return (value || '').trim().replace(/[\s-]/g, '');
+}
+
 export function isValidPhone(value) {
-  const trimmed = (value || '').trim();
-  if (trimmed.startsWith('+')) return E164_REGEX.test(trimmed);
-  return PHONE_REGEX.test(trimmed) && !isSyntheticPhonePattern(trimmed);
+  const normalized = normalizePhoneForCheck(value);
+  if (normalized.startsWith('+')) return E164_REGEX.test(normalized);
+  return PHONE_REGEX.test(normalized) && !isSyntheticPhonePattern(normalized);
 }
 
 // Live inline message to render under a phone field, red, while the user is
 // still typing — '' means no error to show.
 export function getPhoneError(value) {
-  const trimmed = (value || '').trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('+')) {
-    return E164_REGEX.test(trimmed) ? '' : 'Enter a valid international number, e.g. +14155552671.';
+  const digits = normalizePhoneForCheck(value);
+  if (!digits) return '';
+  if (digits.startsWith('+')) {
+    return E164_REGEX.test(digits) ? '' : 'Enter a valid international number, e.g. +14155552671.';
   }
-  const digits = trimmed;
   if (!/^\d+$/.test(digits)) return 'Phone number must contain digits only.';
   if (digits.length < 10) {
     const remaining = 10 - digits.length;
