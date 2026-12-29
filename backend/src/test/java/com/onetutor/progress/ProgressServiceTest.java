@@ -85,8 +85,8 @@ class ProgressServiceTest {
         ReflectionTestUtils.setField(student, "id", 7L);
 
         when(sectionRepository.findByCourseIdOrderByDisplayOrderAsc(1L)).thenReturn(List.of(section));
-        when(contentRepository.findAllByCourseIdOrdered(1L)).thenReturn(List.of(lesson));
-        when(assessmentRepository.findByContentId(111L)).thenReturn(Optional.empty());
+        lenient().when(contentRepository.findAllByCourseIdOrdered(1L)).thenReturn(List.of(lesson));
+        lenient().when(assessmentRepository.findByContentId(111L)).thenReturn(Optional.empty());
     }
 
     @Test
@@ -117,5 +117,32 @@ class ProgressServiceTest {
         assertEquals(1, resp.completedContents());
         assertEquals(100.0, resp.progressPercent(), 0.001);
         assertEquals(List.of(111L), resp.completedContentIds());
+    }
+
+    @Test
+    @DisplayName("CP-05: a course made entirely of NIL-type (media-free topic) lessons still counts them, instead of showing totalContents:0")
+    void nilTypeLesson_isStillCountedInTotals() {
+        Content nilLesson = new Content();
+        ReflectionTestUtils.setField(nilLesson, "id", 222L);
+        nilLesson.setTitle("Course Overview");
+        nilLesson.setContentType(ContentType.NIL);
+        nilLesson.setStatus(ContentStatus.active);
+        nilLesson.setSection(section);
+
+        when(contentRepository.findAllByCourseIdOrdered(1L)).thenReturn(List.of(nilLesson));
+        when(assessmentRepository.findByContentId(222L)).thenReturn(Optional.empty());
+
+        Progress progress = new Progress();
+        progress.setStudent(student);
+        progress.setContent(nilLesson);
+        progress.setCompleted(true);
+        progress.setProgressPercent(100);
+        when(progressRepository.findByStudentIdAndContentIdIn(7L, List.of(222L))).thenReturn(List.of(progress));
+
+        CourseProgressResponse resp = progressService.getCourseProgressForStudent(1L, 7L);
+
+        assertEquals(1, resp.totalContents(), "NIL-type lessons must still be counted in the total, not dropped");
+        assertEquals(1, resp.completedContents());
+        assertEquals(100.0, resp.progressPercent(), 0.001);
     }
 }

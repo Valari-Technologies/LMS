@@ -26,6 +26,7 @@ import { getAssessmentInfo } from '../../api/assessments';
 import { uploadUserMedia } from '../../api/media';
 import { VIDEO_QUALITY_OPTIONS, resolveMediaUrl } from '../../utils/mediaUtils';
 import { useSecureVideoPlayback } from '../../hooks/useSecureVideoPlayback';
+import DynamicVideoWatermark from '../../components/DynamicVideoWatermark';
 
 const SAVE_INTERVAL_MS = 8000; // persist every ~8s
 
@@ -700,7 +701,7 @@ export default function LearningPage() {
       !getYouTubeEmbedUrl(activeContent.mediaReference)
   );
 
-  useSecureVideoPlayback({
+  const { watermarkText } = useSecureVideoPlayback({
     videoRef,
     sourceRef: isActiveVideoLesson ? activeContent?.mediaReference : null,
     elementKey: activeContent?.id,
@@ -2216,6 +2217,10 @@ export default function LearningPage() {
                             updateActiveSubtitle(video.currentTime || 0);
                           }}
                         />
+
+                        {/* Per-student identity watermark (email + ID) so a leaked copy of
+                            this stream can be traced back to the account it was issued to. */}
+                        <DynamicVideoWatermark watermarkText={watermarkText} />
 
                         {/* YouTube-Style Closed Captions (Subtitles) */}
                         {subtitlesEnabled && activeSubtitleText && (

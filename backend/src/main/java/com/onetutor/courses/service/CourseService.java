@@ -325,6 +325,22 @@ public class CourseService {
         }
     }
 
+    /**
+     * Same readiness check as assertReadyToPublish, as a non-throwing query. Used at
+     * checkout time to stop a course from being purchased if it is already published
+     * (including a legacy/grandfathered row from before this check existed) but
+     * currently has no real content or no trainer — a published course must never be
+     * purchasable while it has nothing a student could actually study.
+     */
+    public boolean isReadyForPurchase(Course course) {
+        try {
+            assertReadyToPublish(course);
+            return true;
+        } catch (BadRequestException e) {
+            return false;
+        }
+    }
+
     @Transactional
     public CourseDetailResponse publish(Long id, User actor) {
         if (actor != null && actor.getRole() != UserRole.super_admin) {

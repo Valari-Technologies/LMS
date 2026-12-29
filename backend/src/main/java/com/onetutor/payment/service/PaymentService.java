@@ -48,6 +48,7 @@ public class PaymentService {
     private final NotificationService notificationService;
     private final UserRepository userRepository;
     private final com.onetutor.coupons.service.CouponService couponService;
+    private final com.onetutor.courses.service.CourseService courseService;
 
     public PaymentService(PaymentRepository paymentRepository,
                           CourseRepository courseRepository,
@@ -56,7 +57,8 @@ public class PaymentService {
                           AuditService auditService,
                           NotificationService notificationService,
                           UserRepository userRepository,
-                          com.onetutor.coupons.service.CouponService couponService) {
+                          com.onetutor.coupons.service.CouponService couponService,
+                          com.onetutor.courses.service.CourseService courseService) {
         this.paymentRepository = paymentRepository;
         this.courseRepository = courseRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -65,6 +67,7 @@ public class PaymentService {
         this.notificationService = notificationService;
         this.userRepository = userRepository;
         this.couponService = couponService;
+        this.courseService = courseService;
     }
 
     public static String normalizePlanType(String planType) {
@@ -112,6 +115,9 @@ public class PaymentService {
 
         if (course.getStatus() != CourseStatus.published) {
             throw new BadRequestException("COURSE_NOT_AVAILABLE", "Course is not published or currently accepting purchases.");
+        }
+        if (!courseService.isReadyForPurchase(course)) {
+            throw new BadRequestException("COURSE_NOT_AVAILABLE", "This course is not yet ready for enrollment. Please check back soon.");
         }
 
         String requestedPlanType = normalizePlanType(req.planType());

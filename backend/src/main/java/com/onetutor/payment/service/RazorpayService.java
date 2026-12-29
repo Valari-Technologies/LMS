@@ -58,6 +58,7 @@ public class RazorpayService {
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
     private final com.onetutor.coupons.service.CouponService couponService;
+    private final com.onetutor.courses.service.CourseService courseService;
     private final HttpClient httpClient;
 
     public RazorpayService(RazorpayProperties razorpayProperties,
@@ -69,7 +70,8 @@ public class RazorpayService {
                            NotificationService notificationService,
                            UserRepository userRepository,
                            ObjectMapper objectMapper,
-                           com.onetutor.coupons.service.CouponService couponService) {
+                           com.onetutor.coupons.service.CouponService couponService,
+                           com.onetutor.courses.service.CourseService courseService) {
         this.razorpayProperties = razorpayProperties;
         this.courseRepository = courseRepository;
         this.paymentRepository = paymentRepository;
@@ -80,6 +82,7 @@ public class RazorpayService {
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
         this.couponService = couponService;
+        this.courseService = courseService;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
@@ -119,6 +122,9 @@ public class RazorpayService {
 
         if (course.getStatus() != CourseStatus.published) {
             throw new BadRequestException("COURSE_NOT_AVAILABLE", "Course is not published or currently accepting purchases.");
+        }
+        if (!courseService.isReadyForPurchase(course)) {
+            throw new BadRequestException("COURSE_NOT_AVAILABLE", "This course is not yet ready for enrollment. Please check back soon.");
         }
 
         String requestedPlanType = PaymentService.normalizePlanType(req.planType());
@@ -196,6 +202,9 @@ public class RazorpayService {
 
         if (course.getStatus() != CourseStatus.published) {
             throw new BadRequestException("COURSE_NOT_AVAILABLE", "Course is not published or currently accepting purchases.");
+        }
+        if (!courseService.isReadyForPurchase(course)) {
+            throw new BadRequestException("COURSE_NOT_AVAILABLE", "This course is not yet ready for enrollment. Please check back soon.");
         }
 
         String requestedPlanType = PaymentService.normalizePlanType(req.planType());

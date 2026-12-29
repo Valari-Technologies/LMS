@@ -298,9 +298,14 @@ public class ProgressService {
 
         Set<Long> activeSectionIds = sections.stream().map(Section::getId).collect(Collectors.toSet());
 
+        // NIL-type content (a media-free curriculum topic) is still a real lesson a
+        // student opens and marks complete — see assertContentUnlocked, which only
+        // exempts it from *blocking* later lessons, not from counting at all. Dropping
+        // it from the total here caused "100% / 1 of 1" in the lesson player but
+        // "Completed 0" / totalContents:0 in My Learning for a course made up solely of
+        // NIL lessons (CP-05).
         List<Content> allContents = contentRepository.findAllByCourseIdOrdered(courseId).stream()
                 .filter(c -> c.getStatus() == ContentStatus.active && activeSectionIds.contains(c.getSection().getId()))
-                .filter(c -> c.getContentType() != ContentType.NIL)
                 .toList();
 
         Map<Long, List<Content>> bySection = allContents.stream()

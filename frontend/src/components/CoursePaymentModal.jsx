@@ -1,4 +1,4 @@
-import { useState, useEffect, useId, useMemo } from 'react';
+import { useState, useEffect, useId, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checkoutPayment, createRazorpayOrder, verifyRazorpayPayment } from '../api/payment';
 import { loadRazorpayScript } from '../utils/razorpayUtils';
@@ -30,6 +30,11 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
   const [availableCoupons, setAvailableCoupons] = useState([]);
   const [showMobileDetails, setShowMobileDetails] = useState(false);
 
+  const activePlanForPricing = selectedPlan || PLAN_DEFINITIONS.find(p => p.id === PLAN_TYPES.FULL_ACCESS);
+  const planPriceForCoupon = (activePlanForPricing && activePlanForPricing.price !== undefined)
+    ? Number(activePlanForPricing.price)
+    : (Number(course?.price) || 0);
+
   useEffect(() => {
     if (!isOpen) return;
     getAvailableCoupons()
@@ -48,6 +53,44 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
     }
   }, [initialCoupon, isOpen]);
 
+  // CP-08: an already-applied coupon's discount/finalPrice was computed against
+  // whichever plan's price was active at the moment it was applied. If the student
+  // then switches plans (different price) without reopening the modal, that discount
+  // becomes stale. Re-validate (or drop) it against the newly selected plan's price
+  // instead of continuing to show a number computed for the previous plan.
+  const prevPlanPriceRef = useRef(planPriceForCoupon);
+  useEffect(() => {
+    if (!isOpen) return;
+    if (prevPlanPriceRef.current === planPriceForCoupon) return;
+    prevPlanPriceRef.current = planPriceForCoupon;
+    setAppliedCoupon((current) => {
+      if (!current?.code || !course?.id) return current;
+      setCouponLoading(true);
+      validateCoupon(current.code, planPriceForCoupon, course.id)
+        .then((res) => {
+          if (!res.valid) {
+            setAppliedCoupon(null);
+            setCouponError(res.message || 'This coupon no longer applies to the selected plan.');
+            return;
+          }
+          setAppliedCoupon({
+            valid: true,
+            code: res.code,
+            discount: Number(res.discount),
+            finalPrice: Number(res.finalPrice),
+            label: res.discountType === 'PERCENTAGE' ? `${res.discountValue}% OFF` : `₹${res.discountValue} OFF`,
+            description: res.description
+          });
+        })
+        .catch(() => {
+          setAppliedCoupon(null);
+          setCouponError('Could not re-validate your coupon for the selected plan. Please re-apply it.');
+        })
+        .finally(() => setCouponLoading(false));
+      return current;
+    });
+  }, [planPriceForCoupon, isOpen, course?.id]);
+
   const suggestedCoupons = useMemo(() => {
     if (availableCoupons && availableCoupons.length > 0) {
       const filtered = availableCoupons.filter(c => {
@@ -62,10 +105,10 @@ export default function CoursePaymentModal({ course, batchId, isOpen, onClose, o
 
   if (!isOpen || !course) return null;
 
-  const activePlan = selectedPlan || PLAN_DEFINITIONS.find(p => p.id === PLAN_TYPES.FULL_ACCESS);
+  const activePlan = activePlanForPricing;
 
   const currencySymbol = course.currency === 'USD' ? '$' : course.currency === 'EUR' ? '€' : course.currency === 'GBP' ? '£' : '₹';
-  const originalPrice = (activePlan && activePlan.price !== undefined) ? Number(activePlan.price) : (Number(course.price) || 0);
+  const originalPrice = planPriceForCoupon;
   const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
   const finalPrice = appliedCoupon ? appliedCoupon.finalPrice : originalPrice;
   const formatPrice = (amt) => {

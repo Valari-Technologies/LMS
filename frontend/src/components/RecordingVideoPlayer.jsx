@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { resolveMediaUrl, VIDEO_QUALITY_OPTIONS } from '../utils/mediaUtils';
 import { clearPipRestoreData } from '../utils/pipManager';
 import { useSecureVideoPlayback } from '../hooks/useSecureVideoPlayback';
+import DynamicVideoWatermark from './DynamicVideoWatermark';
 
 function getYouTubeEmbedUrl(url) {
   if (!url) return null;
@@ -159,7 +160,7 @@ export default function RecordingVideoPlayer({
     toastTimerRef.current = setTimeout(() => setToastNotice(null), 2400);
   }, []);
 
-  useSecureVideoPlayback({
+  const { watermarkText } = useSecureVideoPlayback({
     videoRef,
     sourceRef: ytEmbedUrl ? null : url,
     elementKey: url,
@@ -759,6 +760,10 @@ export default function RecordingVideoPlayer({
           />
         )}
       </video>
+
+      {/* Per-student identity watermark (email + ID) so a leaked copy of this
+          recording can be traced back to the account it was issued to. */}
+      <DynamicVideoWatermark watermarkText={watermarkText} />
 
       {/* Closed Captions (Subtitles) Display (YouTube style overlay) */}
       {subtitlesEnabled && activeSubtitleText && (

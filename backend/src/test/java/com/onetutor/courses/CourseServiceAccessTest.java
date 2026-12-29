@@ -231,4 +231,28 @@ class CourseServiceAccessTest {
                 () -> courseService.publish(101L, superAdmin));
         assertEquals("COURSE_NO_TRAINER", ex.getCode());
     }
+
+    @Test
+    @DisplayName("isReadyForPurchase is false for an already-published course with no content or trainer (CP-03 grandfathered row)")
+    void isReadyForPurchase_falseForEmptyGrandfatheredCourse() {
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of());
+
+        assertFalse(courseService.isReadyForPurchase(publishedCourse));
+    }
+
+    @Test
+    @DisplayName("isReadyForPurchase is true once the published course has real content and a trainer-assigned batch")
+    void isReadyForPurchase_trueOnceStaffedAndContentAdded() {
+        com.onetutor.contents.entity.Content playableContent = new com.onetutor.contents.entity.Content();
+        playableContent.setContentType(com.onetutor.contents.entity.ContentType.VIDEO);
+        playableContent.setStatus(com.onetutor.contents.entity.ContentStatus.active);
+        playableContent.setMediaReference("secure-video://lesson/1");
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of(playableContent));
+
+        com.onetutor.batches.entity.Batch staffedBatch = new com.onetutor.batches.entity.Batch();
+        staffedBatch.setTrainer(admin);
+        when(batchRepository.findByCourseId(103L)).thenReturn(java.util.List.of(staffedBatch));
+
+        assertTrue(courseService.isReadyForPurchase(publishedCourse));
+    }
 }

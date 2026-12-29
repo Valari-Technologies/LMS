@@ -50,6 +50,7 @@ class PaymentUpgradeTest {
     @Mock private NotificationService notificationService;
     @Mock private UserRepository userRepository;
     @Mock private CouponService couponService;
+    @Mock private com.onetutor.courses.service.CourseService courseService;
 
     private PaymentService paymentService;
     private RazorpayService razorpayService;
@@ -58,10 +59,12 @@ class PaymentUpgradeTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(courseService.isReadyForPurchase(any())).thenReturn(true);
+
         paymentService = new PaymentService(
                 paymentRepository, courseRepository, enrollmentRepository,
                 enrollmentService, auditService, notificationService,
-                userRepository, couponService
+                userRepository, couponService, courseService
         );
 
         RazorpayProperties props = new RazorpayProperties();
@@ -72,7 +75,7 @@ class PaymentUpgradeTest {
         razorpayService = new RazorpayService(
                 props, courseRepository, paymentRepository, enrollmentRepository,
                 enrollmentService, auditService, notificationService,
-                userRepository, new ObjectMapper(), couponService
+                userRepository, new ObjectMapper(), couponService, courseService
         );
 
         student = new User();
@@ -180,7 +183,7 @@ class PaymentUpgradeTest {
         return new RazorpayService(
                 props, courseRepository, paymentRepository, enrollmentRepository,
                 enrollmentService, auditService, notificationService,
-                userRepository, new ObjectMapper(), couponService
+                userRepository, new ObjectMapper(), couponService, courseService
         );
     }
 
@@ -245,6 +248,28 @@ class PaymentUpgradeTest {
                         new RazorpayVerifyRequest(2L, null, 1.0, "INR", "order_real2", "pay_real2", signature, "FAKE999", "FULL_ACCESS"),
                         student));
         assertEquals("INVALID_COUPON", ex.getCode());
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CP-03: a published-but-empty/trainerless course cannot be purchased via Razorpay or free checkout")
+    void checkout_blockedForPublishedButNotReadyCourse() throws Exception {
+        when(courseService.isReadyForPurchase(course)).thenReturn(false);
+
+        RazorpayService service = configuredRazorpayService();
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(course));
+
+        com.onetutor.common.exceptions.BadRequestException razorpayEx = assertThrows(
+                com.onetutor.common.exceptions.BadRequestException.class,
+                () -> service.createOrder(new RazorpayOrderRequest(2L, null, null, "INR", null, "FULL_ACCESS"), student));
+        assertEquals("COURSE_NOT_AVAILABLE", razorpayEx.getCode());
+
+        com.onetutor.common.exceptions.BadRequestException checkoutEx = assertThrows(
+                com.onetutor.common.exceptions.BadRequestException.class,
+                () -> paymentService.processCheckout(
+                        new CheckoutRequest(2L, null, 0.0, "INR", "FREE_COUPON", null, null, "FREE100", 0.0, "FULL_ACCESS"),
+                        student));
+        assertEquals("COURSE_NOT_AVAILABLE", checkoutEx.getCode());
         verify(paymentRepository, never()).save(any());
     }
 }

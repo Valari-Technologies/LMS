@@ -831,23 +831,27 @@ public class LiveSessionService {
     }
 
     /**
-     * Resolves an internal secure-video descriptor for recordings hosted on Cloudinary/Media
-     * instead of exposing permanent CDN URLs in API payloads; external non-Cloudinary URLs
-     * (e.g. YouTube) pass through via SessionRecordingResponse fallback.
+     * Resolves an internal secure-video descriptor for a recording instead of exposing a
+     * permanent/raw storage URL in API payloads. Only a recognized external video platform
+     * link (YouTube/Vimeo, hosted and access-controlled by that platform, not by us) is ever
+     * allowed to pass through as-is; anything else — Cloudinary, a MediaAsset, or any other
+     * raw stored URL (e.g. pasted directly by an admin without going through Cloudinary) —
+     * must always go through the signed, session-bound secure-video pipeline. Defaulting to
+     * "secure unless recognized as external" (rather than the reverse) closes the gap where a
+     * recording stored via a plain, non-Cloudinary URL used to leak straight to the client.
      */
     private String resolvePlaybackUrl(SessionRecording r) {
         if (r == null || r.getId() == null) {
             return null;
         }
         String raw = r.getUrl();
-        boolean hasCloudinary = (r.getCloudinaryPublicId() != null && !r.getCloudinaryPublicId().isBlank())
-                || "authenticated".equalsIgnoreCase(r.getAccessMode())
-                || (raw != null && (raw.contains("cloudinary.com/") || raw.startsWith("cloudinary://")
-                || raw.contains("/media/files/") || raw.startsWith("secure-video://")));
-        if (hasCloudinary || r.getMediaAsset() != null) {
-            return "secure-video://recording/" + r.getId();
+        if (raw != null) {
+            String lower = raw.toLowerCase();
+            if (lower.contains("youtube.com") || lower.contains("youtu.be") || lower.contains("vimeo.com")) {
+                return null;
+            }
         }
-        return null;
+        return "secure-video://recording/" + r.getId();
     }
 
     public LiveSessionResponse toSessionResponseWithRatings(LiveSession s, String joinUrl, Boolean enrolled, User student, boolean includeAllRecordings) {

@@ -700,12 +700,15 @@ export default function StudentCourseDashboardPage() {
     }
   };
 
-  // Core metrics scoped strictly to this course:
+  // Core metrics scoped strictly to this course. Total/held/upcoming are all derived
+  // from the same courseSessions list with the same getLiveEffectiveStatus rule, so the
+  // three numbers can never disagree (CP-11: card used to mix this local list with the
+  // separate attendance-API session count/list, which could be out of sync).
   const upcomingLiveCount = upcomingSessions.length;
   const daysPresent = attendance?.attendedSessions ?? 0;
   const daysAbsent = attendance?.missedSessions ?? 0;
-  const totalLiveClassSessions = attendance?.sessions?.length || courseSessions.length || 0;
-  const totalHeldSessions = attendance?.totalSessions ?? 0;
+  const totalLiveClassSessions = courseSessions.length;
+  const totalHeldSessions = courseSessions.filter(s => getLiveEffectiveStatus(s) === 'completed').length;
   const attendancePercentage = attendance?.attendancePercentage ?? 0;
 
   // Calculate syllabus stats — sourced from the live-computed progress response, not re-derived here
@@ -1364,7 +1367,7 @@ export default function StudentCourseDashboardPage() {
                         <div>
                           <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Subtitles (CC)</div>
                           <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
-                            {selectedRecording.subtitleUrl ? 'English WebVTT' : 'Available on Player'}
+                            {selectedRecording.subtitleUrl ? 'English WebVTT' : 'Not Available'}
                           </div>
                         </div>
                       </div>
