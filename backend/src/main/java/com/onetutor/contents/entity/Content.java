@@ -127,6 +127,26 @@ public class Content {
     public String getAccessMode() { return accessMode; }
     public void setAccessMode(String accessMode) { this.accessMode = accessMode; }
 
+    private static final java.util.Set<String> VIDEO_FILE_FORMATS = java.util.Set.of(
+            "mp4", "webm", "ogg", "ogv", "mkv", "mov", "m3u8", "avi", "flv");
+
+    /**
+     * True whenever this lesson's underlying media is a playable video file, even if
+     * contentType was mis-set to something else (e.g. a video uploaded as DOWNLOAD,
+     * RESOURCE or EXTERNAL_LINK by mistake, or an imported/legacy row). Used to decide
+     * whether a lesson must go through the secure-video signed/token-gated pipeline
+     * instead of ever exposing a raw provider URL to the client.
+     */
+    public boolean isVideoBacked() {
+        if (contentType == ContentType.VIDEO) return true;
+        if (cloudinaryFormat != null && VIDEO_FILE_FORMATS.contains(cloudinaryFormat.toLowerCase())) return true;
+        if (mediaReference == null) return false;
+        String lower = mediaReference.toLowerCase();
+        if (lower.contains("cloudinary.com/") && lower.contains("/video/")) return true;
+        String withoutQuery = lower.split("\\?")[0];
+        return VIDEO_FILE_FORMATS.stream().anyMatch(ext -> withoutQuery.endsWith("." + ext));
+    }
+
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

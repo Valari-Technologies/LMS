@@ -536,7 +536,10 @@ public class ContentService {
 
     private String resolveExposedMediaReference(Content c) {
         String raw = c.getMediaReference();
-        if (c.getContentType() == ContentType.VIDEO && !isYouTubeUrl(raw)) {
+        if (isYouTubeUrl(raw)) {
+            return raw;
+        }
+        if (c.isVideoBacked()) {
             if ((raw != null && !raw.isBlank()) || (c.getCloudinaryPublicId() != null && !c.getCloudinaryPublicId().isBlank())) {
                 return "secure-video://lesson/" + c.getId();
             }

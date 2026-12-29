@@ -403,7 +403,7 @@ public class SecureVideoService {
         if (expectedCourseId != null && !actualCourseId.equals(expectedCourseId)) {
             throw new ForbiddenException("LESSON_COURSE_MISMATCH", "Requested lesson does not belong to this course");
         }
-        if (content.getContentType() != ContentType.VIDEO) {
+        if (!content.isVideoBacked()) {
             throw new BadRequestException("NOT_A_VIDEO_LESSON", "Requested lesson does not contain video playback");
         }
 

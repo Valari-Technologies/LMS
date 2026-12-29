@@ -15,7 +15,6 @@ import com.onetutor.common.Paging;
 import com.onetutor.common.email.EmailDeliverabilityChecker;
 import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.ForbiddenException;
-import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.common.exceptions.TooManyRequestsException;
 import com.onetutor.common.exceptions.UnauthorizedException;
 import com.onetutor.config.JwtProperties;
@@ -167,7 +166,10 @@ class QaHardeningTest {
     }
 
     @Test
-    void forgotPasswordOtpRejectsNonExistentEmailBeforeIssuingOtp() {
+    void forgotPasswordOtpReturnsGenericResponseForNonExistentEmailWithoutIssuingOtp() {
+        // A non-existent email must get the SAME generic response as a real one (no
+        // NotFoundException/404), so the endpoint can't be used to enumerate which
+        // emails have an account (BUG-S12) -- but no OTP is actually generated or sent.
         JwtProperties props = new JwtProperties();
         props.setSecret("onetutor-test-secret-key-must-be-at-least-32-bytes-long");
         props.setAccessExpirationMs(900_000L);
@@ -182,9 +184,8 @@ class QaHardeningTest {
 
         when(userRepository.findByEmail("missing@gmail.com")).thenReturn(Optional.empty());
 
-        NotFoundException ex = assertThrows(NotFoundException.class,
-                () -> realAuthService.sendPasswordResetOtp("missing@gmail.com"));
-        assertEquals("USER_NOT_FOUND", ex.getCode());
+        var resp = realAuthService.sendPasswordResetOtp("missing@gmail.com");
+        assertEquals("If an account exists for this email, we've sent a password reset code.", resp.message());
         verifyNoInteractions(emailOtpRepository);
         verifyNoInteractions(emailService);
     }

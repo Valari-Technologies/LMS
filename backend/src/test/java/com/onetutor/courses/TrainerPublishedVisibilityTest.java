@@ -80,7 +80,7 @@ class TrainerPublishedVisibilityTest {
         courseService = new CourseService(
                 courseRepository, sectionRepository, contentRepository, resourceRepository,
                 categoryService, auditService, enrollmentRepository, userRepository,
-                notificationService, new ObjectMapper(), trainerScopeService
+                notificationService, new ObjectMapper(), trainerScopeService, batchRepository
         );
         batchService = new BatchService(
                 batchRepository, courseRepository, enrollmentRepository, userRepository,

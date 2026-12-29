@@ -352,6 +352,72 @@ class SecureVideoSecurityTest {
     }
 
     @Test
+    @DisplayName("A lesson video mis-typed as DOWNLOAD/RESOURCE/EXTERNAL_LINK is still secured, never exposed raw")
+    void misTypedVideoLessonStillSecured() throws Exception {
+        // A video file that got tagged with the wrong contentType (admin mistake, or a
+        // legacy/imported row) must not bypass the secure-video pipeline just because
+        // contentType != VIDEO.
+        Content misTyped = new Content();
+        ReflectionTestUtils.setField(misTyped, "id", 301L);
+        misTyped.setSection(section);
+        misTyped.setTitle("Accidentally Tagged As Download");
+        misTyped.setContentType(ContentType.DOWNLOAD);
+        misTyped.setStatus(ContentStatus.active);
+        misTyped.setCloudinaryPublicId("onetutor/videos/lesson_301");
+        misTyped.setCloudinaryFormat("mp4");
+        misTyped.setAccessMode("authenticated");
+        misTyped.setMediaReference("cloudinary://authenticated/onetutor/videos/lesson_301");
+
+        ResourceRepository resourceRepo = mock(ResourceRepository.class);
+        ContentResourceRepository contentResRepo = mock(ContentResourceRepository.class);
+        when(resourceRepo.findByContentIdOrderByDisplayOrderAsc(301L)).thenReturn(List.of());
+        when(contentResRepo.findByContentIdOrderByDisplayOrderAsc(301L)).thenReturn(List.of());
+        ContentService contentService = new ContentService(
+                contentRepository,
+                resourceRepo,
+                contentResRepo,
+                mediaAssetRepository,
+                mock(SectionRepository.class),
+                mock(CourseRepository.class),
+                mock(com.onetutor.audit.service.AuditService.class),
+                mock(com.onetutor.subtitles.service.SubtitleService.class),
+                trainerScopeService
+        );
+
+        // 1. Never exposed as a raw/public link to the client
+        String exposedRef = contentService.toResponse(misTyped).mediaReference();
+        assertEquals("secure-video://lesson/301", exposedRef);
+        assertFalse(exposedRef.contains("cloudinary.com"));
+
+        // 2. Still actually playable through the real signed/token-gated pipeline for an
+        //    enrolled student, rather than failing closed as "not a video lesson" forever.
+        Enrollment enrollment = new Enrollment();
+        enrollment.setStatus(EnrollmentStatus.active);
+        enrollment.setPlanType("FULL_ACCESS");
+
+        when(userRepository.findById(42L)).thenReturn(Optional.of(enrolledStudent));
+        when(contentRepository.findById(301L)).thenReturn(Optional.of(misTyped));
+        when(enrollmentRepository.findByStudentIdAndCourseId(42L, 10L)).thenReturn(Optional.of(enrollment));
+        when(enrollmentRepository.findByStudentIdAndCourseIdAndStatus(42L, 10L, EnrollmentStatus.active))
+                .thenReturn(Optional.of(enrollment));
+
+        SecureVideoAuthorizationResponse resp = secureVideoService.authorizeLessonVideo(301L, 10L, enrolledStudent);
+        assertNotNull(resp.playbackToken());
+        assertTrue(resp.hlsUrl().endsWith("/master.m3u8"));
+
+        // 3. A non-video lesson (genuinely no playable media) still correctly fails closed
+        Content textLesson = new Content();
+        ReflectionTestUtils.setField(textLesson, "id", 302L);
+        textLesson.setSection(section);
+        textLesson.setContentType(ContentType.DOWNLOAD);
+        textLesson.setStatus(ContentStatus.active);
+        textLesson.setMediaReference("/api/v1/media/files/999");
+        when(contentRepository.findById(302L)).thenReturn(Optional.of(textLesson));
+        assertThrows(com.onetutor.common.exceptions.BadRequestException.class,
+                () -> secureVideoService.authorizeLessonVideo(302L, 10L, enrolledStudent));
+    }
+
+    @Test
     @DisplayName("Playback token stops working immediately after student logs out")
     void playbackAfterLogoutRejected() {
         Enrollment enrollment = new Enrollment();

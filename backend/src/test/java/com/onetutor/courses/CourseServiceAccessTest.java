@@ -45,6 +45,7 @@ class CourseServiceAccessTest {
     @Mock private UserRepository userRepository;
     @Mock private NotificationService notificationService;
     @Mock private com.onetutor.batches.service.TrainerScopeService trainerScopeService;
+    @Mock private com.onetutor.batches.repository.BatchRepository batchRepository;
 
     private CourseService courseService;
     private Course draftCourse;
@@ -66,7 +67,8 @@ class CourseServiceAccessTest {
                 userRepository,
                 notificationService,
                 new ObjectMapper(),
-                trainerScopeService
+                trainerScopeService,
+                batchRepository
         );
 
         student = new User();
@@ -173,7 +175,60 @@ class CourseServiceAccessTest {
 
         when(courseRepository.findById(101L)).thenReturn(Optional.of(draftCourse));
         when(sectionRepository.countByCourseId(101L)).thenReturn(1L);
+
+        com.onetutor.contents.entity.Content playableContent = new com.onetutor.contents.entity.Content();
+        playableContent.setContentType(com.onetutor.contents.entity.ContentType.VIDEO);
+        playableContent.setStatus(com.onetutor.contents.entity.ContentStatus.active);
+        playableContent.setMediaReference("secure-video://lesson/1");
+        when(contentRepository.findAllByCourseIdOrdered(101L)).thenReturn(java.util.List.of(playableContent));
+
+        com.onetutor.batches.entity.Batch staffedBatch = new com.onetutor.batches.entity.Batch();
+        staffedBatch.setTrainer(admin);
+        when(batchRepository.findByCourseId(101L)).thenReturn(java.util.List.of(staffedBatch));
+
         CourseDetailResponse published = courseService.publish(101L, superAdmin);
         assertEquals("published", published.status().toLowerCase());
+    }
+
+    @Test
+    @DisplayName("Publishing a course with no playable lesson content is blocked, even with a staffed batch")
+    void publish_blockedWhenNoPlayableContent() {
+        User superAdmin = new User();
+        ReflectionTestUtils.setField(superAdmin, "id", 2L);
+        superAdmin.setRole(UserRole.super_admin);
+
+        when(courseRepository.findById(101L)).thenReturn(Optional.of(draftCourse));
+        when(sectionRepository.countByCourseId(101L)).thenReturn(1L);
+        when(contentRepository.findAllByCourseIdOrdered(101L)).thenReturn(java.util.List.of());
+
+        com.onetutor.common.exceptions.BadRequestException ex = assertThrows(
+                com.onetutor.common.exceptions.BadRequestException.class,
+                () -> courseService.publish(101L, superAdmin));
+        assertEquals("COURSE_NO_PLAYABLE_CONTENT", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("Publishing a course with playable content but no trainer-assigned batch is blocked")
+    void publish_blockedWhenNoTrainerAssigned() {
+        User superAdmin = new User();
+        ReflectionTestUtils.setField(superAdmin, "id", 2L);
+        superAdmin.setRole(UserRole.super_admin);
+
+        when(courseRepository.findById(101L)).thenReturn(Optional.of(draftCourse));
+        when(sectionRepository.countByCourseId(101L)).thenReturn(1L);
+
+        com.onetutor.contents.entity.Content playableContent = new com.onetutor.contents.entity.Content();
+        playableContent.setContentType(com.onetutor.contents.entity.ContentType.VIDEO);
+        playableContent.setStatus(com.onetutor.contents.entity.ContentStatus.active);
+        playableContent.setMediaReference("secure-video://lesson/1");
+        when(contentRepository.findAllByCourseIdOrdered(101L)).thenReturn(java.util.List.of(playableContent));
+
+        com.onetutor.batches.entity.Batch unstaffedBatch = new com.onetutor.batches.entity.Batch();
+        when(batchRepository.findByCourseId(101L)).thenReturn(java.util.List.of(unstaffedBatch));
+
+        com.onetutor.common.exceptions.BadRequestException ex = assertThrows(
+                com.onetutor.common.exceptions.BadRequestException.class,
+                () -> courseService.publish(101L, superAdmin));
+        assertEquals("COURSE_NO_TRAINER", ex.getCode());
     }
 }

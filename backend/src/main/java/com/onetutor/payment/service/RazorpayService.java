@@ -85,6 +85,30 @@ public class RazorpayService {
                 .build();
     }
 
+    /**
+     * The price actually charged must always be computed here from the course's own
+     * price plus a server-validated coupon — never trusted from the client (req.amount()),
+     * otherwise a student could set an arbitrary amount for the Razorpay order/verification
+     * and pay a fraction of a real course's price. Mirrors the same validation
+     * PaymentService.processCheckout already applies to its free/fully-coupon-covered path.
+     */
+    private Double resolveServerSidePrice(Course course, String couponCode, User student) {
+        double originalPrice = course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0;
+        if (originalPrice <= 0) {
+            return 0.0;
+        }
+        if (couponCode == null || couponCode.isBlank()) {
+            return originalPrice;
+        }
+        var couponResult = couponService.validateCoupon(
+                new com.onetutor.coupons.dto.CouponValidateRequest(couponCode, java.math.BigDecimal.valueOf(originalPrice), course.getId()),
+                student);
+        if (!couponResult.valid()) {
+            throw new BadRequestException("INVALID_COUPON", couponResult.message() != null ? couponResult.message() : "Invalid or inapplicable coupon.");
+        }
+        return couponResult.finalPrice() != null ? couponResult.finalPrice().doubleValue() : originalPrice;
+    }
+
     public RazorpayOrderResponse createOrder(RazorpayOrderRequest req, User student) {
         if (student == null) {
             throw new BadRequestException("AUTH_REQUIRED", "Student authentication required for checkout");
@@ -105,9 +129,7 @@ public class RazorpayService {
             PaymentService.resolvePlanForPurchase(existingEnrollment.getPlanType(), requestedPlanType);
         }
 
-        Double amount = (req.amount() != null && req.amount() >= 0)
-                ? req.amount()
-                : (course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0);
+        Double amount = resolveServerSidePrice(course, req.couponCode(), student);
 
         String currency = (req.currency() != null && !req.currency().isBlank())
                 ? req.currency().toUpperCase()
@@ -202,9 +224,7 @@ public class RazorpayService {
             throw new BadRequestException("INVALID_SIGNATURE", "Razorpay signature verification failed. Transaction cannot be validated.");
         }
 
-        Double amount = (req.amount() != null && req.amount() >= 0)
-                ? req.amount()
-                : (course.getPriceDouble() > 0 ? course.getPriceDouble() : 0.0);
+        Double amount = resolveServerSidePrice(course, req.couponCode(), student);
 
         String currency = (req.currency() != null && !req.currency().isBlank())
                 ? req.currency().toUpperCase()

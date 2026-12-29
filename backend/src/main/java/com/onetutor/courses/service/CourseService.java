@@ -1,6 +1,7 @@
 package com.onetutor.courses.service;
 
 import com.onetutor.audit.service.AuditService;
+import com.onetutor.batches.repository.BatchRepository;
 import com.onetutor.categories.entity.Category;
 import com.onetutor.categories.service.CategoryService;
 import com.onetutor.common.PageResponse;
@@ -8,6 +9,8 @@ import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ForbiddenException;
 import com.onetutor.common.exceptions.NotFoundException;
 import com.onetutor.contents.entity.Content;
+import com.onetutor.contents.entity.ContentStatus;
+import com.onetutor.contents.entity.ContentType;
 import com.onetutor.contents.entity.Resource;
 import com.onetutor.contents.repository.ContentRepository;
 import com.onetutor.contents.repository.ResourceRepository;
@@ -51,6 +54,7 @@ public class CourseService {
     private final com.onetutor.notifications.service.NotificationService notificationService;
     private final ObjectMapper objectMapper;
     private final com.onetutor.batches.service.TrainerScopeService trainerScopeService;
+    private final BatchRepository batchRepository;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -64,7 +68,8 @@ public class CourseService {
                           com.onetutor.users.repository.UserRepository userRepository,
                           com.onetutor.notifications.service.NotificationService notificationService,
                           ObjectMapper objectMapper,
-                          com.onetutor.batches.service.TrainerScopeService trainerScopeService) {
+                          com.onetutor.batches.service.TrainerScopeService trainerScopeService,
+                          BatchRepository batchRepository) {
         this.courseRepository = courseRepository;
         this.sectionRepository = sectionRepository;
         this.contentRepository = contentRepository;
@@ -73,6 +78,7 @@ public class CourseService {
         this.auditService = auditService;
         this.enrollmentRepository = enrollmentRepository;
         this.userRepository = userRepository;
+        this.batchRepository = batchRepository;
         this.notificationService = notificationService;
         this.objectMapper = objectMapper;
         this.trainerScopeService = trainerScopeService;
@@ -246,6 +252,7 @@ public class CourseService {
         entityManager.clear();
 
         course = findOrThrow(id);
+        assertReadyToPublish(course);
         course.setPendingApproval(false);
         course.setPendingEdits(null);
         course.setStatus(CourseStatus.published);
@@ -296,6 +303,28 @@ public class CourseService {
         return toDetail(course);
     }
 
+    /**
+     * A course must have at least one real, playable lesson (not just an empty
+     * section, and not just NIL/placeholder content with no media) and at least one
+     * batch with a trainer assigned before it can go live and become purchasable.
+     */
+    private void assertReadyToPublish(Course course) {
+        boolean hasPlayableContent = contentRepository.findAllByCourseIdOrdered(course.getId()).stream()
+                .anyMatch(c -> c.getStatus() == ContentStatus.active
+                        && c.getContentType() != ContentType.NIL
+                        && c.getMediaReference() != null && !c.getMediaReference().isBlank());
+        if (!hasPlayableContent) {
+            throw new BadRequestException("COURSE_NO_PLAYABLE_CONTENT",
+                    "Add at least one lesson with a video, document, or other real content before publishing");
+        }
+        boolean hasTrainerAssigned = batchRepository.findByCourseId(course.getId()).stream()
+                .anyMatch(b -> b.getTrainer() != null);
+        if (!hasTrainerAssigned) {
+            throw new BadRequestException("COURSE_NO_TRAINER",
+                    "Assign a trainer to at least one batch before publishing");
+        }
+    }
+
     @Transactional
     public CourseDetailResponse publish(Long id, User actor) {
         if (actor != null && actor.getRole() != UserRole.super_admin) {
@@ -305,6 +334,7 @@ public class CourseService {
         if (sectionRepository.countByCourseId(id) == 0) {
             throw new BadRequestException("COURSE_EMPTY", "Add at least one section before publishing");
         }
+        assertReadyToPublish(course);
         if (course.isPendingApproval()) {
             return approveEdits(id, actor);
         }
