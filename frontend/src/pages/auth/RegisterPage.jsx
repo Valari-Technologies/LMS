@@ -305,7 +305,7 @@ export default function RegisterPage() {
                         value={form.phoneNumber}
                         onChange={handleChange}
                         onBlur={() => markTouched('phoneNumber')}
-                        maxLength={10}
+                        maxLength={16}
                         required
                       />
                       {touched.phoneNumber && getPhoneError(form.phoneNumber) && (

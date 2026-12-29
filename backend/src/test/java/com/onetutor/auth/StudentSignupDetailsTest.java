@@ -187,6 +187,32 @@ class StudentSignupDetailsTest {
     }
 
     @Test
+    @org.junit.jupiter.api.DisplayName("CP-12: a Google display name containing HTML-like tags is sanitized before being stored (this path has no @Pattern DTO validation)")
+    void loginWithGoogle_sanitizesTaggedDisplayName() {
+        when(userRepository.findByEmail("qa@gmail.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("random-hash");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            if (u.getId() == null) ReflectionTestUtils.setField(u, "id", 404L);
+            return u;
+        });
+        when(jwtService.generateAccessToken(any(User.class))).thenReturn("google-jwt");
+        when(jwtService.getRefreshExpirationMs()).thenReturn(604800000L);
+        when(jwtService.getAccessExpirationSeconds()).thenReturn(900L);
+
+        LocalDate dob = LocalDate.of(2001, 11, 22);
+        AuthResponse response = authService.loginWithGoogle(
+                new GoogleAuthRequest(null, "qa@gmail.com", "<i>Meera</i> QA", null, "+91 91234 56789", dob)
+        );
+
+        assertEquals("Meera QA", response.user().name());
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository, atLeastOnce()).save(userCaptor.capture());
+        assertEquals("Meera QA", userCaptor.getValue().getName());
+    }
+
+    @Test
     void loginWithGoogle_existingStudentLogsInDirectlyWithoutReprompting() {
         User existing = new User();
         ReflectionTestUtils.setField(existing, "id", 303L);

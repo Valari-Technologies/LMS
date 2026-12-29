@@ -14,6 +14,10 @@ const SIX_IDENTICAL_RUN_REGEX = /(\d)\1{5,}/;
 const ALTERNATING_PAIR_RUN_REGEX = /(\d)(\d)\1\2\1\2/;
 const TRIPLE_CYCLE_REGEX = /^(\d{3})\1{2,}\d?$/;
 const HALVED_REPEAT_REGEX = /^(\d{5})\1$/;
+// E.164 international format (a leading '+', country code, subscriber number) — accepted
+// alongside the bare 10-digit Indian form so a student with a non-Indian number (N2) can
+// still save their profile, kept in sync with PhoneNumberValidator.java on the backend.
+const E164_REGEX = /^\+[1-9]\d{7,14}$/;
 
 function hasSequentialDigitRun(digits, minLen = 7, wrappedMinLen = 9) {
   let asc = 1;
@@ -82,11 +86,15 @@ export function sanitizeNameInput(value) {
   return value.replace(/[^A-Za-zÀ-ɏ\s'.\-]/g, '');
 }
 
-// Digits only, capped at 10 — a +91/country-code prefix, spaces, hyphens etc.
-// are stripped rather than allowed, so the field can never hold more than a
-// plain 10-digit mobile number.
+// A leading '+' (international format) keeps the country code and up to 15 digits
+// after it (E.164's max length); otherwise digits only, capped at 10 (plain Indian
+// mobile number) — spaces/hyphens are stripped either way.
 export function sanitizePhoneInput(value) {
   if (!value) return value;
+  const trimmed = value.trimStart();
+  if (trimmed.startsWith('+')) {
+    return '+' + trimmed.slice(1).replace(/[^0-9]/g, '').slice(0, 15);
+  }
   return value.replace(/[^0-9]/g, '').slice(0, 10);
 }
 
@@ -101,15 +109,20 @@ export function sanitizeEmailInput(value) {
 }
 
 export function isValidPhone(value) {
-  const digits = (value || '').trim();
-  return PHONE_REGEX.test(digits) && !isSyntheticPhonePattern(digits);
+  const trimmed = (value || '').trim();
+  if (trimmed.startsWith('+')) return E164_REGEX.test(trimmed);
+  return PHONE_REGEX.test(trimmed) && !isSyntheticPhonePattern(trimmed);
 }
 
 // Live inline message to render under a phone field, red, while the user is
 // still typing — '' means no error to show.
 export function getPhoneError(value) {
-  const digits = (value || '').trim();
-  if (!digits) return '';
+  const trimmed = (value || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('+')) {
+    return E164_REGEX.test(trimmed) ? '' : 'Enter a valid international number, e.g. +14155552671.';
+  }
+  const digits = trimmed;
   if (!/^\d+$/.test(digits)) return 'Phone number must contain digits only.';
   if (digits.length < 10) {
     const remaining = 10 - digits.length;
@@ -364,7 +377,7 @@ export default function GoogleSignupCompletionForm({
           value={phoneNumber}
           onChange={(e) => setPhoneNumber(sanitizePhoneInput(e.target.value))}
           onBlur={() => markTouched('phoneNumber')}
-          maxLength={10}
+          maxLength={16}
           required
         />
         {touched.phoneNumber && getPhoneError(phoneNumber) && (

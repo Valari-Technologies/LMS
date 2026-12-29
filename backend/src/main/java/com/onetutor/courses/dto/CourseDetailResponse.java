@@ -32,7 +32,8 @@ public record CourseDetailResponse(
         String currency,
         String subscriptionPeriod,
         String sellingPlans,
-        String courseType
+        String courseType,
+        boolean enrollable
 ) {
     public CourseDetailResponse(
             Long id, String name, String shortDesc, String description,
@@ -50,6 +51,6 @@ public record CourseDetailResponse(
              sequentialVideoEnabled, requireVideoCompletion, sequentialLessonUnlocking,
              pauseOnTabInactive, videoCompletionThreshold, progressSaveInterval,
              pendingApproval, pendingEdits, createdAt, updatedAt,
-             "free", 0.0, "INR", "lifetime", null, "live");
+             "free", 0.0, "INR", "lifetime", null, "live", true);
     }
 }

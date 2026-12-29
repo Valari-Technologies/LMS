@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { resolveMediaUrl, VIDEO_QUALITY_OPTIONS } from '../utils/mediaUtils';
 import { clearPipRestoreData } from '../utils/pipManager';
 import { useSecureVideoPlayback } from '../hooks/useSecureVideoPlayback';
+import { RECORDING_WATCHED_THRESHOLD } from '../utils/recordingResources';
 
 function getYouTubeEmbedUrl(url) {
   if (!url) return null;
@@ -95,6 +96,7 @@ export default function RecordingVideoPlayer({
   onPrev,
   onNext,
   onDurationDetected,
+  onWatchedComplete,
   originUrl,
   onRestore,
   recordingData,
@@ -110,6 +112,7 @@ export default function RecordingVideoPlayer({
   const topQualityMenuRef = useRef(null);
   const pendingQualityRestoreRef = useRef(null);
   const isScrubbingRef = useRef(false);
+  const watchedFiredRef = useRef(false);
 
   // Playback states
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
@@ -205,6 +208,11 @@ export default function RecordingVideoPlayer({
   useEffect(() => {
     clearPipRestoreData();
   }, []);
+
+  // CP-09: let the watched-completion check fire again for a newly opened recording.
+  useEffect(() => {
+    watchedFiredRef.current = false;
+  }, [url]);
 
   // Load and parse VTT subtitles if available
   useEffect(() => {
@@ -662,6 +670,14 @@ export default function RecordingVideoPlayer({
           const curTime = e.target.currentTime;
           setVideoCurrentTime(curTime);
           updateActiveSubtitle(curTime);
+          // CP-09: a recording's "watched" tick must reflect actual watch time, not just
+          // that the student currently has it open — fire once per recording, here, the
+          // first time real playback crosses the threshold.
+          const dur = e.target.duration;
+          if (!watchedFiredRef.current && dur > 0 && curTime / dur >= RECORDING_WATCHED_THRESHOLD) {
+            watchedFiredRef.current = true;
+            onWatchedComplete?.();
+          }
         }}
         onWaiting={() => setIsVideoBuffering(true)}
         onPlaying={() => {
@@ -683,6 +699,10 @@ export default function RecordingVideoPlayer({
           setIsVideoPlaying(false);
           setIsVideoBuffering(false);
           setShowControls(true);
+          if (!watchedFiredRef.current) {
+            watchedFiredRef.current = true;
+            onWatchedComplete?.();
+          }
         }}
         onError={(e) => {
           console.warn('Video stream error, falling back to original quality:', e);

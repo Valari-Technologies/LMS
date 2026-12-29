@@ -6,9 +6,13 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.util.regex.Pattern;
 
 /**
- * Validates Indian 10-digit mobile numbers ([6-9]XXXXXXXXX) and rejects
+ * Validates Indian 10-digit mobile numbers ([6-9]XXXXXXXXX), rejecting
  * obvious synthetic/keyboard-mash inputs (repeated digits, alternating pairs,
- * repeating 3/5-digit cycles, and 6+ digit ascending/descending sequences).
+ * repeating 3/5-digit cycles, and 6+ digit ascending/descending sequences), and
+ * also accepts E.164-format international numbers (a leading '+' followed by
+ * the country code and subscriber number, e.g. "+14155552671") since this
+ * platform has students outside India (N2) and has no India-only SMS/OTP
+ * dependency on the stored value (OTP delivery here is email-based).
  */
 public class PhoneNumberValidator implements ConstraintValidator<ValidPhoneNumber, String> {
 
@@ -17,6 +21,7 @@ public class PhoneNumberValidator implements ConstraintValidator<ValidPhoneNumbe
     private static final Pattern ALTERNATING_PAIR_RUN = Pattern.compile("(\\d)(\\d)\\1\\2\\1\\2");
     private static final Pattern TRIPLE_CYCLE = Pattern.compile("^(\\d{3})\\1{2,}\\d?$");
     private static final Pattern HALVED_REPEAT = Pattern.compile("^(\\d{5})\\1$");
+    private static final Pattern E164_REGEX = Pattern.compile("^\\+[1-9]\\d{7,14}$");
 
     private boolean allowBlank;
 
@@ -30,7 +35,18 @@ public class PhoneNumberValidator implements ConstraintValidator<ValidPhoneNumbe
         if (value == null || value.isBlank()) {
             return allowBlank;
         }
-        return isValidIndianMobile(value.trim());
+        return isValidPhoneNumber(value.trim());
+    }
+
+    public static boolean isValidPhoneNumber(String value) {
+        if (value == null) {
+            return false;
+        }
+        String trimmed = value.trim();
+        if (trimmed.startsWith("+")) {
+            return E164_REGEX.matcher(trimmed).matches();
+        }
+        return isValidIndianMobile(trimmed);
     }
 
     public static boolean isValidIndianMobile(String digits) {

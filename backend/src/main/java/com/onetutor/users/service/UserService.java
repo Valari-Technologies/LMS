@@ -11,6 +11,7 @@ import com.onetutor.common.PageResponse;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ForbiddenException;
 import com.onetutor.common.exceptions.NotFoundException;
+import com.onetutor.common.validation.NameSanitizer;
 import com.onetutor.enrollment.repository.EnrollmentRepository;
 import com.onetutor.live.entity.LiveSessionAttendance;
 import com.onetutor.live.repository.LiveSessionAttendanceRepository;
@@ -118,7 +119,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User not found"));
 
         if (req.name() != null && !req.name().isBlank()) {
-            existing.setName(req.name().trim());
+            existing.setName(NameSanitizer.sanitize(req.name().trim()));
         }
         if (req.profileImage() != null) {
             existing.setProfileImage(req.profileImage().trim());
@@ -491,7 +492,7 @@ public class UserService {
             throw new BadRequestException("EMAIL_IN_USE", "An account with this email already exists");
         }
         User admin = new User();
-        admin.setName(req.name().trim());
+        admin.setName(NameSanitizer.sanitize(req.name().trim()));
         admin.setEmail(req.email().toLowerCase().trim());
         admin.setPasswordHash(passwordEncoder.encode(req.password()));
 

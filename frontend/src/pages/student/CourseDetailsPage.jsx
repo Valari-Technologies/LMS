@@ -423,6 +423,10 @@ export default function CourseDetailsPage() {
   // Course is only considered full if batches are used (Live Courses) and all of them are full/closed
   const isBatchFull = hasBatches ? !batches.some(b => isBatchEnrollable(b)) : false;
   const isPublished = !course?.status || course.status.toLowerCase() === 'published';
+  // Single source of truth with checkout: the backend's isReadyForPurchase flag
+  // (N1 — a published-but-not-ready course must never show Enroll Now/a price,
+  // since checkout would reject it anyway).
+  const isEnrollable = course?.enrollable !== false;
   const isPaidCourse = (course?.pricingType === 'subscription' || course?.pricingType === 'paid') && Number(course?.price) > 0;
   const isLifetimeAccess = course?.subscriptionPeriod === 'lifetime' || course?.subscriptionPeriod === 'one-time' || course?.pricingType === 'paid';
   const isRecurringSubscription = (course?.pricingType === 'subscription') && !isLifetimeAccess;
@@ -2355,7 +2359,7 @@ export default function CourseDetailsPage() {
                   onClick={() => {
                     if (isEnrolled) {
                       navigate(getCourseLaunchPath(course));
-                    } else if (!isBatchFull) {
+                    } else if (!isBatchFull && isEnrollable) {
                       if (isPaidCourse) {
                         if (!user) {
                           navigate(`/login?redirect=${encodeURIComponent(`/student/courses/${id}`)}`);
@@ -2367,8 +2371,8 @@ export default function CourseDetailsPage() {
                       }
                     }
                   }}
-                  title={isEnrolled ? 'Resume Learning' : isPaidCourse ? 'Buy / Subscribe' : 'Enroll Now'}
-                  style={!isEnrolled && isBatchFull ? { opacity: 0.6, cursor: 'not-allowed', background: '#94a3b8' } : {}}
+                  title={isEnrolled ? 'Resume Learning' : !isEnrollable ? 'Not available for enrollment yet' : isPaidCourse ? 'Buy / Subscribe' : 'Enroll Now'}
+                  style={!isEnrolled && (isBatchFull || !isEnrollable) ? { opacity: 0.6, cursor: 'not-allowed', background: '#94a3b8' } : {}}
                 >
                   <i className="fa-solid fa-play"></i>
                 </div>
@@ -2383,6 +2387,14 @@ export default function CourseDetailsPage() {
                       <span style={{ fontSize: '0.85rem', color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                         <i className="fa-solid fa-shield-check"></i>
                         Active Student
+                      </span>
+                    </>
+                  ) : !isEnrollable ? (
+                    <>
+                      <span>Not Yet Available</span>
+                      <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <i className="fa-solid fa-clock"></i>
+                        Coming Soon
                       </span>
                     </>
                   ) : isPaidCourse ? (
@@ -2429,7 +2441,7 @@ export default function CourseDetailsPage() {
                 </div>
 
                 {/* 3 Course Selling Plans / Tiers Selector */}
-                {isPaidCourse && availablePlans.length > 0 && (
+                {isPaidCourse && isEnrollable && availablePlans.length > 0 && (
                   <div style={{ marginBottom: '18px', marginTop: '14px' }}>
                     <div style={{
                       display: 'flex',
@@ -2860,7 +2872,7 @@ export default function CourseDetailsPage() {
                       <span>Go to Course</span>
                     </button>
                   )
-                ) : !isPublished ? (
+                ) : !isPublished || !isEnrollable ? (
                   <button
                     type="button"
                     className="ot-cd-btn-primary"
@@ -2868,7 +2880,7 @@ export default function CourseDetailsPage() {
                     style={{ background: '#94a3b8', cursor: 'not-allowed', boxShadow: 'none' }}
                   >
                     <i className="fa-solid fa-ban"></i>
-                    <span>Enrollments Closed</span>
+                    <span>{!isPublished ? 'Enrollments Closed' : 'Not Yet Available'}</span>
                   </button>
                 ) : isPaidCourse ? (
                   <button

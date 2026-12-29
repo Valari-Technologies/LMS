@@ -459,6 +459,9 @@ export default function CourseCatalogPage() {
                   const availablePlans = getAvailablePlanList(course);
                   const hasMultiplePlans = availablePlans && availablePlans.length > 1;
                   const isPaid = (course.pricingType === 'subscription' || course.pricingType === 'paid') && Number(course.price) > 0;
+                  // Single source of truth with checkout (N1): a published course that
+                  // isn't actually ready for purchase must not show a price here.
+                  const isEnrollable = course.enrollable !== false;
                   const minPrice = hasMultiplePlans
                     ? Math.min(...availablePlans.map(p => Number(p.price) || 0))
                     : Number(course.price || 0);
@@ -553,7 +556,7 @@ export default function CourseCatalogPage() {
                             className="ot-course-v2-tag"
                             style={isPaid && !isEnrolled ? { color: '#4f46e5', background: '#eef2ff' } : undefined}
                           >
-                            {isEnrolled ? 'Enrolled' : isPaid ? (
+                            {isEnrolled ? 'Enrolled' : !isEnrollable ? 'Coming Soon' : isPaid ? (
                               `${hasMultiplePlans ? 'From ' : ''}${currencySymbol}${Number.isInteger(minPrice) ? minPrice.toLocaleString() : minPrice.toFixed(2)}`
                             ) : 'Free'}
                           </span>

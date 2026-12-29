@@ -405,7 +405,7 @@ export default function StudentProfilePage() {
                     placeholder="9876543210"
                     value={phoneNumber}
                     onChange={e => setPhoneNumber(sanitizePhoneInput(e.target.value))}
-                    maxLength={10}
+                    maxLength={16}
                     style={{
                       width: '100%',
                       padding: '12px 14px',

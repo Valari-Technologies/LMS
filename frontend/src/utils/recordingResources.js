@@ -572,6 +572,38 @@ export function saveCachedVideoDuration(key, duration) {
   } catch (e) {}
 }
 
+// ============================================================
+// Recording Watched State (CP-09: a recording's "completed" tick must reflect
+// actual watch time, not just that the student currently has it selected/open)
+// ============================================================
+const WATCHED_RECORDINGS_KEY = 'onetutor_watched_recordings';
+export const RECORDING_WATCHED_THRESHOLD = 0.9;
+
+export function getWatchedRecordingIds() {
+  try {
+    const raw = localStorage.getItem(WATCHED_RECORDINGS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export function markRecordingWatched(recordingId) {
+  if (!recordingId) return;
+  try {
+    const raw = localStorage.getItem(WATCHED_RECORDINGS_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    if (map[String(recordingId)]) return;
+    map[String(recordingId)] = true;
+    localStorage.setItem(WATCHED_RECORDINGS_KEY, JSON.stringify(map));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('recording-watched-updated', {
+        detail: { recordingId: String(recordingId) }
+      }));
+    }
+  } catch (e) {}
+}
+
 /**
  * Format seconds into standard M:SS or H:MM:SS format
  * e.g. 126 => "2:06", 65 => "1:05", 3665 => "1:01:05"

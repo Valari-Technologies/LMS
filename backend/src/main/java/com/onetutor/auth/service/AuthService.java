@@ -14,6 +14,7 @@ import com.onetutor.common.email.EmailService;
 import com.onetutor.common.exceptions.BadRequestException;
 import com.onetutor.common.exceptions.ConflictException;
 import com.onetutor.common.exceptions.UnauthorizedException;
+import com.onetutor.common.validation.NameSanitizer;
 import com.onetutor.users.entity.User;
 import com.onetutor.users.entity.UserRole;
 import com.onetutor.users.entity.UserStatus;
@@ -129,7 +130,7 @@ public class AuthService {
         assertValidAge(req.dateOfBirth());
 
         User user = new User();
-        user.setName(req.name().trim());
+        user.setName(NameSanitizer.sanitize(req.name().trim()));
         user.setEmail(req.email().toLowerCase().trim());
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setPhoneNumber(req.phoneNumber().trim());
@@ -341,7 +342,8 @@ public class AuthService {
     @Transactional
     public AuthResponse loginWithGoogle(GoogleAuthRequest req) {
         ResolvedGoogleProfile profile = verifyAndResolveGoogleProfile(req);
-        String finalName = (req.name() != null && !req.name().isBlank()) ? req.name().trim() : profile.gmailName();
+        String finalName = NameSanitizer.sanitize(
+                (req.name() != null && !req.name().isBlank()) ? req.name().trim() : profile.gmailName());
         String effectivePicture = profile.picture();
 
         User user = userRepository.findByEmail(profile.email()).orElse(null);
@@ -474,7 +476,7 @@ public class AuthService {
             if (user.isEmailVerified()) {
                 throw new ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists");
             }
-            user.setName(req.name().trim());
+            user.setName(NameSanitizer.sanitize(req.name().trim()));
             user.setPasswordHash(passwordEncoder.encode(req.password()));
             user.setPhoneNumber(req.phoneNumber().trim());
             user.setDateOfBirth(req.dateOfBirth());
@@ -483,7 +485,7 @@ public class AuthService {
             userRepository.save(user);
         } else {
             user = new User();
-            user.setName(req.name().trim());
+            user.setName(NameSanitizer.sanitize(req.name().trim()));
             user.setEmail(normalizedEmail);
             user.setPasswordHash(passwordEncoder.encode(req.password()));
             user.setPhoneNumber(req.phoneNumber().trim());

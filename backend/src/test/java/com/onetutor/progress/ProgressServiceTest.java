@@ -84,7 +84,7 @@ class ProgressServiceTest {
         student = new User();
         ReflectionTestUtils.setField(student, "id", 7L);
 
-        when(sectionRepository.findByCourseIdOrderByDisplayOrderAsc(1L)).thenReturn(List.of(section));
+        lenient().when(sectionRepository.findByCourseIdOrderByDisplayOrderAsc(1L)).thenReturn(List.of(section));
         lenient().when(contentRepository.findAllByCourseIdOrdered(1L)).thenReturn(List.of(lesson));
         lenient().when(assessmentRepository.findByContentId(111L)).thenReturn(Optional.empty());
     }
@@ -144,5 +144,25 @@ class ProgressServiceTest {
         assertEquals(1, resp.totalContents(), "NIL-type lessons must still be counted in the total, not dropped");
         assertEquals(1, resp.completedContents());
         assertEquals(100.0, resp.progressPercent(), 0.001);
+    }
+
+    @Test
+    @DisplayName("CP-06: a concurrent first-access race (two near-simultaneous opens right after enrolment) does not 500 — the DB-level upsert guard wins instead")
+    void recordAccess_concurrentFirstOpenRace_doesNotThrow() {
+        when(contentRepository.findById(111L)).thenReturn(Optional.of(lesson));
+
+        Progress raceWinnerRow = new Progress();
+        raceWinnerRow.setStudent(student);
+        raceWinnerRow.setContent(lesson);
+        // First SELECT misses (no row yet); after insertIfAbsent, the re-SELECT finds the
+        // row a concurrent near-simultaneous request already inserted first.
+        when(progressRepository.findByStudentIdAndContentId(7L, 111L))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(raceWinnerRow));
+
+        assertDoesNotThrow(() -> progressService.recordAccess(111L, student));
+
+        verify(progressRepository).insertIfAbsent(7L, 111L);
+        verify(progressRepository).save(raceWinnerRow);
     }
 }

@@ -69,8 +69,7 @@ public class ProgressService {
         enrollmentService.assertActiveEnrollment(student, content.getSection().getCourse().getId());
         assertContentUnlocked(content, student);
 
-        Progress progress = progressRepository.findByStudentIdAndContentId(student.getId(), contentId)
-                .orElseGet(() -> newProgress(student, content));
+        Progress progress = getOrCreateProgress(student, content);
 
         String sessionId = java.util.UUID.randomUUID().toString();
         com.onetutor.progress.entity.VideoPlaybackSession session = new com.onetutor.progress.entity.VideoPlaybackSession();
@@ -104,8 +103,7 @@ public class ProgressService {
             });
         }
 
-        Progress progress = progressRepository.findByStudentIdAndContentId(student.getId(), contentId)
-                .orElseGet(() -> newProgress(student, content));
+        Progress progress = getOrCreateProgress(student, content);
 
         // Retrieve active playback session for anti-cheat validation
         Optional<com.onetutor.progress.entity.VideoPlaybackSession> sessionOpt = Optional.empty();
@@ -209,8 +207,7 @@ public class ProgressService {
         Long courseId = content.getSection().getCourse().getId();
         enrollmentService.assertActiveEnrollment(student, courseId);
 
-        Progress progress = progressRepository.findByStudentIdAndContentId(student.getId(), contentId)
-                .orElseGet(() -> newProgress(student, content));
+        Progress progress = getOrCreateProgress(student, content);
 
         boolean hasAssessment = assessmentRepository.findByContentId(contentId).isPresent();
         if (hasAssessment) {
@@ -253,8 +250,7 @@ public class ProgressService {
             });
         }
 
-        Progress progress = progressRepository.findByStudentIdAndContentId(student.getId(), contentId)
-                .orElseGet(() -> newProgress(student, content));
+        Progress progress = getOrCreateProgress(student, content);
         progress.setLastAccessedAt(Instant.now());
         progressRepository.save(progress);
     }
@@ -269,8 +265,7 @@ public class ProgressService {
                 u.setLastActiveAt(Instant.now());
                 userRepository.save(u);
             });
-            Progress progress = progressRepository.findByStudentIdAndContentId(student.getId(), contentId)
-                    .orElseGet(() -> newProgress(student, content));
+            Progress progress = getOrCreateProgress(student, content);
             progress.setLastAccessedAt(Instant.now());
             progressRepository.save(progress);
             return toContentResponse(progress);
@@ -466,6 +461,24 @@ public class ProgressService {
         p.setStudent(student);
         p.setContent(content);
         return p;
+    }
+
+    /**
+     * Guarantees a progress row exists for this student/content before the caller
+     * reads or mutates it (CP-06): a plain "find, else build a new transient row and
+     * save later" was vulnerable to two near-simultaneous first-access requests (e.g.
+     * right after enrolment) both missing the SELECT and both reaching INSERT, which
+     * trips the DB's unique(student_id, content_id) constraint on one of them. The
+     * native ON CONFLICT DO NOTHING upsert makes that race harmless, and we always
+     * re-read afterward so the caller gets the single row that actually exists.
+     */
+    private Progress getOrCreateProgress(User student, Content content) {
+        return progressRepository.findByStudentIdAndContentId(student.getId(), content.getId())
+                .orElseGet(() -> {
+                    progressRepository.insertIfAbsent(student.getId(), content.getId());
+                    return progressRepository.findByStudentIdAndContentId(student.getId(), content.getId())
+                            .orElseGet(() -> newProgress(student, content));
+                });
     }
 
     private Content findContentOrThrow(Long id) {

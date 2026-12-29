@@ -255,4 +255,33 @@ class CourseServiceAccessTest {
 
         assertTrue(courseService.isReadyForPurchase(publishedCourse));
     }
+
+    @Test
+    @DisplayName("N1: course detail's enrollable flag is false for the same grandfathered empty course checkout rejects")
+    void getDetail_enrollableFalse_matchesCheckoutRejection() {
+        when(courseRepository.findById(103L)).thenReturn(Optional.of(publishedCourse));
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of());
+
+        CourseDetailResponse res = courseService.getDetail(103L, null);
+        assertFalse(res.enrollable());
+    }
+
+    @Test
+    @DisplayName("N1: course detail's enrollable flag turns true once staffed/content added, matching checkout acceptance")
+    void getDetail_enrollableTrue_onceStaffedAndContentAdded() {
+        when(courseRepository.findById(103L)).thenReturn(Optional.of(publishedCourse));
+
+        com.onetutor.contents.entity.Content playableContent = new com.onetutor.contents.entity.Content();
+        playableContent.setContentType(com.onetutor.contents.entity.ContentType.VIDEO);
+        playableContent.setStatus(com.onetutor.contents.entity.ContentStatus.active);
+        playableContent.setMediaReference("secure-video://lesson/1");
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of(playableContent));
+
+        com.onetutor.batches.entity.Batch staffedBatch = new com.onetutor.batches.entity.Batch();
+        staffedBatch.setTrainer(admin);
+        when(batchRepository.findByCourseId(103L)).thenReturn(java.util.List.of(staffedBatch));
+
+        CourseDetailResponse res = courseService.getDetail(103L, null);
+        assertTrue(res.enrollable());
+    }
 }

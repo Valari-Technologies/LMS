@@ -35,4 +35,22 @@ class PhoneNumberValidatorTest {
         assertFalse(PhoneNumberValidator.isValidIndianMobile("9876543210"));
         assertFalse(PhoneNumberValidator.isValidIndianMobile("6789012345"));
     }
+
+    @Test
+    @DisplayName("N2: accepts E.164 international numbers (e.g. a US +1 number) so profile save no longer rejects them")
+    void acceptsE164InternationalNumbers() {
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("+14155552671"));
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("+919876501234"));
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("+442071838750"));
+    }
+
+    @Test
+    @DisplayName("N2: still accepts bare Indian 10-digit numbers and rejects malformed international ones")
+    void stillAcceptsBareIndianAndRejectsMalformedInternational() {
+        assertTrue(PhoneNumberValidator.isValidPhoneNumber("9876501234"));
+        assertFalse(PhoneNumberValidator.isValidPhoneNumber("+0123456789"));
+        assertFalse(PhoneNumberValidator.isValidPhoneNumber("+1"));
+        assertFalse(PhoneNumberValidator.isValidPhoneNumber("++14155552671"));
+        assertFalse(PhoneNumberValidator.isValidPhoneNumber(""));
+    }
 }

@@ -15,11 +15,12 @@ public record CourseCardResponse(
         String currency,
         String subscriptionPeriod,
         String sellingPlans,
-        String courseType) {
+        String courseType,
+        boolean enrollable) {
     public CourseCardResponse(
             Long id, String name, String shortDesc, String thumbnail,
             String categoryName, String level, String duration, String language) {
         this(id, name, shortDesc, thumbnail, categoryName, level, duration, language,
-                "free", 0.0, "INR", "lifetime", null, "live");
+                "free", 0.0, "INR", "lifetime", null, "live", true);
     }
 }

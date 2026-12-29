@@ -18,7 +18,9 @@ import {
   formatVideoDuration,
   formatDetailedDuration,
   getAccurateVideoDuration,
-  probeVideoDuration
+  probeVideoDuration,
+  getWatchedRecordingIds,
+  markRecordingWatched
 } from '../../utils/recordingResources';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import { toast } from '../../context/NotificationContext';
@@ -587,6 +589,10 @@ export default function StudentCourseDashboardPage() {
 
   // State to track exact video durations detected from metadata or probed in background
   const [videoDurations, setVideoDurations] = useState(() => getCachedVideoDurations());
+
+  // CP-09: which recordings the student has actually watched past the completion
+  // threshold, so the sidebar tick reflects real viewing instead of mere selection.
+  const [watchedRecordingIds, setWatchedRecordingIds] = useState(() => getWatchedRecordingIds());
 
   useEffect(() => {
     const handleDurationUpdated = (e) => {
@@ -1203,6 +1209,11 @@ export default function StudentCourseDashboardPage() {
                     }));
                   }
                 }}
+                onWatchedComplete={() => {
+                  if (!selectedRecording?.id) return;
+                  markRecordingWatched(selectedRecording.id);
+                  setWatchedRecordingIds(prev => ({ ...prev, [String(selectedRecording.id)]: true }));
+                }}
               />
 
               {/* Action Bar below video */}
@@ -1733,6 +1744,9 @@ export default function StudentCourseDashboardPage() {
                           {sessionRecs.map((rec, rIdx) => {
                             const isCurrent = String(rec.id) === String(selectedRecording?.id);
                             const isRated = Boolean(rec.userRating);
+                            // CP-09: the tick means "watched," not "currently open" — a
+                            // rating is also a genuine signal the student engaged with it.
+                            const isWatched = Boolean(watchedRecordingIds[String(rec.id)]) || isRated;
 
                             return (
                               <div
@@ -1761,8 +1775,8 @@ export default function StudentCourseDashboardPage() {
                                 }}
                               >
                                 <div className="ot-sidebar-lecture-left">
-                                  <div className={`ot-sidebar-check-box ${isCurrent || isRated ? 'checked' : ''}`}>
-                                    {(isCurrent || isRated) && <i className="fa-solid fa-check"></i>}
+                                  <div className={`ot-sidebar-check-box ${isWatched ? 'checked' : ''}`}>
+                                    {isWatched && <i className="fa-solid fa-check"></i>}
                                   </div>
                                   <div className="ot-sidebar-lecture-info">
                                     <div className="ot-sidebar-lecture-name">

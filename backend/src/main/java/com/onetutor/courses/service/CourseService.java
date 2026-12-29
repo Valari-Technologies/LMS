@@ -535,7 +535,7 @@ public class CourseService {
                 c.getCategory() != null ? c.getCategory().getName() : null,
                 c.getLevel(), c.getDuration(), c.getLanguage(),
                 c.getPricingType(), c.getPriceDouble(), c.getCurrency(), c.getSubscriptionPeriod(),
-                c.getSellingPlans(), c.getCourseType());
+                c.getSellingPlans(), c.getCourseType(), isReadyForPurchase(c));
     }
 
     private CourseDetailResponse toDetail(Course c) {
@@ -550,6 +550,6 @@ public class CourseService {
                 c.isPendingApproval(), c.getPendingEdits(),
                 c.getCreatedAt(), c.getUpdatedAt(),
                 c.getPricingType(), c.getPriceDouble(), c.getCurrency(), c.getSubscriptionPeriod(),
-                c.getSellingPlans(), c.getCourseType());
+                c.getSellingPlans(), c.getCourseType(), isReadyForPurchase(c));
     }
 }
