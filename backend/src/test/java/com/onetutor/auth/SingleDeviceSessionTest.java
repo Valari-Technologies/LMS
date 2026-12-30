@@ -2,6 +2,7 @@ package com.onetutor.auth;
 
 import com.onetutor.auth.dto.AuthResponse;
 import com.onetutor.auth.dto.LoginRequest;
+import com.onetutor.auth.entity.PasswordResetToken;
 import com.onetutor.auth.entity.RefreshToken;
 import com.onetutor.auth.repository.EmailOtpRepository;
 import com.onetutor.auth.repository.EmailVerificationRepository;
@@ -111,6 +112,31 @@ class SingleDeviceSessionTest {
         assertNotNull(user.getActiveSessionId());
         assertNotEquals("old-device-sid", user.getActiveSessionId());
         assertEquals(user.getActiveSessionId(), jwtService.extractSessionId(response.accessToken()));
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("BUG-S23: resetPassword (token link) rotates the session id so already-issued access tokens stop working")
+    void resetPassword_rotatesSessionIdAndRevokesRefreshTokens() {
+        User user = new User();
+        user.setId(77L);
+        user.setEmail("student@gmail.com");
+        user.setActiveSessionId("device-a-sid");
+
+        PasswordResetToken token = new PasswordResetToken();
+        token.setUser(user);
+        token.setToken("reset-token-123");
+        token.setExpiresAt(java.time.Instant.now().plusSeconds(3600));
+
+        when(resetTokenRepository.findByToken("reset-token-123")).thenReturn(Optional.of(token));
+        when(passwordEncoder.encode(anyString())).thenReturn("new-hash");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(resetTokenRepository.save(any(PasswordResetToken.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        authService.resetPassword("reset-token-123", "NewSecret123");
+
+        assertNotNull(user.getActiveSessionId());
+        assertNotEquals("device-a-sid", user.getActiveSessionId());
+        verify(refreshTokenRepository).deleteByUserId(77L);
     }
 
     @Test

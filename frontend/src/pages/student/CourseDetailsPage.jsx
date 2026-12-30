@@ -362,16 +362,21 @@ export default function CourseDetailsPage() {
 
     listSections(id)
       .then(async (secData) => {
-        setSections(secData || []);
-        if (secData?.length > 0) {
-          setExpandedSections({ [secData[0].id]: true });
-        }
+        // BUG-35: the first section is auto-expanded below, so its lesson list
+        // must already be loaded by the time the skeleton swaps to real content
+        // (gated on `sections !== null`) — otherwise the expanded accordion panel
+        // grows right after paint, which is what was still causing the layout
+        // shift here even with the skeleton in place.
         const map = {};
         for (const s of (secData || [])) {
           const contents = await listContents(s.id).catch(() => []);
           map[s.id] = contents || [];
         }
         setContentsBySection(map);
+        setSections(secData || []);
+        if (secData?.length > 0) {
+          setExpandedSections({ [secData[0].id]: true });
+        }
       })
       .catch(() => setSections([]));
   }, [id]);

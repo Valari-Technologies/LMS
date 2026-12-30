@@ -272,6 +272,12 @@ public class AuthService {
 
         User user = token.getUser();
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        // BUG-S23: rotating the session id invalidates every access token already
+        // issued for this user (JwtAuthenticationFilter/SecureVideoService compare
+        // the token's "sid" claim against this value on each request), not just
+        // future ones — deleting refresh tokens alone only stopped new access
+        // tokens from being minted, leaving already-issued ones valid until expiry.
+        user.setActiveSessionId(java.util.UUID.randomUUID().toString());
         userRepository.save(user);
 
         token.setUsedAt(Instant.now());
@@ -564,6 +570,9 @@ public class AuthService {
                 .orElseThrow(() -> new BadRequestException("USER_NOT_FOUND", "No user found with this email"));
 
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        // BUG-S23: see resetPassword() — rotating the session id invalidates
+        // already-issued access tokens too, not just future ones.
+        user.setActiveSessionId(java.util.UUID.randomUUID().toString());
         userRepository.save(user);
 
         otpRecord.setUsedAt(Instant.now());
