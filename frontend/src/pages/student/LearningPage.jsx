@@ -3441,7 +3441,7 @@ export default function LearningPage() {
                     </div>
                   ) : notesList.length === 0 ? (
                     <div style={{ padding: '36px 20px', textAlign: 'center', background: '#f8fafc', borderRadius: '16px', border: '1px dashed #cbd5e1' }}>
-                      <div style={{ fontSize: '2rem', color: '#5A70D3', marginBottom: '8px' }}>
+                      <div style={{ fontSize: '2rem', color: '#4f62b9', marginBottom: '8px' }}>
                         <i className="fa-regular fa-note-sticky" />
                       </div>
                       <p style={{ margin: 0, fontWeight: 800, color: '#0b1f3a', fontSize: '0.95rem' }}>
@@ -4661,7 +4661,7 @@ export default function LearningPage() {
               ) : (
                 <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 20px', background: '#ffffff', textAlign: 'center' }}>
                   <div style={{ maxWidth: '440px' }}>
-                    <div style={{ width: '80px', height: '80px', borderRadius: '20px', background: 'rgba(90, 112, 211, 0.08)', color: '#5A70D3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', margin: '0 auto 20px auto', boxShadow: '0 8px 20px rgba(90, 112, 211, 0.15)' }}>
+                    <div style={{ width: '80px', height: '80px', borderRadius: '20px', background: 'rgba(90, 112, 211, 0.08)', color: '#4f62b9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', margin: '0 auto 20px auto', boxShadow: '0 8px 20px rgba(90, 112, 211, 0.15)' }}>
                       <i className={getDocIconClass(previewFileModal.name || previewFileModal.url)} />
                     </div>
                     <h4 style={{ margin: '0 0 10px 0', fontSize: '1.3rem', fontWeight: 800, color: '#0b1f3a' }}>

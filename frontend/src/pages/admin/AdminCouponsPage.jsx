@@ -55,7 +55,10 @@ export default function AdminCouponsPage() {
   const [formUsageLimit, setFormUsageLimit] = useState('');
   const [formPerUserLimit, setFormPerUserLimit] = useState('1');
   const [formActive, setFormActive] = useState(true);
-  const [formVisibleToStudents, setFormVisibleToStudents] = useState(true);
+  // BUG-S06: a new coupon defaults to hidden from students — an admin must
+  // explicitly turn visibility on, rather than a new 100%-off code being live
+  // to everyone the moment it's saved.
+  const [formVisibleToStudents, setFormVisibleToStudents] = useState(false);
   const [formDescription, setFormDescription] = useState('');
 
   // Copy feedback state
@@ -153,7 +156,7 @@ export default function AdminCouponsPage() {
     setFormUsageLimit('');
     setFormPerUserLimit('1');
     setFormActive(true);
-    setFormVisibleToStudents(true);
+    setFormVisibleToStudents(false);
     setFormDescription('');
     setModalError('');
     setShowModal(true);

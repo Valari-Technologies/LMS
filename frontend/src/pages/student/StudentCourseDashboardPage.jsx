@@ -898,7 +898,7 @@ export default function StudentCourseDashboardPage() {
               />
               <i
                 className="fa-solid fa-graduation-cap"
-                style={{ fontSize: '1.8rem', color: '#5A70D3', display: 'none' }}
+                style={{ fontSize: '1.8rem', color: '#4f62b9', display: 'none' }}
               />
             </div>
           </div>
@@ -1410,7 +1410,7 @@ export default function StudentCourseDashboardPage() {
                           borderRadius: '12px',
                           background: 'rgba(90, 112, 211, 0.1)',
                           border: '1px solid rgba(90, 112, 211, 0.25)',
-                          color: '#5A70D3',
+                          color: '#4f62b9',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -2056,7 +2056,7 @@ export default function StudentCourseDashboardPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#5A70D3',
+                color: '#4f62b9',
                 fontSize: '1.2rem',
                 flexShrink: 0,
                 boxShadow: '0 1px 3px rgba(90, 112, 211, 0.15)'
@@ -2642,7 +2642,7 @@ export default function StudentCourseDashboardPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <i className="fa-solid fa-chart-pie" style={{ color: '#5A70D3' }}></i>
+                    <i className="fa-solid fa-chart-pie" style={{ color: '#4f62b9' }}></i>
                     <span>Course Learning Dashboard</span>
                   </h2>
                   <div style={{ fontSize: '0.86rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -3895,7 +3895,7 @@ export default function StudentCourseDashboardPage() {
                   height: '68px',
                   borderRadius: '50%',
                   background: 'rgba(90, 112, 211, 0.1)',
-                  color: '#5A70D3',
+                  color: '#4f62b9',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -3965,7 +3965,7 @@ export default function StudentCourseDashboardPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <i className="fa-solid fa-video" style={{ color: '#5A70D3' }}></i>
+                    <i className="fa-solid fa-video" style={{ color: '#4f62b9' }}></i>
                     <span>Recorded Classes</span>
                   </h2>
                   <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0 }}>
@@ -4269,7 +4269,7 @@ export default function StudentCourseDashboardPage() {
                   <div style={{ background: '#ffffff', borderRadius: '16px', padding: '24px 28px', border: '1px solid #cbd5e1', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)' }}>
                     <div>
                       <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0f172a', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <i className="fa-solid fa-file-pen" style={{ color: '#5A70D3' }}></i>
+                        <i className="fa-solid fa-file-pen" style={{ color: '#4f62b9' }}></i>
                         <span>Course Assessments &amp; Tests</span>
                       </h2>
                       <p style={{ margin: 0, fontSize: '0.88rem', color: '#64748b' }}>
@@ -4303,7 +4303,7 @@ export default function StudentCourseDashboardPage() {
                   {/* Assessments Cards Grid */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                     {loadingAssessments ? (
-                      <div style={{ background: '#ffffff', borderRadius: '16px', padding: '40px', textAlign: 'center', color: '#5A70D3' }}>
+                      <div style={{ background: '#ffffff', borderRadius: '16px', padding: '40px', textAlign: 'center', color: '#4f62b9' }}>
                         <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', marginBottom: '10px', display: 'block' }}></i>
                         <span>Loading assessments...</span>
                       </div>

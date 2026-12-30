@@ -136,7 +136,7 @@ export default function CourseCommunityWhatsAppView({
         background: '#ffffff',
         borderRadius: 0,
         border: 'none',
-        color: '#5A70D3'
+        color: '#4f62b9'
       }}>
         <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '28px' }}></i>
       </div>

@@ -331,11 +331,11 @@ export default function CourseCatalogPage() {
           <div>
             <h1 className="ot-catalog-title">
               {search ? (
-                <>Results for &ldquo;<span style={{ color: '#5A70D3' }}>{search}</span>&rdquo;</>
+                <>Results for &ldquo;<span style={{ color: '#4f62b9' }}>{search}</span>&rdquo;</>
               ) : activeCategory ? (
-                <>Explore <span style={{ color: '#5A70D3' }}>{activeCategory.name}</span></>
+                <>Explore <span style={{ color: '#4f62b9' }}>{activeCategory.name}</span></>
               ) : (
-                <>Explore <span style={{ color: '#5A70D3' }}>Courses</span></>
+                <>Explore <span style={{ color: '#4f62b9' }}>Courses</span></>
               )}
             </h1>
             <p className="ot-catalog-subtitle">
@@ -429,7 +429,7 @@ export default function CourseCatalogPage() {
           <main className="ot-catalog-main">
             {loading ? (
               <div style={{ textAlign: 'center', padding: '80px 20px', color: '#475569' }}>
-                <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#5A70D3', marginBottom: '14px' }}></i>
+                <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#4f62b9', marginBottom: '14px' }}></i>
                 <div style={{ fontSize: '0.96rem', fontWeight: 600 }}>Loading available courses...</div>
               </div>
             ) : filteredCourses.length === 0 ? (

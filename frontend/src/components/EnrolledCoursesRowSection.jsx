@@ -391,7 +391,7 @@ export default function EnrolledCoursesRowSection({ courses = [], fallbackCourse
               }}
             >
               <span>Keep Building Your</span>
-              <span style={{ color: '#5A70D3' }}>Tech Skills</span>
+              <span style={{ color: '#4f62b9' }}>Tech Skills</span>
               <span
                 className="roadmap-count"
                 style={{

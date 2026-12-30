@@ -499,7 +499,7 @@ export function getResourceVisual(type = 'FILE') {
     default:
       return {
         icon: 'fa-solid fa-paperclip',
-        color: '#5A70D3',
+        color: '#4f62b9',
         bg: 'rgba(90, 112, 211, 0.1)',
         border: 'rgba(90, 112, 211, 0.25)',
         badge: 'Attachment'

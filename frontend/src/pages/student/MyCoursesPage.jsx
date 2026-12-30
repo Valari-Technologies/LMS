@@ -181,7 +181,7 @@ export default function MyCoursesPage() {
                 lineHeight: 1.15,
               }}
             >
-              My Learning <span style={{ color: '#5A70D3' }}>Space</span>
+              My Learning <span style={{ color: '#4f62b9' }}>Space</span>
             </h1>
             <p
               className="ot-learning-subtitle"
@@ -484,7 +484,7 @@ export default function MyCoursesPage() {
             =================================================================== */}
         {loading ? (
           <div style={{ textAlign: 'center', padding: '80px 20px', color: '#64748b' }}>
-            <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#5A70D3', marginBottom: '14px' }}></i>
+            <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#4f62b9', marginBottom: '14px' }}></i>
             <div style={{ fontSize: '1rem', fontWeight: 600 }}>Loading your enrolled courses...</div>
           </div>
         ) : loadError ? (
@@ -560,7 +560,7 @@ export default function MyCoursesPage() {
                 height: '68px',
                 borderRadius: '50%',
                 background: '#E8EBFA',
-                color: '#5A70D3',
+                color: '#4f62b9',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',

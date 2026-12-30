@@ -1939,7 +1939,7 @@ export default function CourseDetailsPage() {
           {outcomesList.length > 0 && (
             <section className="ot-cd-card-box" style={{ background: 'linear-gradient(180deg, rgba(90, 112, 211, 0.08) 0%, #ffffff 100%)' }}>
               <h2 className="ot-cd-card-header-title">
-                <i className="fa-solid fa-circle-check" style={{ color: '#5A70D3' }}></i>
+                <i className="fa-solid fa-circle-check" style={{ color: '#4f62b9' }}></i>
                 <span>What you'll learn in this course</span>
               </h2>
               <div className="ot-cd-outcomes-grid">
@@ -1960,7 +1960,7 @@ export default function CourseDetailsPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
               <div>
                 <h2 className="ot-cd-card-header-title" style={{ margin: 0 }}>
-                  <i className="fa-solid fa-layer-group" style={{ color: '#5A70D3' }}></i>
+                  <i className="fa-solid fa-layer-group" style={{ color: '#4f62b9' }}></i>
                   <span>Course Curriculum</span>
                 </h2>
                 <span style={{ fontSize: '0.88rem', color: '#475569', fontWeight: 600 }}>
@@ -2057,7 +2057,7 @@ export default function CourseDetailsPage() {
           {course.description && (
             <section className="ot-cd-card-box">
               <h2 className="ot-cd-card-header-title">
-                <i className="fa-solid fa-align-left" style={{ color: '#5A70D3' }}></i>
+                <i className="fa-solid fa-align-left" style={{ color: '#4f62b9' }}></i>
                 <span>Course Description</span>
               </h2>
               <div style={{ color: '#334155', lineHeight: 1.8, fontSize: '0.96rem', whiteSpace: 'pre-line' }}>
@@ -2070,7 +2070,7 @@ export default function CourseDetailsPage() {
           {prereqsList.length > 0 && (
             <section className="ot-cd-card-box">
               <h2 className="ot-cd-card-header-title">
-                <i className="fa-solid fa-list-check" style={{ color: '#5A70D3' }}></i>
+                <i className="fa-solid fa-list-check" style={{ color: '#4f62b9' }}></i>
                 <span>Requirements & Prerequisites</span>
               </h2>
               <ul className="ot-cd-bullet-list">
@@ -2084,7 +2084,7 @@ export default function CourseDetailsPage() {
           {/* INSTRUCTOR SECTION */}
           <section className="ot-cd-card-box">
             <h2 className="ot-cd-card-header-title">
-              <i className="fa-solid fa-user-tie" style={{ color: '#5A70D3' }}></i>
+              <i className="fa-solid fa-user-tie" style={{ color: '#4f62b9' }}></i>
               <span>About the Instructor</span>
             </h2>
             <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>

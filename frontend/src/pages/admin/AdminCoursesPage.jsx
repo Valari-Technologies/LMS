@@ -553,6 +553,38 @@ export default function AdminCoursesPage() {
                             <i className="fa-solid fa-clock"></i> Edits Pending Approval
                           </span>
                         )}
+                        {c.status === 'published' && c.enrollable === false && (
+                          <span
+                            title={
+                              Array.isArray(c.notEnrollableReasons) && c.notEnrollableReasons.length > 0
+                                ? c.notEnrollableReasons.join(' ')
+                                : 'Not enrollable yet'
+                            }
+                            style={{
+                              background: 'rgba(239, 68, 68, 0.12)',
+                              color: '#b91c1c',
+                              border: '1px solid rgba(239, 68, 68, 0.35)',
+                              padding: '2px 7px',
+                              borderRadius: '9999px',
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              whiteSpace: 'nowrap',
+                              cursor: 'help'
+                            }}
+                          >
+                            <i className="fa-solid fa-circle-exclamation"></i> Not Enrollable
+                          </span>
+                        )}
+                        {c.status === 'published' && c.enrollable === false
+                          && Array.isArray(c.notEnrollableReasons)
+                          && c.notEnrollableReasons.map((reason, idx) => (
+                            <span key={idx} style={{ fontSize: '0.7rem', color: 'var(--text-muted)', maxWidth: '220px' }}>
+                              {reason}
+                            </span>
+                          ))}
                       </div>
                     </td>
                     <td style={{ textAlign: 'right' }}>

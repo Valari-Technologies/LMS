@@ -111,12 +111,12 @@ public class CourseService {
                 return PageResponse.from(Page.empty(pageable));
             }
             Page<Course> page = courseRepository.findByIdInAndStatus(ownedIds, CourseStatus.published, pageable);
-            return PageResponse.from(page.map(this::toDetail));
+            return PageResponse.from(page.map(c -> toDetail(c, true)));
         }
         Page<Course> page = (status == null || status.isBlank())
                 ? courseRepository.findAll(pageable)
                 : courseRepository.findByStatus(CourseStatus.valueOf(status), pageable);
-        return PageResponse.from(page.map(this::toDetail));
+        return PageResponse.from(page.map(c -> toDetail(c, true)));
     }
 
     /**
@@ -134,13 +134,13 @@ public class CourseService {
         if (course.getStatus() != CourseStatus.published && !isAdmin && !isEnrolled) {
             throw new NotFoundException("COURSE_NOT_FOUND", "Course not found");
         }
-        return toDetail(course);
+        return toDetail(course, isAdmin);
     }
 
     /** Admin preview — SRS section 32: shows the course regardless of status, admin-only. */
     public CourseDetailResponse preview(Long id, User actor) {
         trainerScopeService.assertOwnsCourse(actor, id);
-        return toDetail(findOrThrow(id));
+        return toDetail(findOrThrow(id), true);
     }
 
     @Transactional
@@ -341,6 +341,29 @@ public class CourseService {
         }
     }
 
+    /**
+     * BUG-S20: admin-facing explanation for why a published course shows
+     * "Not Yet Available" instead of its real price — the same two conditions
+     * checked by assertReadyToPublish/isReadyForPurchase, restated as messages
+     * so an admin does not have to guess which one is missing.
+     */
+    public List<String> getPurchaseBlockers(Course course) {
+        List<String> reasons = new java.util.ArrayList<>();
+        boolean hasPlayableContent = contentRepository.findAllByCourseIdOrdered(course.getId()).stream()
+                .anyMatch(c -> c.getStatus() == ContentStatus.active
+                        && c.getContentType() != ContentType.NIL
+                        && c.getMediaReference() != null && !c.getMediaReference().isBlank());
+        if (!hasPlayableContent) {
+            reasons.add("No lesson has real content yet — every lesson is a placeholder (NIL) with no video, document, or other media attached.");
+        }
+        boolean hasTrainerAssigned = batchRepository.findByCourseId(course.getId()).stream()
+                .anyMatch(b -> b.getTrainer() != null);
+        if (!hasTrainerAssigned) {
+            reasons.add("No trainer is assigned to any batch yet.");
+        }
+        return reasons;
+    }
+
     @Transactional
     public CourseDetailResponse publish(Long id, User actor) {
         if (actor != null && actor.getRole() != UserRole.super_admin) {
@@ -539,6 +562,12 @@ public class CourseService {
     }
 
     private CourseDetailResponse toDetail(Course c) {
+        return toDetail(c, false);
+    }
+
+    private CourseDetailResponse toDetail(Course c, boolean includeAdminBlockerReasons) {
+        boolean ready = isReadyForPurchase(c);
+        List<String> blockerReasons = (includeAdminBlockerReasons && !ready) ? getPurchaseBlockers(c) : null;
         return new CourseDetailResponse(c.getId(), c.getName(), c.getShortDesc(), c.getDescription(),
                 c.getThumbnail(), c.getCategory() != null ? c.getCategory().getId() : null,
                 c.getCategory() != null ? c.getCategory().getName() : null,
@@ -550,6 +579,6 @@ public class CourseService {
                 c.isPendingApproval(), c.getPendingEdits(),
                 c.getCreatedAt(), c.getUpdatedAt(),
                 c.getPricingType(), c.getPriceDouble(), c.getCurrency(), c.getSubscriptionPeriod(),
-                c.getSellingPlans(), c.getCourseType(), isReadyForPurchase(c));
+                c.getSellingPlans(), c.getCourseType(), ready, blockerReasons);
     }
 }

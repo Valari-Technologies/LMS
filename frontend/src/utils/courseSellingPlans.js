@@ -44,7 +44,7 @@ export const PLAN_DEFINITIONS = [
     badge: 'BEST VALUE · RECOMMENDED',
     isRecommended: true,
     icon: 'fa-solid fa-crown',
-    color: '#5A70D3',
+    color: '#4f62b9',
     bgColor: 'rgba(90, 112, 211, 0.1)',
     borderColor: '#5A70D3',
     description: 'Complete all-in-one access: attend live classroom sessions AND watch video replays anytime.',

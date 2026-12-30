@@ -567,7 +567,7 @@ export default function StudentDashboard() {
               ))
             ) : filteredCourses.length === 0 ? (
               <div style={{ gridColumn: '1 / -1', padding: '48px 24px', textAlign: 'center', background: '#ffffff', borderRadius: '18px', border: '1px solid #e2e8f0' }}>
-                <i className="fa-solid fa-graduation-cap" style={{ fontSize: '2.5rem', color: '#5A70D3', marginBottom: '12px' }}></i>
+                <i className="fa-solid fa-graduation-cap" style={{ fontSize: '2.5rem', color: '#4f62b9', marginBottom: '12px' }}></i>
                 <h3 style={{ margin: '0 0 6px 0', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Explore All Courses</h3>
                 <p style={{ margin: 0, color: '#475569', fontSize: '0.9rem' }}>Browse our full course catalog to discover expert-led tracks.</p>
                 <Link to="/student/courses" style={{ marginTop: '16px', display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#5A70D3', color: '#FFFFFF', padding: '10px 22px', borderRadius: '9999px', fontWeight: 700, textDecoration: 'none' }}>

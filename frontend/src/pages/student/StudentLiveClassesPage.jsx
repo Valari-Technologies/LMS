@@ -156,7 +156,7 @@ export default function StudentLiveClassesPage() {
         <div className="ot-live-header-wrap">
           <div>
             <h1 className="ot-live-title">
-              Live <span style={{ color: '#5A70D3' }}>Classes</span>
+              Live <span style={{ color: '#4f62b9' }}>Classes</span>
             </h1>
             <p className="ot-live-subtitle">
               Participate in interactive live classroom sessions with industry tutors.
@@ -166,7 +166,7 @@ export default function StudentLiveClassesPage() {
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '80px 20px', color: '#64748b' }}>
-            <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#5A70D3', marginBottom: '14px' }}></i>
+            <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '2rem', color: '#4f62b9', marginBottom: '14px' }}></i>
             <div style={{ fontSize: '0.96rem', fontWeight: 600 }}>Loading live sessions schedule...</div>
           </div>
         ) : (

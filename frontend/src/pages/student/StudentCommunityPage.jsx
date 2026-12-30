@@ -125,7 +125,7 @@ export default function StudentCommunityPage() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', color: '#5A70D3' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', color: '#4f62b9' }}>
         <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '32px' }} />
       </div>
     );
@@ -140,7 +140,7 @@ export default function StudentCommunityPage() {
       }}>
         <div style={{
           width: '84px', height: '84px', borderRadius: '50%', background: 'rgba(90, 112, 211, 0.08)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', color: '#5A70D3',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', color: '#4f62b9',
           boxShadow: '0 4px 14px rgba(90, 112, 211, 0.15)'
         }}>
           <i className="fa-solid fa-comments" />
@@ -174,8 +174,8 @@ export default function StudentCommunityPage() {
         <div style={{ padding: '20px 18px 14px', borderBottom: '1px solid #f1f5f9' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
             <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0b1f3a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-comments" style={{ color: '#5A70D3' }} />
-              <span>Community <span style={{ color: '#5A70D3' }}>Hub</span></span>
+              <i className="fa-solid fa-comments" style={{ color: '#4f62b9' }} />
+              <span>Community <span style={{ color: '#4f62b9' }}>Hub</span></span>
             </h2>
             <button
               type="button"
@@ -325,7 +325,7 @@ export default function StudentCommunityPage() {
               <div style={{
                 width: '42px', height: '42px', borderRadius: '12px', overflow: 'hidden',
                 background: 'rgba(90, 112, 211, 0.08)', display: 'flex', alignItems: 'center',
-                justifyContent: 'center', color: '#5A70D3', fontSize: '18px', flexShrink: 0,
+                justifyContent: 'center', color: '#4f62b9', fontSize: '18px', flexShrink: 0,
               }}>
                 {selectedCourse.courseThumbnail
                   ? <img src={resolveMediaUrl(selectedCourse.courseThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -385,7 +385,7 @@ export default function StudentCommunityPage() {
           }}>
             <div style={{
               width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(90, 112, 211, 0.08)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', color: '#5A70D3',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', color: '#4f62b9',
               boxShadow: '0 4px 14px rgba(90, 112, 211, 0.12)'
             }}>
               <i className="fa-solid fa-comments" />

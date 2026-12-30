@@ -143,7 +143,9 @@ public class CouponService {
                 .usageLimit(req.usageLimit())
                 .perUserLimit(req.perUserLimit() != null && req.perUserLimit() > 0 ? req.perUserLimit() : 1)
                 .active(req.active() != null ? req.active() : true)
-                .visibleToStudents(req.visibleToStudents() != null ? req.visibleToStudents() : true)
+                // BUG-S06: a coupon is hidden from students unless explicitly turned on —
+                // visibility is opt-in, not opt-out, if the field is omitted entirely.
+                .visibleToStudents(req.visibleToStudents() != null && req.visibleToStudents())
                 .description(req.description())
                 .createdBy(creator)
                 .usedCount(0)

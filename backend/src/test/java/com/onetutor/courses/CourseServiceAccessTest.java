@@ -284,4 +284,50 @@ class CourseServiceAccessTest {
         CourseDetailResponse res = courseService.getDetail(103L, null);
         assertTrue(res.enrollable());
     }
+
+    @Test
+    @DisplayName("BUG-S20: admin viewing a non-enrollable course's detail sees why it is blocked")
+    void getDetail_admin_seesNotEnrollableReasons() {
+        when(courseRepository.findById(103L)).thenReturn(Optional.of(publishedCourse));
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of());
+        when(batchRepository.findByCourseId(103L)).thenReturn(java.util.List.of());
+
+        CourseDetailResponse res = courseService.getDetail(103L, admin);
+        assertFalse(res.enrollable());
+        assertNotNull(res.notEnrollableReasons());
+        assertEquals(2, res.notEnrollableReasons().size());
+        assertTrue(res.notEnrollableReasons().stream().anyMatch(r -> r.toLowerCase().contains("content")));
+        assertTrue(res.notEnrollableReasons().stream().anyMatch(r -> r.toLowerCase().contains("trainer")));
+    }
+
+    @Test
+    @DisplayName("BUG-S20: a student/public viewer never sees the admin-only blocker reasons, even for the same non-enrollable course")
+    void getDetail_publicViewer_neverSeesNotEnrollableReasons() {
+        when(courseRepository.findById(103L)).thenReturn(Optional.of(publishedCourse));
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of());
+
+        CourseDetailResponse res = courseService.getDetail(103L, null);
+        assertFalse(res.enrollable());
+        assertNull(res.notEnrollableReasons());
+    }
+
+    @Test
+    @DisplayName("BUG-S20: notEnrollableReasons is null once the course is enrollable, even for an admin")
+    void getDetail_admin_noReasonsOnceEnrollable() {
+        when(courseRepository.findById(103L)).thenReturn(Optional.of(publishedCourse));
+
+        com.onetutor.contents.entity.Content playableContent = new com.onetutor.contents.entity.Content();
+        playableContent.setContentType(com.onetutor.contents.entity.ContentType.VIDEO);
+        playableContent.setStatus(com.onetutor.contents.entity.ContentStatus.active);
+        playableContent.setMediaReference("secure-video://lesson/1");
+        when(contentRepository.findAllByCourseIdOrdered(103L)).thenReturn(java.util.List.of(playableContent));
+
+        com.onetutor.batches.entity.Batch staffedBatch = new com.onetutor.batches.entity.Batch();
+        staffedBatch.setTrainer(admin);
+        when(batchRepository.findByCourseId(103L)).thenReturn(java.util.List.of(staffedBatch));
+
+        CourseDetailResponse res = courseService.getDetail(103L, admin);
+        assertTrue(res.enrollable());
+        assertNull(res.notEnrollableReasons());
+    }
 }

@@ -554,7 +554,7 @@ export default function StudentTutorDoubtView({
               }}
             >
               {loadingMessages ? (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#5A70D3' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#4f62b9' }}>
                   <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '26px' }} />
                 </div>
               ) : messages.length === 0 ? (
@@ -575,7 +575,7 @@ export default function StudentTutorDoubtView({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#5A70D3',
+                    color: '#4f62b9',
                     fontSize: '28px',
                     marginBottom: '14px'
                   }}>

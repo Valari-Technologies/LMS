@@ -131,7 +131,7 @@ export default function CookieConsentBanner() {
             height: '46px',
             borderRadius: '12px',
             background: 'linear-gradient(135deg, rgba(90, 112, 211, 0.15), rgba(75, 97, 196, 0.25))',
-            color: '#5A70D3',
+            color: '#4f62b9',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -148,7 +148,7 @@ export default function CookieConsentBanner() {
             <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.55 }}>
               OneTutor uses essential cookies/storage to keep you signed in and the site running, plus optional
               preference and analytics storage to improve your experience. Choose what you're comfortable with — see our{' '}
-              <Link to="/privacy-policy" style={{ color: '#5A70D3', fontWeight: 700, textDecoration: 'none' }}>Privacy Policy</Link> for details.
+              <Link to="/privacy-policy" style={{ color: '#4f62b9', fontWeight: 700, textDecoration: 'none' }}>Privacy Policy</Link> for details.
             </p>
           </div>
 
